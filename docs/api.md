@@ -14,8 +14,8 @@ Erros seguem a RFC 9457 (`application/problem+json`):
 | 400 | corpo/parâmetro inválido (`errors` traz a mensagem de cada campo) |
 | 401 | sem token, token inválido/expirado, ou e-mail/senha errados |
 | 404 | recurso inexistente **ou de outro usuário** |
-| 409 | nome duplicado |
-| 422 | regra de negócio (tipo × categoria, período inválido, moedas misturadas) |
+| 409 | nome duplicado, ou apagar categoria/conta ainda em uso |
+| 422 | regra de negócio (tipo × categoria, período inválido, moedas misturadas, conta que não é cartão) |
 | 429 | login bloqueado após 5 falhas em 15 min (`Retry-After`) |
 
 ## Autenticação
@@ -35,7 +35,11 @@ Todas as rotas exigem `Authorization: Bearer <token>`, exceto `POST /api/auth/lo
 | GET | `/api/accounts` | lista com `saldoAtual` (= saldo inicial + receitas − despesas) e, nos cartões, `limiteDisponivel` |
 | GET | `/api/accounts/{id}` | uma conta |
 | POST | `/api/accounts` | ver corpo abaixo → 201 |
-| GET | `/api/categories?tipo=` | categorias `{id, nome, tipo, parentId, icone}`; `parentId` nulo = grupo; `tipo` opcional |
+| GET | `/api/categories?tipo=` | lista plana `{id, nome, tipo, parentId, icone}`; `parentId` nulo = grupo; `tipo` opcional |
+| GET | `/api/categories/tree?tipo=` | grupos com `subcategorias[]` |
+| POST | `/api/categories` | `{nome, tipo, parentId?, icone?}` → 201. Com `parentId` vira subcategoria e herda o tipo |
+| PATCH | `/api/categories/{id}` | `{nome?, icone?}` |
+| DELETE | `/api/categories/{id}` | 204; 409 se tiver transações, assinaturas ou subcategorias |
 
 ```json
 { "nome": "Ourocard", "moeda": "BRL", "tipo": "CARTAO", "instituicao": "Banco do Brasil",
@@ -50,11 +54,17 @@ Todas as rotas exigem `Authorization: Bearer <token>`, exceto `POST /api/auth/lo
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/transactions` | filtros `accountId`, `categoryId`, `tipo`, `from`, `to`; paginação `page` (0…), `size` (padrão 50, máx. 500), `sort` (padrão `data,desc`) |
+| GET | `/api/transactions` | filtros abaixo; paginação `page` (0…), `size` (padrão 50, máx. 500), `sort` (padrão `data,desc`) |
+| GET | `/api/transactions/totals` | mesmos filtros → `porMoeda[]: {moeda, quantidade, receitas, despesas, resultado}` |
 | GET | `/api/transactions/{id}` | uma transação |
 | POST | `/api/transactions` | ver corpo abaixo → 201 |
 | PUT | `/api/transactions/{id}` | mesmo corpo do POST |
+| PATCH | `/api/transactions/{id}/oculta` | `{oculta: true\|false}` — esconde dos relatórios (continua no saldo) |
 | DELETE | `/api/transactions/{id}` | 204 |
+
+Filtros: `accountId`, `categoryId` (um grupo inclui as subcategorias), `tipo`, `from`, `to`,
+`q` (busca na descrição e no nome da categoria, sem diferenciar acentos e maiúsculas — `sao joao`
+acha "Padaria São João") e `ocultas` (padrão `false`: transações ocultas não aparecem).
 
 ```json
 {
@@ -86,20 +96,112 @@ Resposta paginada:
   "page": 0, "size": 50, "totalElements": 1, "totalPages": 1 }
 ```
 
+## Transferências
+
+Movimentação entre contas do próprio usuário (pagar a fatura, guardar na poupança, câmbio).
+Vira duas transações ligadas pelo mesmo `transferId`: uma DESPESA na origem e uma RECEITA no destino.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/api/transfers` | ver corpo abaixo → 201 `{id, saida, entrada}` |
+| GET | `/api/transfers/{id}` | as duas pernas (`id` é o UUID) |
+| PUT | `/api/transfers/{id}` | mesmo corpo do POST |
+| DELETE | `/api/transfers/{id}` | apaga as duas pernas → 204 |
+
+```json
+{ "deAccountId": 1, "paraAccountId": 2, "valor": 600.00, "valorDestino": 100.00,
+  "descricao": "Envio para a Wise", "categoryId": null, "data": "2026-12-05" }
+```
+
+- `valorDestino` é obrigatório se as moedas forem diferentes e proibido se forem iguais (422).
+
+## Cartões
+
+Um cartão é uma conta `tipo = CARTAO`. A fatura é identificada pelo **mês do vencimento**;
+compras no dia do fechamento já caem na fatura seguinte.
+
+| Rota | Resposta |
+|---|---|
+| `GET /api/cards` | `[{id, nome, instituicao, moeda, limite, usado, disponivel, percentualUsado, diaFechamento, diaVencimento, saldoAtual, faturaAtual, faturaFechada}]` |
+| `GET /api/cards/{id}` | um cartão (422 se a conta não for cartão) |
+| `GET /api/cards/{id}/invoice?mes=AAAA-MM` | `{accountId, nome, moeda, fatura, transacoes[]}` (padrão: fatura aberta) |
+| `GET /api/cards/{id}/invoices?meses=12` | histórico de faturas (máx. 24) |
+
+Fatura: `{mes, inicio, fim, fechamento, vencimento, total, quantidade, status, diasAteVencer}`,
+com `status` `ABERTA`, `FECHADA` (fechou e não venceu) ou `PASSADA`. Pagamentos de fatura
+(transferências) não entram no `total`.
+
+## Parcelamentos
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/installments?status=ATIVO\|FINALIZADO` | `{resumos[], itens[]}` |
+| POST | `/api/installments` | `{accountId, categoryId, descricao, valorTotal, parcelas (2–120), dataCompra?}` → 201 |
+| DELETE | `/api/installments/{id}` | apaga o plano e todas as parcelas → 204 |
+
+O POST gera uma despesa por mês a partir de `dataCompra`; os centavos que sobram da divisão vão
+para a última (100,00 em 3× = 33,33 + 33,33 + 33,34). Item: `{id, descricao, accountId, accountNome,
+moeda, dataCompra, valorTotal, totalParcelas, valorParcela, parcelasPagas, valorPago, valorRestante,
+proximaParcela, ultimaParcela, status}`. Resumo por moeda: `{moeda, emAndamento, valorTotal,
+valorPago, valorRestante, percentualPago, ultimaParcela, parcelasDoMes}`.
+
+## Assinaturas
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/subscriptions` | `{resumos[], itens[]}` |
+| POST | `/api/subscriptions` | `{accountId, categoryId, descricao, valor, periodicidade (MENSAL\|ANUAL), proximaCobranca, ativo?}` → 201 |
+| PUT | `/api/subscriptions/{id}` | mesmo corpo |
+| DELETE | `/api/subscriptions/{id}` | 204 (as cobranças já lançadas ficam) |
+| POST | `/api/subscriptions/detect` | procura cobranças mensais repetidas → `{criadas[], vinculadas}` |
+
+- Toda despesa nova com descrição e valor (±15%) compatíveis com uma assinatura ativa da mesma
+  conta é ligada a ela, e `proximaCobranca` avança.
+- A detecção pede: ≥ 3 meses, no máximo uma vez por mês, 25–35 dias entre cobranças, valores a
+  ±15% da mediana e a última há no máximo 45 dias. Rodar de novo não duplica.
+- Resumo por moeda: `{moeda, ativas, gastoMensal, projecaoAnual, mediaPorServico}`
+  (assinaturas anuais contam como valor ÷ 12).
+
 ## Analytics
 
 **Transferências e transações ocultas contam no saldo, mas não em entradas, saídas nem categorias.**
 Por isso `saldo` pode ser diferente de `saldoAnterior + resultado`.
 
-Todos aceitam `accountId` opcional. Sem ele, considera todas as contas — **só se estiverem na
-mesma moeda** (senão 422). Toda resposta traz `moeda`. "Hoje" e "mês corrente" usam o fuso `TZ`.
+Todos aceitam `accountId` **ou** `moeda` (opcionais). Sem nenhum dos dois, considera todas as
+contas — **só se estiverem na mesma moeda** (senão 422). Com `moeda=BRL`, junta todas as contas em
+real. Toda resposta traz `moeda`. "Hoje" e "mês corrente" usam o fuso `TZ`.
 
 | Rota | Parâmetros (padrão) | Resposta |
 |---|---|---|
 | `GET /api/analytics/summary` | `from`, `to` (mês corrente) | `saldoAnterior`, `totalEntradas`, `totalSaidas`, `resultado`, `saldo` (fim do período) |
-| `GET /api/analytics/by-category` | `from`, `to` (mês corrente), `tipo` (`DESPESA`) | `total`, `categorias[]: {categoryId, nome, total, percentual}` do maior para o menor |
+| `GET /api/analytics/by-category` | `from`, `to` (mês corrente), `tipo` (`DESPESA`), `nivel` (`CATEGORIA` ou `GRUPO`) | `total`, `categorias[]: {categoryId, nome, icone, total, percentual, subcategorias[]}` do maior para o menor; `subcategorias` só no nível `GRUPO` |
 | `GET /api/analytics/daily-balance` | `from`, `to` (últimos 30 dias; máx. 731 dias) | `dias[]: {data, entradas, saidas, saldo}` — um ponto por dia, inclusive sem movimento |
 | `GET /api/analytics/monthly` | `from`, `to` em `AAAA-MM` (últimos 12 meses; máx. 120) | `meses[]: {mes, entradas, saidas, resultado}` — inclusive meses vazios |
+| `GET /api/analytics/spending-pace` | `mes` (corrente) | gasto acumulado dia a dia × mês anterior: `diaReferencia, totalAtual, totalAnteriorAteDia, totalAnterior, diferenca, variacaoPercentual, dias[]: {dia, atual, anterior}` |
+| `GET /api/analytics/heatmap` | `from`, `to` (mês corrente) | `total, mediaDiaria, maiorGasto, diasDaSemana[7]: {diaSemana (1 = seg), nome, total, quantidade, percentual}, dias[]: {data, total, quantidade}` |
+| `GET /api/analytics/category-comparison` | `mes` (corrente), `tipo` (`DESPESA`), `nivel` (`CATEGORIA`), `limit` (10) | `total, totalAnterior, categorias[]: {categoryId, nome, icone, atual, anterior, diferenca, variacaoPercentual}` |
+
+## Insights
+
+`GET /api/insights?accountId=&moeda=&mes=` (padrão: mês corrente) — observações geradas **por
+regras** (sem IA), na voz do cofrinho. Mesmo escopo das análises.
+
+```json
+{ "moeda": "BRL", "mes": "2026-12",
+  "destaque": { "codigo": "FATURA_VENCENDO", "tom": "ALERTA", "emoji": "💳",
+                "titulo": "Fatura do Nubank vence em 2 dias",
+                "mensagem": "R$ 1.234,56 para pagar até 08/12. Pagou? Registre como transferência para o cartão.",
+                "prioridade": 95 },
+  "insights": [ ... ] }
+```
+
+- `tom`: `POSITIVO`, `ALERTA`, `NEUTRO` ou `DICA`. A lista vem da maior para a menor `prioridade`;
+  `destaque` é o primeiro (ou um "Tudo tranquilo" quando não há nada a dizer).
+- Regras (`codigo`): `CATEGORIA_EM_ALTA`, `CATEGORIA_NOVA`, `CATEGORIA_EM_QUEDA` (só no fim do mês),
+  `RITMO_ABAIXO`/`RITMO_ACIMA`, `SOBROU`/`NO_VERMELHO`, `DIA_MAIS_PESADO`, `DIA_DA_SEMANA`,
+  `SEM_MOVIMENTO` e, só no mês corrente, `FATURA_VENCENDO` (≤ 5 dias), `LIMITE_ALTO` (≥ 80%),
+  `ASSINATURAS`, `ASSINATURA_HOJE` e `PARCELAS_TERMINANDO`.
+- Quando uma regra tem mais de uma frase possível, a escolha é fixa durante o mês e muda no seguinte.
 
 ## Webhook do Telegram
 

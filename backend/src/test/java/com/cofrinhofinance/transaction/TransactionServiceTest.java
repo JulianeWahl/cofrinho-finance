@@ -47,7 +47,7 @@ class TransactionServiceTest {
         repo = mock(TransactionRepository.class);
         accounts = mock(AccountService.class);
         categories = mock(CategoryService.class);
-        service = new TransactionService(repo, accounts, categories, clock);
+        service = new TransactionService(repo, accounts, categories, t -> { }, clock);
 
         when(accounts.require(OWNER, 10L)).thenReturn(conta);
         when(categories.require(20L)).thenReturn(mercado);
@@ -88,8 +88,8 @@ class TransactionServiceTest {
 
     @Test
     void recusaPeriodoInvertido() {
-        TransactionFilter f = new TransactionFilter(null, null, null, LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1));
-        assertThatThrownBy(() -> service.list(OWNER, f, Pageable.unpaged()))
+        assertThatThrownBy(() -> service.filter(null, null, null, LocalDate.of(2026, 2, 1),
+                LocalDate.of(2026, 1, 1), null, false))
                 .isInstanceOf(BusinessException.class);
     }
 

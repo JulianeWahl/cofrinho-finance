@@ -20,6 +20,7 @@ import com.cofrinhofinance.category.CategoryService;
 import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.ConflictException;
 import com.cofrinhofinance.common.Moeda;
+import com.cofrinhofinance.common.MoneyFormat;
 import com.cofrinhofinance.common.NotFoundException;
 import com.cofrinhofinance.common.Tipo;
 import com.cofrinhofinance.telegram.CommandParser.Command;

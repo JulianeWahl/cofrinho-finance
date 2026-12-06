@@ -125,6 +125,18 @@ public class Transaction {
         this.data = data;
     }
 
+    /** Edita uma perna de transferência (o vínculo e o tipo não mudam). */
+    public void atualizarPerna(Account account, BigDecimal valor, String descricao, LocalDate data, Category category) {
+        if (!isTransferencia()) {
+            throw new IllegalStateException("não é transferência");
+        }
+        this.account = account;
+        this.valor = valor;
+        this.descricao = descricao;
+        this.data = data;
+        this.category = category;
+    }
+
     /** Marca como parcela {@code numero} de {@code plan}. */
     public void vincularParcela(InstallmentPlan plan, short numero) {
         this.installmentPlan = Objects.requireNonNull(plan);

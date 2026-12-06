@@ -49,14 +49,22 @@ public class Category {
         this.tipo = tipo;
     }
 
-    /** Subcategoria de {@code parent} (mesmo tipo do grupo). */
-    public Category(String nome, Category parent, String icone) {
-        if (parent.getParent() != null) {
+    /** Grupo (parent == null) ou subcategoria de {@code parent} (herda o tipo do grupo). */
+    public Category(String nome, Tipo tipo, Category parent, String icone) {
+        if (parent != null && parent.getParent() != null) {
             throw new IllegalArgumentException("Categorias têm no máximo dois níveis");
         }
         this.nome = nome;
-        this.tipo = parent.getTipo();
+        this.tipo = parent == null ? tipo : parent.getTipo();
         this.parent = parent;
+        this.icone = icone;
+    }
+
+    public void renomear(String nome) {
+        this.nome = nome;
+    }
+
+    public void setIcone(String icone) {
         this.icone = icone;
     }
 

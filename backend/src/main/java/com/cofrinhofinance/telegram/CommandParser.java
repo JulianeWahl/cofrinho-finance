@@ -1,13 +1,14 @@
 package com.cofrinhofinance.telegram;
 
 import java.math.BigDecimal;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
+
+import com.cofrinhofinance.common.Texto;
 
 /**
  * Funções puras de interpretação das mensagens do bot (sem Spring, fáceis de testar).
@@ -93,7 +94,6 @@ public final class CommandParser {
 
     /** Para comparar nomes: minúsculo, sem acentos e sem espaços extras ("Saúde" == "saude"). */
     public static String normalize(String s) {
-        String noAccents = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
-        return noAccents.toLowerCase(Locale.ROOT).strip().replaceAll("\\s+", " ");
+        return Texto.normalize(s);
     }
 }

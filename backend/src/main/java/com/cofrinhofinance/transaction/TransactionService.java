@@ -2,6 +2,7 @@ package com.cofrinhofinance.transaction;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -23,22 +24,40 @@ public class TransactionService {
     private final TransactionRepository transactions;
     private final AccountService accounts;
     private final CategoryService categories;
+    private final TransactionListener listener;
     private final Clock clock;
 
     public TransactionService(TransactionRepository transactions, AccountService accounts,
-                              CategoryService categories, Clock clock) {
+                              CategoryService categories, TransactionListener listener, Clock clock) {
         this.transactions = transactions;
         this.accounts = accounts;
         this.categories = categories;
+        this.listener = listener;
         this.clock = clock;
+    }
+
+    /**
+     * Monta o filtro da listagem: valida o período e, se a categoria pedida for
+     * um grupo, inclui as subcategorias dele.
+     */
+    @Transactional(readOnly = true)
+    public TransactionFilter filter(Long accountId, Long categoryId, Tipo tipo, LocalDate from, LocalDate to,
+                                    String q, boolean incluirOcultas) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new BusinessException("Período inválido: 'from' é posterior a 'to'.");
+        }
+        List<Long> categoryIds = categoryId == null ? List.of() : categories.idsComSubcategorias(categoryId);
+        return new TransactionFilter(accountId, categoryIds, tipo, from, to, q, incluirOcultas);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<TransactionResponse> list(Long ownerId, TransactionFilter filter, Pageable pageable) {
-        if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
-            throw new BusinessException("Período inválido: 'from' é posterior a 'to'.");
-        }
         return PageResponse.of(transactions.findAll(filter.toSpecification(ownerId), pageable), TransactionResponse::of);
+    }
+
+    @Transactional(readOnly = true)
+    public TransactionTotals totals(Long ownerId, TransactionFilter filter) {
+        return transactions.totals(filter.toSpecification(ownerId));
     }
 
     @Transactional(readOnly = true)
@@ -56,7 +75,9 @@ public class TransactionService {
         Resolved r = resolve(ownerId, req);
         Transaction t = new Transaction(r.account(), r.category(), r.tipo(), req.valor(), clean(req.descricao()), r.data());
         t.origem(origem, null);
-        return TransactionResponse.of(transactions.save(t));
+        transactions.save(t);
+        listener.created(t);
+        return TransactionResponse.of(t);
     }
 
     @Transactional
@@ -67,6 +88,14 @@ public class TransactionService {
         }
         Resolved r = resolve(ownerId, req);
         t.update(r.account(), r.category(), r.tipo(), req.valor(), clean(req.descricao()), r.data());
+        return TransactionResponse.of(t);
+    }
+
+    /** Esconde (ou mostra de novo) a transação nos relatórios; o saldo não muda. */
+    @Transactional
+    public TransactionResponse setOculta(Long ownerId, Long id, boolean oculta) {
+        Transaction t = require(ownerId, id);
+        t.setOculta(oculta);
         return TransactionResponse.of(t);
     }
 

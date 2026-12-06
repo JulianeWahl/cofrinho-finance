@@ -1,6 +1,7 @@
 package com.cofrinhofinance.recurring;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
@@ -78,6 +79,26 @@ public class RecurringPayment {
         this.diaDoMes = (short) primeiraCobranca.getDayOfMonth();
         this.proximaCobranca = primeiraCobranca;
         this.detectada = detectada;
+    }
+
+    /** Edição completa; a próxima cobrança informada vira o novo dia âncora. */
+    public void atualizar(Account account, Category category, String descricao, BigDecimal valor,
+                          Periodicidade periodicidade, LocalDate proximaCobranca, boolean ativo) {
+        this.account = account;
+        this.category = category;
+        this.descricao = descricao;
+        this.valor = valor;
+        this.periodicidade = periodicidade;
+        this.diaDoMes = (short) proximaCobranca.getDayOfMonth();
+        this.proximaCobranca = proximaCobranca;
+        this.ativo = ativo;
+    }
+
+    /** Valor equivalente por mês (anual ÷ 12). */
+    public BigDecimal valorMensal() {
+        return periodicidade == Periodicidade.ANUAL
+                ? valor.divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP)
+                : valor;
     }
 
     /** Data da cobrança seguinte a {@code atual}, respeitando o dia âncora. */

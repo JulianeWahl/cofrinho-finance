@@ -34,7 +34,7 @@ public record TransactionResponse(
         Short totalParcelas,
         Origem origem) {
 
-    static TransactionResponse of(Transaction t) {
+    public static TransactionResponse of(Transaction t) {
         Category c = t.getCategory();
         InstallmentPlan p = t.getInstallmentPlan();
         return new TransactionResponse(

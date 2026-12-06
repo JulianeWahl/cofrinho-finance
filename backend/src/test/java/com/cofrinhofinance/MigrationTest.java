@@ -60,9 +60,11 @@ class MigrationTest {
 
         var result = flyway(db).migrate();
 
-        assertThat(result.migrationsExecuted).isEqualTo(1);
-        assertThat(query(db, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank"))
-                .containsExactly("1:BASELINE", "2:SQL");
+        // Baseline na V1 e todas as seguintes aplicadas.
+        List<String> historico = query(db, "SELECT version || ':' || type FROM flyway_schema_history ORDER BY installed_rank");
+        assertThat(historico.getFirst()).isEqualTo("1:BASELINE");
+        assertThat(historico.subList(1, historico.size())).allMatch(h -> h.endsWith(":SQL")).contains("2:SQL");
+        assertThat(result.migrationsExecuted).isEqualTo(historico.size() - 1);
 
         // Dados intactos, e o Mercado agora é subcategoria de Alimentação.
         assertThat(query(db, """
@@ -84,7 +86,7 @@ class MigrationTest {
     void bancoNovoRecebeTodasAsMigracoes() throws Exception {
         String db = novoBanco();
 
-        assertThat(flyway(db).migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(flyway(db).migrate().migrationsExecuted).isEqualTo(flyway(db).info().all().length);
         assertThat(query(db, """
                 SELECT g.nome || ':' || string_agg(c.nome, ',' ORDER BY c.nome)
                 FROM category c JOIN category g ON g.id = c.parent_id

@@ -1,6 +1,8 @@
 package com.cofrinhofinance.transaction;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -15,7 +17,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 
-public interface TransactionRepository extends JpaRepository<Transaction, Long>, JpaSpecificationExecutor<Transaction> {
+public interface TransactionRepository extends JpaRepository<Transaction, Long>, JpaSpecificationExecutor<Transaction>,
+        TransactionTotalsQuery {
 
     /** Listagem filtrada já trazendo conta, categoria e parcelamento (evita N+1 na serialização). */
     @Override
@@ -26,7 +29,33 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     Optional<Transaction> findByIdAndAccountOwnerId(Long id, Long ownerId);
 
     /** As duas pernas de uma transferência. */
+    @EntityGraph(attributePaths = {"account", "category", "installmentPlan"})
     List<Transaction> findByTransferId(UUID transferId);
+
+    /** Pernas de uma transferência, só se pertencerem ao owner. */
+    @EntityGraph(attributePaths = {"account", "category", "installmentPlan"})
+    List<Transaction> findByTransferIdAndAccountOwnerIdOrderByTipoAsc(UUID transferId, Long ownerId);
+
+    /** Parcelas dos planos informados. */
+    @EntityGraph(attributePaths = {"category"})
+    List<Transaction> findByInstallmentPlanIdInOrderByParcelaNumeroAsc(Collection<Long> planIds);
+
+    /** Cobranças já ligadas a assinaturas. */
+    List<Transaction> findByRecurringPaymentIdIn(Collection<Long> recurringPaymentIds);
+
+    /** Lançamentos de uma conta num período (fatura do cartão), mais recentes primeiro. */
+    @EntityGraph(attributePaths = {"account", "category", "installmentPlan"})
+    List<Transaction> findByAccountIdAndDataBetweenOrderByDataDescIdDesc(Long accountId, LocalDate from, LocalDate to);
+
+    /** Despesas candidatas a assinatura: dos relatórios, sem parcela e ainda sem assinatura. */
+    @Query("""
+            select t from Transaction t
+            where t.account.owner.id = :ownerId and t.tipo = com.cofrinhofinance.common.Tipo.DESPESA
+              and t.data >= :desde and t.transferId is null and t.oculta = false
+              and t.installmentPlan is null and t.recurringPayment is null and t.category is not null
+            order by t.data
+            """)
+    List<Transaction> candidatasAAssinatura(Long ownerId, LocalDate desde);
 
     /** Σ receitas − Σ despesas de uma conta. */
     @Query("""

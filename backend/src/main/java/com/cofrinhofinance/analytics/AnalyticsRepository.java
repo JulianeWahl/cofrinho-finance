@@ -27,7 +27,9 @@ interface AnalyticsRepository extends Repository<Transaction, Long> {
                              and t.oculta = false and t.transferId is null then t.valor else 0 end),
                    sum(case when t.tipo = com.cofrinhofinance.common.Tipo.DESPESA
                              and t.oculta = false and t.transferId is null then t.valor else 0 end),
-                   sum(case when t.tipo = com.cofrinhofinance.common.Tipo.RECEITA then t.valor else -t.valor end))
+                   sum(case when t.tipo = com.cofrinhofinance.common.Tipo.RECEITA then t.valor else -t.valor end),
+                   sum(case when t.tipo = com.cofrinhofinance.common.Tipo.DESPESA
+                             and t.oculta = false and t.transferId is null then 1 else 0 end))
             from Transaction t
             where t.account.id in :accountIds and t.data between :from and :to
             group by t.data
@@ -43,12 +45,14 @@ interface AnalyticsRepository extends Repository<Transaction, Long> {
             """)
     BigDecimal netBefore(Collection<Long> accountIds, LocalDate before);
 
+    /** Total por categoria (dos relatórios), já com o grupo de cada uma. */
     @Query("""
-            select new com.cofrinhofinance.analytics.CategoryTotal(c.id, c.nome, sum(t.valor))
-            from Transaction t join t.category c
+            select new com.cofrinhofinance.analytics.CategoryTotal(c.id, c.nome, c.icone,
+                   g.id, g.nome, g.icone, sum(t.valor))
+            from Transaction t join t.category c left join c.parent g
             where t.account.id in :accountIds and t.tipo = :tipo and t.data between :from and :to
               and t.oculta = false and t.transferId is null
-            group by c.id, c.nome
+            group by c.id, c.nome, c.icone, g.id, g.nome, g.icone
             """)
     List<CategoryTotal> totalsByCategory(Collection<Long> accountIds, Tipo tipo, LocalDate from, LocalDate to);
 }

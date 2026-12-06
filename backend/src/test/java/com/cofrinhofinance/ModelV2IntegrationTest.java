@@ -165,8 +165,11 @@ class ModelV2IntegrationTest {
                 .andExpect(jsonPath("$[?(@.nome == 'Cartão')].limiteDisponivel").value(2000.00))
                 .andExpect(jsonPath("$[?(@.nome == 'Conta')].saldoAtual").value(3400.00));
 
-        // A listagem mostra a marcação.
-        mvc.perform(get("/api/transactions").param("accountId", "" + conta.getId()).param("sort", "data,asc"))
+        // A listagem esconde as ocultas por padrão e mostra a marcação quando pedidas.
+        mvc.perform(get("/api/transactions").param("accountId", "" + conta.getId()))
+                .andExpect(jsonPath("$.totalElements").value(2));
+        mvc.perform(get("/api/transactions").param("accountId", "" + conta.getId()).param("sort", "data,asc")
+                        .param("ocultas", "true"))
                 .andExpect(jsonPath("$.content[1].oculta").value(true))
                 .andExpect(jsonPath("$.content[2].transferId").isNotEmpty())
                 .andExpect(jsonPath("$.content[2].categoryId").value((Object) null))
