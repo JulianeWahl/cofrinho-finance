@@ -1,0 +1,15 @@
+# Perfil de teste: credenciais fictícias, independentes do .env local.
+app:
+  timezone: America/Sao_Paulo
+  admin:
+    name: Admin Teste
+    email: admin@teste.local
+    password: senha-de-teste
+    telegram-chat-id: 4242
+  telegram:
+    webhook-secret: segredo-webhook-de-teste
+  jwt:
+    secret: segredo-de-teste-com-pelo-menos-32-bytes!!
+    expiration: 60m
+  cors:
+    allowed-origins: http://localhost:5173

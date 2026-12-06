@@ -1,0 +1,77 @@
+# Overlay de produção (VPS): Traefik v3 na frente, HTTPS com Let's Encrypt.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Requisitos: DNS do DOMAIN apontando para a VPS e portas 80/443 abertas.
+# Roteamento: https://DOMAIN/api/*  → backend
+#             https://DOMAIN/*      → frontend
+# Nenhuma outra porta fica exposta (postgres e frontend perdem o "ports" do arquivo base).
+
+services:
+  traefik:
+    image: traefik:v3.8
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=cofrinho-finance-web
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.tls.certresolver=le
+      - --certificatesresolvers.le.acme.email=${ACME_EMAIL:?defina ACME_EMAIL no .env}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.le.acme.tlschallenge=true
+      - --ping=true
+      - --log.level=INFO
+      - --accesslog=true
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+    networks: [web]
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  postgres:
+    ports: !reset []
+
+  backend:
+    environment:
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN:?defina DOMAIN no .env}
+      TELEGRAM_WEBHOOK_URL: https://${DOMAIN}/api/integration/telegram-webhook
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.api.rule=Host(`${DOMAIN}`) && PathPrefix(`/api`)
+      - traefik.http.routers.api.entrypoints=websecure
+      - traefik.http.routers.api.priority=100
+      - traefik.http.routers.api.middlewares=security-headers@docker
+      - traefik.http.services.api.loadbalancer.server.port=8080
+      # Cabeçalhos de segurança aplicados a todas as respostas
+      - traefik.http.middlewares.security-headers.headers.stsSeconds=31536000
+      - traefik.http.middlewares.security-headers.headers.stsIncludeSubdomains=true
+      - traefik.http.middlewares.security-headers.headers.contentTypeNosniff=true
+      - traefik.http.middlewares.security-headers.headers.frameDeny=true
+      - traefik.http.middlewares.security-headers.headers.referrerPolicy=strict-origin-when-cross-origin
+      - traefik.http.middlewares.security-headers.headers.permissionsPolicy=camera=(), microphone=(), geolocation=()
+      # CSP: só scripts próprios; a única chamada externa é a cotação de moedas (Frankfurter)
+      - "traefik.http.middlewares.security-headers.headers.contentSecurityPolicy=default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.frankfurter.dev; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+
+  frontend:
+    ports: !reset []
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.app.rule=Host(`${DOMAIN}`)
+      - traefik.http.routers.app.entrypoints=websecure
+      - traefik.http.routers.app.priority=1
+      - traefik.http.routers.app.middlewares=security-headers@docker
+      - traefik.http.services.app.loadbalancer.server.port=8080
+
+volumes:
+  letsencrypt:
