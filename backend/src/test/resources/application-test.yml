@@ -6,3 +6,8 @@ app:
     email: admin@teste.local
     password: senha-de-teste
     telegram-chat-id:
+  jwt:
+    secret: segredo-de-teste-com-pelo-menos-32-bytes!!
+    expiration: 60m
+  cors:
+    allowed-origins: http://localhost:5173

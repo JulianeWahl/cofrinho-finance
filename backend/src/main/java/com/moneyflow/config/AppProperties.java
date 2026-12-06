@@ -1,6 +1,8 @@
 package com.moneyflow.config;
 
+import java.time.Duration;
 import java.time.ZoneId;
+import java.util.List;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -12,9 +14,21 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("app")
 public record AppProperties(
         @DefaultValue("America/Sao_Paulo") ZoneId timezone,
-        @DefaultValue Admin admin) {
+        @DefaultValue Admin admin,
+        @DefaultValue Jwt jwt,
+        @DefaultValue Cors cors) {
 
     /** Usuário inicial, criado/atualizado no boot a partir do ambiente. */
     public record Admin(String name, String email, String password, Long telegramChatId) {
+    }
+
+    /** JWT assinado com HMAC-SHA256. O segredo precisa ter pelo menos 32 bytes. */
+    public record Jwt(String secret,
+                      @DefaultValue("720m") Duration expiration,
+                      @DefaultValue("money-flow") String issuer) {
+    }
+
+    /** Origens do frontend autorizadas a chamar a API pelo navegador. */
+    public record Cors(@DefaultValue("http://localhost:5173") List<String> allowedOrigins) {
     }
 }

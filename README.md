@@ -20,11 +20,14 @@ docker compose exec postgres psql -U moneyflow -d moneyflow -c '\dt'
 > O `creation.sql` só roda quando o volume está vazio. Para recriar o banco:
 > `docker compose down -v && docker compose up -d postgres`.
 
-## Backend (etapa 2)
+## Backend
 
 Requer JDK 21+. Não precisa instalar Maven (use o wrapper `mvnw`).
-O `.env` da raiz é lido automaticamente; preencha `ADMIN_EMAIL` e `ADMIN_PASSWORD`
-para o usuário inicial ser criado no primeiro boot.
+O `.env` da raiz é lido automaticamente. Antes de subir, preencha:
+
+- `JWT_SECRET` — obrigatório, mínimo 32 bytes (`openssl rand -base64 48`). Sem ele o backend não sobe.
+- `ADMIN_EMAIL` e `ADMIN_PASSWORD` — o usuário inicial é criado no primeiro boot.
+  Mudar `ADMIN_PASSWORD` e reiniciar troca a senha.
 
 ```bash
 cd backend
@@ -32,8 +35,25 @@ cd backend
 ./mvnw test                # testes (precisa do Docker rodando: usa Testcontainers)
 ```
 
+### Autenticação
+
+```bash
+curl -X POST localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email": "voce@exemplo.com", "senha": "sua-senha"}'
+# -> {"token": "eyJ...", "tokenType": "Bearer", "expiresAt": "...", "owner": {...}}
+
+curl localhost:8080/api/accounts -H "Authorization: Bearer eyJ..."
+```
+
+Todas as rotas exigem o token, exceto `POST /api/auth/login`, o webhook do Telegram e
+`/actuator/health`. Após 5 senhas erradas para o mesmo e-mail, o login fica bloqueado
+por 15 minutos (HTTP 429).
+
 | Método | Rota | Descrição |
 |---|---|---|
+| POST | `/api/auth/login` | `{email, senha}` → JWT |
+| GET | `/api/auth/me` | usuário do token |
 | GET | `/api/accounts` | contas com `saldoAtual` |
 | GET | `/api/accounts/{id}` | uma conta |
 | POST | `/api/accounts` | `{nome, moeda: BRL\|EUR, saldoInicial?}` |
