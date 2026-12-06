@@ -1,13 +1,118 @@
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
 
-/* Tema segue o sistema (prefers-color-scheme), que é o padrão do variant dark: do Tailwind. */
+/*
+ * Identidade do cofrinho.
+ * Cores semânticas viram classes do Tailwind: bg-surface, text-muted, border-line,
+ * bg-brand, text-positive... Cada uma é redefinida no modo escuro, então os
+ * componentes não precisam de dark: para cor.
+ *
+ * O tema é controlado por data-theme no <html> ("light" | "dark"), escolhido em
+ * src/lib/theme.ts a partir da preferência do usuário (ou do sistema).
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+
+  --color-positive: var(--positive);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative: var(--negative);
+  --color-negative-soft: var(--negative-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --radius-card: 1.25rem;
+}
+
+:root {
+  /* fundo creme quentinho, superfícies brancas */
+  --bg: #faf6f3;
+  --surface: #ffffff;
+  --surface-2: #f4ede9;
+  --line: #ebe2dd;
+  --ink: #221a1e;
+  --muted: #6e6268;
+  --faint: #a1959b;
+
+  /* rosa cofrinho */
+  --brand: #c93163;
+  --brand-strong: #a8244f;
+  --brand-soft: #fce8ee;
+  --on-brand: #ffffff;
+
+  --positive: #157a3f;
+  --positive-soft: #e3f4e8;
+  --negative: #c0362c;
+  --negative-soft: #fbe7e4;
+  --warning: #9a6200;
+  --warning-soft: #fdf1d8;
+  --info: #2860b8;
+  --info-soft: #e6eefb;
+
+  --shadow-card: 0 1px 2px rgb(60 30 40 / 0.04), 0 4px 16px rgb(60 30 40 / 0.04);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  /* ameixa bem escura, não preto puro */
+  --bg: #141013;
+  --surface: #1d181c;
+  --surface-2: #272127;
+  --line: #352d33;
+  --ink: #f4eef1;
+  --muted: #b0a3aa;
+  --faint: #7a6d74;
+
+  --brand: #f0739a;
+  --brand-strong: #f792b2;
+  --brand-soft: #3a1f2a;
+  --on-brand: #1d0d14;
+
+  --positive: #5cd38a;
+  --positive-soft: #183324;
+  --negative: #ff8a7e;
+  --negative-soft: #3a1d1b;
+  --warning: #f2bd55;
+  --warning-soft: #352a15;
+  --info: #7fadff;
+  --info-soft: #1b2740;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
 @layer base {
-  html {
-    color-scheme: light dark;
-  }
   body {
-    @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-feature-settings: "tnum";
+    @apply bg-bg text-ink antialiased;
+    font-family: var(--font-sans);
   }
+  /* números alinhados em tabelas e valores */
+  .tabular-nums,
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
 }

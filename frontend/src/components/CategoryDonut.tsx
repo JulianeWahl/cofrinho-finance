@@ -61,7 +61,7 @@ export function CategoryDonut({
                     if (!active || !payload?.length) return null
                     const s = payload[0].payload as Slice
                     return (
-                      <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs shadow-md dark:border-zinc-700 dark:bg-zinc-900">
+                      <div className="rounded-xl border border-line bg-surface px-3 py-2 text-xs shadow-card">
                         <p className="font-medium">{s.nome}</p>
                         <p className="tabular-nums">
                           {money.format(s.total)} · {pct.format(s.percentual)}%
@@ -73,19 +73,19 @@ export function CategoryDonut({
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">Total</span>
+              <span className="text-xs text-muted">Total</span>
               <span className="text-base font-semibold tabular-nums">{money.format(data!.total)}</span>
             </div>
           </div>
 
           {/* Legenda = tabela: identidade nunca só pela cor, valores sempre visíveis */}
-          <ul className="w-full space-y-1.5 text-sm">
+          <ul className="w-full min-w-0 space-y-1.5 text-sm">
             {slices.map((s) => (
               <li key={s.key} className="flex items-center gap-2">
                 <span className="size-3 shrink-0 rounded-sm" style={{ background: colorOf(s) }} aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{s.nome}</span>
-                <span className="tabular-nums text-zinc-500 dark:text-zinc-400">{pct.format(s.percentual)}%</span>
-                <span className="w-28 text-right font-medium tabular-nums">{money.format(s.total)}</span>
+                <span className="tabular-nums text-muted">{pct.format(s.percentual)}%</span>
+                <span className="shrink-0 text-right font-medium tabular-nums">{money.format(s.total)}</span>
               </li>
             ))}
           </ul>

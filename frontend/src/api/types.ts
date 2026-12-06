@@ -17,18 +17,34 @@ export interface LoginResponse {
   owner: Owner
 }
 
+export type TipoConta = 'CORRENTE' | 'POUPANCA' | 'CARTEIRA' | 'CARTAO'
+
 export interface Account {
   id: number
   nome: string
   moeda: Moeda
+  tipo: TipoConta
+  instituicao: string | null
   saldoInicial: number
   saldoAtual: number
+  limite: number | null
+  limiteDisponivel: number | null
+  diaFechamento: number | null
+  diaVencimento: number | null
 }
 
 export interface Category {
   id: number
   nome: string
   tipo: Tipo
+  parentId: number | null
+  icone: string | null
+}
+
+/** Escopo das análises: uma conta, ou todas as contas de uma moeda. */
+export interface ScopeParams {
+  accountId?: number
+  moeda?: Moeda
 }
 
 export interface Transaction {

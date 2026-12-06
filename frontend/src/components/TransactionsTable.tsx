@@ -54,11 +54,11 @@ export function TransactionsTable({
   return (
     <Card title="Transações" subtitle={data ? `${data.totalElements} lançamento(s)` : undefined}>
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
           De
           <input type="date" value={from} max={to || undefined} onChange={(e) => withReset(setFrom)(e.target.value)} className={inputClass} />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
           Até
           <input type="date" value={to} min={from || undefined} onChange={(e) => withReset(setTo)(e.target.value)} className={inputClass} />
         </label>
@@ -116,7 +116,7 @@ export function TransactionsTable({
           <div className={`-mx-4 overflow-x-auto sm:mx-0 ${isFetching ? 'opacity-60' : ''}`}>
             <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                <tr className="border-b border-line text-left text-xs text-muted dark:text-faint">
                   <th className="px-4 py-2 font-medium sm:px-2">Data</th>
                   <th className="px-2 py-2 font-medium">Descrição</th>
                   <th className="px-2 py-2 font-medium">Categoria</th>
@@ -126,16 +126,16 @@ export function TransactionsTable({
               </thead>
               <tbody>
                 {data.content.map((t) => (
-                  <tr key={t.id} className="border-b border-zinc-100 last:border-0 dark:border-zinc-800/60">
+                  <tr key={t.id} className="border-b border-line last:border-0">
                     <td className="px-4 py-2 whitespace-nowrap tabular-nums sm:px-2">{formatDate(t.data)}</td>
                     <td className="max-w-64 truncate px-2 py-2" title={t.descricao ?? undefined}>
-                      {t.descricao ?? <span className="text-zinc-400">—</span>}
+                      {t.descricao ?? <span className="text-faint">—</span>}
                     </td>
                     <td className="px-2 py-2">{t.categoryNome}</td>
-                    <td className="px-2 py-2 text-zinc-500 dark:text-zinc-400">{t.accountNome}</td>
+                    <td className="px-2 py-2 text-muted">{t.accountNome}</td>
                     <td
                       className={`px-4 py-2 text-right font-medium whitespace-nowrap tabular-nums sm:px-2 ${
-                        t.tipo === 'RECEITA' ? 'text-green-700 dark:text-green-400' : ''
+                        t.tipo === 'RECEITA' ? 'text-positive' : ''
                       }`}
                     >
                       {t.tipo === 'RECEITA' ? '+ ' : '− '}
@@ -149,7 +149,7 @@ export function TransactionsTable({
 
           {data.totalPages > 1 && (
             <div className="mt-4 flex items-center justify-between text-sm">
-              <span className="text-zinc-500 dark:text-zinc-400">
+              <span className="text-muted">
                 Página {data.page + 1} de {data.totalPages}
               </span>
               <div className="flex gap-2">

@@ -55,11 +55,11 @@ export function DailyBalanceChart({
                   if (!active || !payload?.length) return null
                   const p = payload[0].payload as (typeof points)[number]
                   return (
-                    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs shadow-md dark:border-zinc-700 dark:bg-zinc-900">
+                    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-xs shadow-card">
                       <p className="font-medium">{formatDate(p.data)}</p>
                       <p className="tabular-nums">Saldo: {money.format(p.saldo)}</p>
-                      {p.entradas > 0 && <p className="tabular-nums text-zinc-500">Entradas: {money.format(p.entradas)}</p>}
-                      {p.saidas > 0 && <p className="tabular-nums text-zinc-500">Saídas: {money.format(p.saidas)}</p>}
+                      {p.entradas > 0 && <p className="tabular-nums text-muted">Entradas: {money.format(p.entradas)}</p>}
+                      {p.saidas > 0 && <p className="tabular-nums text-muted">Saídas: {money.format(p.saidas)}</p>}
                     </div>
                   )
                 }}

@@ -4,9 +4,9 @@ import type { Category, CategoryShare } from '../api/types'
 import { buildSlices } from './donut'
 
 const cats: Category[] = [
-  { id: 3, nome: 'Transporte', tipo: 'DESPESA' },
-  { id: 1, nome: 'Mercado', tipo: 'DESPESA' },
-  { id: 2, nome: 'Restaurante', tipo: 'DESPESA' },
+  { id: 3, nome: 'Transporte', tipo: 'DESPESA', parentId: null, icone: null },
+  { id: 1, nome: 'Mercado', tipo: 'DESPESA', parentId: null, icone: null },
+  { id: 2, nome: 'Restaurante', tipo: 'DESPESA', parentId: null, icone: null },
 ]
 
 const share = (categoryId: number, nome: string, total: number, percentual: number): CategoryShare => ({

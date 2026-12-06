@@ -9,6 +9,7 @@ import type {
   Monthly,
   Owner,
   Page,
+  ScopeParams,
   Summary,
   Tipo,
   Transaction,
@@ -30,36 +31,36 @@ export function useCategories() {
   })
 }
 
-/** accountId undefined = todas as contas (só permitido se forem da mesma moeda). */
-export function useSummary(accountId: number | undefined, enabled = true) {
+/** Escopo: { accountId } para uma conta ou { moeda } para todas as contas daquela moeda. */
+export function useSummary(scope: ScopeParams, enabled = true) {
   return useQuery({
     enabled,
-    queryKey: ['summary', accountId],
-    queryFn: () => api<Summary>('/analytics/summary', { params: { accountId } }),
+    queryKey: ['summary', scope],
+    queryFn: () => api<Summary>('/analytics/summary', { params: { ...scope } }),
   })
 }
 
-export function useByCategory(accountId: number | undefined, enabled = true, tipo: Tipo = 'DESPESA') {
+export function useByCategory(scope: ScopeParams, enabled = true, tipo: Tipo = 'DESPESA') {
   return useQuery({
     enabled,
-    queryKey: ['by-category', accountId, tipo],
-    queryFn: () => api<ByCategory>('/analytics/by-category', { params: { accountId, tipo } }),
+    queryKey: ['by-category', scope, tipo],
+    queryFn: () => api<ByCategory>('/analytics/by-category', { params: { ...scope, tipo } }),
   })
 }
 
-export function useDailyBalance(accountId: number | undefined, enabled = true) {
+export function useDailyBalance(scope: ScopeParams, enabled = true) {
   return useQuery({
     enabled,
-    queryKey: ['daily-balance', accountId],
-    queryFn: () => api<DailyBalance>('/analytics/daily-balance', { params: { accountId } }),
+    queryKey: ['daily-balance', scope],
+    queryFn: () => api<DailyBalance>('/analytics/daily-balance', { params: { ...scope } }),
   })
 }
 
-export function useMonthly(accountId: number | undefined, enabled = true) {
+export function useMonthly(scope: ScopeParams, enabled = true) {
   return useQuery({
     enabled,
-    queryKey: ['monthly', accountId],
-    queryFn: () => api<Monthly>('/analytics/monthly', { params: { accountId } }),
+    queryKey: ['monthly', scope],
+    queryFn: () => api<Monthly>('/analytics/monthly', { params: { ...scope } }),
   })
 }
 

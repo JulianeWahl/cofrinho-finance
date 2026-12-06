@@ -2,7 +2,14 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 
 import { useAuth } from '../auth/AuthContext'
-import { inputClass } from '../components/ui'
+import { PiggyMark } from '../components/Logo'
+import { Button, inputClass } from '../components/ui'
+
+const FRASES = [
+  'Cada real registrado é um real que você entende.',
+  'O cofrinho não julga. Só mostra.',
+  'Pequenos gastos, grandes descobertas.',
+]
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -10,6 +17,7 @@ export function LoginPage() {
   const [senha, setSenha] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [frase] = useState(() => FRASES[new Date().getDate() % FRASES.length])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -25,57 +33,51 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
-      >
-        <div className="flex items-center gap-2">
-          <img src="/favicon.svg" alt="" className="size-8" />
-          <div>
-            <h1 className="text-lg font-semibold">cofrinho-finance</h1>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">Suas finanças em BRL e EUR</p>
-          </div>
+    <main className="flex min-h-dvh items-center justify-center bg-bg px-4 py-10">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <PiggyMark className="size-16" />
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight">cofrinho</h1>
+          <p className="mt-1 text-sm text-muted">{frase}</p>
         </div>
 
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          E-mail
-          <input
-            type="email"
-            autoComplete="username"
-            required
-            autoFocus
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Senha
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            className={inputClass}
-          />
-        </label>
+        <form onSubmit={onSubmit} className="space-y-4 rounded-card border border-line bg-surface p-6 shadow-card">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            E-mail
+            <input
+              type="email"
+              autoComplete="username"
+              required
+              autoFocus
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={`${inputClass} h-11`}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            Senha
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              className={`${inputClass} h-11`}
+            />
+          </label>
 
-        {error && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {error}
-          </p>
-        )}
+          {error && (
+            <p role="alert" className="rounded-xl bg-negative-soft px-3 py-2 text-sm text-negative">
+              {error}
+            </p>
+          )}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="h-10 w-full rounded-lg bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-        >
-          {loading ? 'Entrando…' : 'Entrar'}
-        </button>
-      </form>
+          <Button type="submit" variant="primary" disabled={loading} className="h-11 w-full">
+            {loading ? 'Abrindo o cofrinho…' : 'Entrar'}
+          </Button>
+        </form>
+        <p className="mt-6 text-center text-xs text-faint">BRL e EUR · seus dados ficam no seu servidor</p>
+      </div>
     </main>
   )
 }
