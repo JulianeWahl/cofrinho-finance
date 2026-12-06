@@ -80,4 +80,21 @@ mesma moeda (senão, HTTP 422 pedindo uma conta). Toda resposta traz o campo `mo
 
 Erros seguem o padrão RFC 9457 (`application/problem+json`).
 
+## Frontend
+
+Requer Node 20+. Com o backend rodando em `localhost:8080`:
+
+```bash
+cd frontend
+npm install
+npm run dev      # http://localhost:5173 (o Vite repassa /api para o backend)
+npm test         # testes unitários (Vitest)
+npm run build    # build de produção em dist/
+```
+
+- Seletor de conta no topo ("Todas as contas" só aparece se todas forem da mesma moeda).
+- Seletor de moeda de exibição BRL/EUR/USD: a conversão usa a cotação de referência do
+  BCE via [Frankfurter](https://frankfurter.dev) e é só visual — os dados continuam na moeda de cada conta.
+- Tema claro/escuro segue o sistema operacional.
+
 README completo (execução local e deploy) na etapa 8.
