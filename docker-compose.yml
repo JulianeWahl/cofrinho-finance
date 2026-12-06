@@ -1,12 +1,16 @@
-# money-flow — ambiente local
-# Etapa 1: apenas o Postgres. Backend, frontend e Traefik entram na etapa 7.
+# money-flow — stack completa (postgres + backend + frontend)
+#
+#   Local:     docker compose up -d --build           → http://localhost:8081
+#   Produção:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#              (adiciona o Traefik com HTTPS; veja docker-compose.prod.yml)
+#
+# Todos os valores vêm do .env (copie de .env.example).
 
 name: money-flow
 
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: money-flow-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
@@ -18,13 +22,58 @@ services:
       # roda só na primeira inicialização (volume vazio)
       - ./backend/db/creation.sql:/docker-entrypoint-initdb.d/01-creation.sql:ro
     ports:
-      # exposto só em localhost, para o backend rodando fora do Docker em dev
+      # só em localhost, para ferramentas de banco / backend rodando fora do Docker
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    networks: [db]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  backend:
+    build: ./backend
+    image: money-flow-backend:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env (openssl rand -base64 48)}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-720}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8081}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
+    networks: [db, web]
+
+  frontend:
+    build: ./frontend
+    image: money-flow-frontend:latest
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      # acesso local; o nginx repassa /api ao backend
+      - "127.0.0.1:${FRONTEND_PORT:-8081}:8080"
+    networks: [web]
+
 volumes:
   postgres-data:
+
+networks:
+  db:    # só backend ↔ postgres
+  web:   # proxy ↔ frontend/backend
+    # nome fixo: o Traefik precisa saber por qual rede falar com os containers
+    name: money-flow-web
