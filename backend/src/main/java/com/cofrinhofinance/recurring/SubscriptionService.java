@@ -68,6 +68,7 @@ public class SubscriptionService {
         Map<Long, List<Transaction>> pagamentos = pagamentos(all);
         List<SubscriptionResponse> itens = all.stream()
                 .sorted(Comparator.comparing(RecurringPayment::isAtivo).reversed()
+                        .thenComparing(RecurringPayment::isIgnorada)
                         .thenComparing(RecurringPayment::getProximaCobranca))
                 .map(r -> toResponse(r, pagamentos.getOrDefault(r.getId(), List.of()), hoje))
                 .toList();
@@ -102,6 +103,18 @@ public class SubscriptionService {
         subscriptions.delete(s);
     }
 
+    /** "Não é assinatura" (ou desfaz): a detecção deixa de recriá-la e ela sai dos totais. */
+    @Transactional
+    public SubscriptionResponse ignorar(Long ownerId, Long id, boolean ignorar) {
+        RecurringPayment s = require(ownerId, id);
+        s.ignorar(ignorar);
+        LocalDate hoje = LocalDate.now(clock);
+        if (!ignorar) {
+            s.avancarAte(hoje.minusDays(1));
+        }
+        return toResponse(s, pagamentos(List.of(s)).getOrDefault(s.getId(), List.of()), hoje);
+    }
+
     /**
      * Procura cobranças mensais repetidas ainda sem assinatura. Se já existe uma
      * assinatura com a mesma descrição na conta, só liga as cobranças a ela;
@@ -125,6 +138,9 @@ public class SubscriptionService {
                     .filter(s -> s.getAccount().getId().equals(f.accountId())
                             && SubscriptionDetector.mesmaDescricao(s.getDescricao(), f.descricao()))
                     .findFirst();
+            if (existente.isPresent() && existente.get().isIgnorada()) {
+                continue;   // o usuário disse que isso não é assinatura
+            }
             RecurringPayment alvo = existente.orElseGet(() -> {
                 Transaction ultima = porId.get(f.cobrancas().getLast().transactionId());
                 RecurringPayment nova = new RecurringPayment(ultima.getAccount(), ultima.getCategory(),
@@ -199,7 +215,7 @@ public class SubscriptionService {
                 s.getProximaCobranca(), ChronoUnit.DAYS.between(hoje, s.getProximaCobranca()), pagamentos.size(),
                 pagamentos.stream().map(Transaction::getData).max(Comparator.naturalOrder()).orElse(null),
                 pagamentos.stream().map(Transaction::getValor).reduce(ZERO, BigDecimal::add),
-                s.isDetectada(), s.isAtivo());
+                s.isDetectada(), s.isAtivo(), s.isIgnorada());
     }
 
     static List<SubscriptionSummary> summaries(List<SubscriptionResponse> itens) {

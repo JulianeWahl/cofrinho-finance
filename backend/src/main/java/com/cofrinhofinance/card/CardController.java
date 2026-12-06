@@ -45,9 +45,10 @@ class CardController {
         return service.invoice(currentOwner.id(), id, mes);
     }
 
-    /** Totais das últimas faturas (padrão 12), da mais antiga até a aberta. */
+    /** Totais das últimas faturas (padrão 12) até a aberta, mais {@code futuras} seguintes (padrão 0, máx. 12). */
     @GetMapping("/{id}/invoices")
-    List<InvoiceSummary> history(@PathVariable Long id, @RequestParam(required = false) Integer meses) {
-        return service.history(currentOwner.id(), id, meses);
+    List<InvoiceSummary> history(@PathVariable Long id, @RequestParam(required = false) Integer meses,
+                                 @RequestParam(required = false) Integer futuras) {
+        return service.history(currentOwner.id(), id, meses, futuras);
     }
 }

@@ -3,17 +3,22 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { api } from './client'
 import type {
   Account,
+  CardInfo,
   Category,
   CategoryComparison,
   CategoryTreeNode,
   Heatmap,
   Insights,
+  InstallmentList,
+  InvoiceDetail,
+  InvoiceSummary,
   Monthly,
   Nivel,
   Owner,
   Page,
   ScopeParams,
   SpendingPace,
+  SubscriptionList,
   Summary,
   Tipo,
   Transaction,
@@ -155,4 +160,65 @@ export function useSetOculta() {
       }
     },
   })
+}
+
+// ------------------------------------------------------------------ cartões
+
+export function useCards() {
+  return useQuery({ queryKey: ['cards'], queryFn: () => api<CardInfo[]>('/cards') })
+}
+
+export function useInvoiceHistory(cardId: number | undefined, futuras = 3) {
+  return useQuery({
+    enabled: cardId !== undefined,
+    queryKey: ['cards', cardId, 'invoices', futuras],
+    queryFn: () => api<InvoiceSummary[]>(`/cards/${cardId}/invoices`, { params: { meses: 12, futuras } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useInvoice(cardId: number | undefined, mes: string | undefined) {
+  return useQuery({
+    enabled: cardId !== undefined,
+    queryKey: ['cards', cardId, 'invoice', mes],
+    queryFn: () => api<InvoiceDetail>(`/cards/${cardId}/invoice`, { params: { mes } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+// ----------------------------------------------------------- parcelamentos
+
+export function useInstallments() {
+  return useQuery({ queryKey: ['installments'], queryFn: () => api<InstallmentList>('/installments') })
+}
+
+// ------------------------------------------------------------- assinaturas
+
+export function useSubscriptions() {
+  return useQuery({ queryKey: ['subscriptions'], queryFn: () => api<SubscriptionList>('/subscriptions') })
+}
+
+// ------------------------------------------------------------------ escrita
+
+/**
+ * Mutação genérica: qualquer escrita (cartão, parcela, assinatura, categoria,
+ * transferência) mexe em saldos, relatórios e insights, então tudo é recarregado.
+ */
+export function useApiMutation<TBody, TResult = unknown>(method: string, path: (body: TBody) => string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: TBody) =>
+      api<TResult>(path(body), { method, body: method === 'DELETE' ? undefined : stripRouting(body) }),
+    onSuccess: () => qc.invalidateQueries(),
+  })
+}
+
+/** Remove campos usados só para montar a URL (ex.: id) antes de mandar o corpo. */
+function stripRouting<T>(body: T): unknown {
+  if (body && typeof body === 'object' && 'id' in (body as object)) {
+    const { id: _id, ...rest } = body as Record<string, unknown>
+    void _id
+    return rest
+  }
+  return body
 }

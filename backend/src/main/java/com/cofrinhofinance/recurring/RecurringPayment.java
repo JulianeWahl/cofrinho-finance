@@ -66,6 +66,10 @@ public class RecurringPayment {
     @Column(nullable = false)
     private boolean ativo = true;
 
+    /** "Não é assinatura": a detecção pula, e não conta nos totais (sempre inativa). */
+    @Column(nullable = false)
+    private boolean ignorada;
+
     protected RecurringPayment() {
     }
 
@@ -92,6 +96,15 @@ public class RecurringPayment {
         this.diaDoMes = (short) proximaCobranca.getDayOfMonth();
         this.proximaCobranca = proximaCobranca;
         this.ativo = ativo;
+        if (ativo) {
+            this.ignorada = false;
+        }
+    }
+
+    /** Marca (ou desmarca) como "não é assinatura". Ignorada fica inativa; ao desfazer, volta a ativa. */
+    public void ignorar(boolean ignorar) {
+        this.ignorada = ignorar;
+        this.ativo = !ignorar;
     }
 
     /** Valor equivalente por mês (anual ÷ 12). */
@@ -124,6 +137,12 @@ public class RecurringPayment {
     public LocalDate getProximaCobranca() { return proximaCobranca; }
     public boolean isDetectada() { return detectada; }
     public boolean isAtivo() { return ativo; }
+    public boolean isIgnorada() { return ignorada; }
 
-    public void setAtivo(boolean ativo) { this.ativo = ativo; }
+    public void setAtivo(boolean ativo) {
+        this.ativo = ativo;
+        if (ativo) {
+            this.ignorada = false;
+        }
+    }
 }

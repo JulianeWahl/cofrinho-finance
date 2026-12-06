@@ -67,20 +67,28 @@ public class CardService {
                 doCiclo.stream().map(TransactionResponse::of).toList());
     }
 
-    /** As últimas {@code meses} faturas, da mais antiga até a aberta. */
-    public List<InvoiceSummary> history(Long ownerId, Long id, Integer meses) {
+    /**
+     * As últimas {@code meses} faturas, da mais antiga até a aberta, mais
+     * {@code futuras} faturas seguintes (com as parcelas já programadas).
+     */
+    public List<InvoiceSummary> history(Long ownerId, Long id, Integer meses, Integer futuras) {
         int n = meses == null ? 12 : meses;
+        int f = futuras == null ? 0 : futuras;
         if (n < 1 || n > MAX_MESES) {
             throw new BusinessException("meses deve estar entre 1 e " + MAX_MESES + ".");
+        }
+        if (f < 0 || f > 12) {
+            throw new BusinessException("futuras deve estar entre 0 e 12.");
         }
         Account card = requireCard(ownerId, id);
         LocalDate hoje = LocalDate.now(clock);
         YearMonth aberta = atual(card, hoje).mes();
+        YearMonth ultima = aberta.plusMonths(f);
         CicloFatura primeira = ciclo(card, aberta.minusMonths(n - 1));
         List<Transaction> todas = transactions.findByAccountIdAndDataBetweenOrderByDataDescIdDesc(card.getId(),
-                primeira.inicio(), atual(card, hoje).fim());
+                primeira.inicio(), ciclo(card, ultima).fim());
         List<InvoiceSummary> out = new ArrayList<>();
-        for (YearMonth m = aberta.minusMonths(n - 1); !m.isAfter(aberta); m = m.plusMonths(1)) {
+        for (YearMonth m = aberta.minusMonths(n - 1); !m.isAfter(ultima); m = m.plusMonths(1)) {
             CicloFatura c = ciclo(card, m);
             out.add(summary(c, todas.stream().filter(t -> c.contem(t.getData())).toList(), hoje));
         }

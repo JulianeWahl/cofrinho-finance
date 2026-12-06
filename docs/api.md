@@ -126,7 +126,7 @@ compras no dia do fechamento já caem na fatura seguinte.
 | `GET /api/cards` | `[{id, nome, instituicao, moeda, limite, usado, disponivel, percentualUsado, diaFechamento, diaVencimento, saldoAtual, faturaAtual, faturaFechada}]` |
 | `GET /api/cards/{id}` | um cartão (422 se a conta não for cartão) |
 | `GET /api/cards/{id}/invoice?mes=AAAA-MM` | `{accountId, nome, moeda, fatura, transacoes[]}` (padrão: fatura aberta) |
-| `GET /api/cards/{id}/invoices?meses=12` | histórico de faturas (máx. 24) |
+| `GET /api/cards/{id}/invoices?meses=12&futuras=0` | histórico de faturas até a aberta (máx. 24) e, com `futuras` (máx. 12), as seguintes com as parcelas já programadas |
 
 `usado` é o limite comprometido (dívida + parcelas futuras); `saldoAtual` é o saldo de hoje.
 
@@ -157,6 +157,7 @@ valorPago, valorRestante, percentualPago, ultimaParcela, parcelasDoMes}`.
 | PUT | `/api/subscriptions/{id}` | mesmo corpo |
 | DELETE | `/api/subscriptions/{id}` | 204 (as cobranças já lançadas ficam) |
 | POST | `/api/subscriptions/detect` | procura cobranças mensais repetidas → `{criadas[], vinculadas}` |
+| PATCH | `/api/subscriptions/{id}/ignorada` | `{ignorada: true}` = "não é assinatura" (ex.: aluguel): fica inativa, sai dos totais e a detecção não recria; `false` desfaz |
 
 - Toda despesa nova com descrição e valor (±15%) compatíveis com uma assinatura ativa da mesma
   conta é ligada a ela, e `proximaCobranca` avança.

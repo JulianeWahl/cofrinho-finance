@@ -184,3 +184,56 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
     </span>
   )
 }
+
+// ------------------------------------------------------------------- números
+
+/** Quadro de número: rótulo, valor grande e uma dica. */
+export function StatTile({
+  label,
+  value,
+  hint,
+  tone = '',
+  loading = false,
+}: {
+  label: string
+  value: ReactNode
+  hint?: ReactNode
+  tone?: string
+  loading?: boolean
+}) {
+  return (
+    <div className="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
+      <p className="text-xs font-semibold text-muted">{label}</p>
+      <p className={`mt-1.5 truncate text-lg font-extrabold tracking-tight tabular-nums sm:text-2xl ${tone}`}>
+        {loading ? <Skeleton className="h-7 w-28" /> : value}
+      </p>
+      {hint && <p className="mt-0.5 truncate text-[11px] text-muted">{hint}</p>}
+    </div>
+  )
+}
+
+/** Barra de progresso fina; `tone` escolhe a cor do preenchimento. */
+export function ProgressBar({
+  value,
+  tone = 'brand',
+  label,
+}: {
+  value: number
+  tone?: 'brand' | 'positive' | 'warning' | 'negative'
+  label: string
+}) {
+  const pct = Math.max(0, Math.min(100, value))
+  const fill = { brand: 'bg-brand', positive: 'bg-positive', warning: 'bg-warning', negative: 'bg-negative' }[tone]
+  return (
+    <span
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+      className="block h-2 overflow-hidden rounded-full bg-surface-2"
+    >
+      <span className={`block h-full rounded-full ${fill}`} style={{ width: `${Math.max(pct, pct > 0 ? 2 : 0)}%` }} />
+    </span>
+  )
+}

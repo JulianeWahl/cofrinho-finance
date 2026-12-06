@@ -37,11 +37,9 @@ export function CurrencyNote({ money, source }: { money: Money; source: Moeda | 
   )
 }
 
-/** Página que ainda vai ganhar conteúdo. */
-export function ComingSoon({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <EmptyState title={`${title} vem aí`}>
-      <p>{children}</p>
-    </EmptyState>
-  )
+/** Filtro do escopo para listas que trazem tudo (parcelamentos, assinaturas). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useScopeMatch(): (item: { moeda: Moeda; accountId: number }) => boolean {
+  const { scope, moeda } = useScope()
+  return (item) => (scope.kind === 'account' ? item.accountId === scope.id : item.moeda === moeda)
 }

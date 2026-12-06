@@ -242,7 +242,7 @@ class InsightRulesTest {
 
     private static SubscriptionResponse assinatura(String nome, String valor, long dias) {
         return new SubscriptionResponse(1L, nome, bd(valor), bd(valor), Moeda.BRL, 1L, "Nubank", null, null, null,
-                Periodicidade.MENSAL, HOJE.plusDays(dias), dias, 3, HOJE.minusDays(30), bd(valor), true, true);
+                Periodicidade.MENSAL, HOJE.plusDays(dias), dias, 3, HOJE.minusDays(30), bd(valor), true, true, false);
     }
 
     @Test

@@ -229,3 +229,129 @@ export interface Insights {
   destaque: Insight
   insights: Insight[]
 }
+
+// ------------------------------------------------------------------ cartões
+
+export type StatusFatura = 'ABERTA' | 'FECHADA' | 'PASSADA'
+
+export interface InvoiceSummary {
+  mes: string // AAAA-MM do vencimento
+  inicio: string
+  fim: string
+  fechamento: string
+  vencimento: string
+  total: number
+  quantidade: number
+  status: StatusFatura
+  diasAteVencer: number
+}
+
+export interface InvoiceDetail {
+  accountId: number
+  nome: string
+  moeda: Moeda
+  fatura: InvoiceSummary
+  transacoes: Transaction[]
+}
+
+export interface CardInfo {
+  id: number
+  nome: string
+  instituicao: string | null
+  moeda: Moeda
+  limite: number
+  usado: number
+  disponivel: number
+  percentualUsado: number
+  diaFechamento: number
+  diaVencimento: number
+  saldoAtual: number
+  faturaAtual: InvoiceSummary
+  faturaFechada: InvoiceSummary | null
+}
+
+// ----------------------------------------------------------- parcelamentos
+
+export type StatusParcelamento = 'ATIVO' | 'FINALIZADO'
+
+export interface Installment {
+  id: number
+  descricao: string
+  accountId: number
+  accountNome: string
+  instituicao: string | null
+  moeda: Moeda
+  categoryId: number | null
+  categoryNome: string | null
+  categoryIcone: string | null
+  dataCompra: string
+  valorTotal: number
+  totalParcelas: number
+  valorParcela: number
+  parcelasPagas: number
+  valorPago: number
+  valorRestante: number
+  proximaParcela: string | null
+  ultimaParcela: string
+  status: StatusParcelamento
+}
+
+export interface InstallmentSummary {
+  moeda: Moeda
+  emAndamento: number
+  valorTotal: number
+  valorPago: number
+  valorRestante: number
+  percentualPago: number
+  ultimaParcela: string | null
+  parcelasDoMes: number
+}
+
+export interface InstallmentList {
+  resumos: InstallmentSummary[]
+  itens: Installment[]
+}
+
+// ------------------------------------------------------------- assinaturas
+
+export type Periodicidade = 'MENSAL' | 'ANUAL'
+
+export interface Subscription {
+  id: number
+  descricao: string
+  valor: number
+  valorMensal: number
+  moeda: Moeda
+  accountId: number
+  accountNome: string
+  categoryId: number
+  categoryNome: string
+  categoryIcone: string | null
+  periodicidade: Periodicidade
+  proximaCobranca: string
+  diasAteProxima: number
+  pagamentos: number
+  ultimoPagamento: string | null
+  totalPago: number
+  detectada: boolean
+  ativo: boolean
+  ignorada: boolean
+}
+
+export interface SubscriptionSummary {
+  moeda: Moeda
+  ativas: number
+  gastoMensal: number
+  projecaoAnual: number
+  mediaPorServico: number
+}
+
+export interface SubscriptionList {
+  resumos: SubscriptionSummary[]
+  itens: Subscription[]
+}
+
+export interface DetectResult {
+  criadas: Subscription[]
+  vinculadas: number
+}

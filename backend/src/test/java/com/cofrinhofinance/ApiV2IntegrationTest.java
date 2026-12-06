@@ -269,6 +269,12 @@ class ApiV2IntegrationTest {
         mvc.perform(get("/api/accounts"))
                 .andExpect(jsonPath("$[?(@.id == %d)].saldoAtual".formatted(cartao)).value(-100.0))
                 .andExpect(jsonPath("$[?(@.id == %d)].limiteDisponivel".formatted(cartao)).value(700.0));
+        // as próximas faturas já mostram as parcelas programadas
+        mvc.perform(get("/api/cards/" + cartao + "/invoices").param("meses", "1").param("futuras", "2"))
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[0].status").value("ABERTA"))
+                .andExpect(jsonPath("$[1].total").value(100))
+                .andExpect(jsonPath("$[2].total").value(100));
         mvc.perform(get("/api/cards/" + cartao))
                 .andExpect(jsonPath("$.saldoAtual").value(-100))
                 .andExpect(jsonPath("$.usado").value(300))
@@ -320,6 +326,25 @@ class ApiV2IntegrationTest {
         // rodar de novo não duplica
         mvc.perform(post("/api/subscriptions/detect"))
                 .andExpect(jsonPath("$.criadas", hasSize(0)));
+
+        // "não é assinatura": sai dos totais e a detecção não recria
+        long spotify = ((Number) JsonPath.read(mvc.perform(get("/api/subscriptions"))
+                .andReturn().getResponse().getContentAsString(), "$.itens[0].id")).longValue();
+        mvc.perform(patch("/api/subscriptions/" + spotify + "/ignorada").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ignorada\": true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ignorada").value(true))
+                .andExpect(jsonPath("$.ativo").value(false));
+        mvc.perform(get("/api/subscriptions")).andExpect(jsonPath("$.resumos", hasSize(0)));
+        mvc.perform(post("/api/subscriptions/detect")).andExpect(jsonPath("$.criadas", hasSize(0)));
+        transacao(conta, mercado, "DESPESA", "21.90", "Spotify", hoje);
+        mvc.perform(get("/api/subscriptions")).andExpect(jsonPath("$.itens[0].pagamentos").value(3));
+
+        mvc.perform(patch("/api/subscriptions/" + spotify + "/ignorada").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ignorada\": false}"))
+                .andExpect(jsonPath("$.ativo").value(true))
+                .andExpect(jsonPath("$.ignorada").value(false));
+        mvc.perform(get("/api/subscriptions")).andExpect(jsonPath("$.resumos[0].ativas").value(1));
     }
 
     // ------------------------------------------------------------------ cartões

@@ -37,6 +37,7 @@ public final class SubscriptionDtos {
      * @param valorMensal     valor equivalente por mês (anual ÷ 12)
      * @param diasAteProxima  0 = hoje
      * @param pagamentos      cobranças já ligadas a esta assinatura
+     * @param ignorada        marcada como "não é assinatura" (sempre inativa)
      */
     public record SubscriptionResponse(
             Long id,
@@ -56,7 +57,8 @@ public final class SubscriptionDtos {
             LocalDate ultimoPagamento,
             BigDecimal totalPago,
             boolean detectada,
-            boolean ativo) {
+            boolean ativo,
+            boolean ignorada) {
     }
 
     /** Resumo das assinaturas ativas numa moeda. */
