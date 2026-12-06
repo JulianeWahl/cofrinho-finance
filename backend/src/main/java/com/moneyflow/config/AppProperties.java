@@ -16,7 +16,15 @@ public record AppProperties(
         @DefaultValue("America/Sao_Paulo") ZoneId timezone,
         @DefaultValue Admin admin,
         @DefaultValue Jwt jwt,
-        @DefaultValue Cors cors) {
+        @DefaultValue Cors cors,
+        @DefaultValue Telegram telegram) {
+
+    /**
+     * Bot do Telegram. Sem webhookSecret o webhook recusa tudo.
+     * Com botToken + webhookUrl, o webhook e o menu de comandos são registrados no boot.
+     */
+    public record Telegram(String botToken, String webhookSecret, String webhookUrl) {
+    }
 
     /** Usuário inicial, criado/atualizado no boot a partir do ambiente. */
     public record Admin(String name, String email, String password, Long telegramChatId) {

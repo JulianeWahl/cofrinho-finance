@@ -80,6 +80,33 @@ mesma moeda (senão, HTTP 422 pedindo uma conta). Toda resposta traz o campo `mo
 
 Erros seguem o padrão RFC 9457 (`application/problem+json`).
 
+## Bot do Telegram
+
+1. Crie o bot com o [@BotFather](https://t.me/BotFather) (`/newbot`) e copie o token para `TELEGRAM_BOT_TOKEN`.
+2. Gere o segredo do webhook: `openssl rand -hex 32` → `TELEGRAM_WEBHOOK_SECRET`.
+3. Descubra seu `chat_id`: mande qualquer mensagem ao bot e procure no log do backend
+   `chat não autorizado: chat_id=...`. Coloque em `TELEGRAM_CHAT_ID` e reinicie.
+4. Com `TELEGRAM_WEBHOOK_URL` preenchida (URL pública HTTPS), o backend registra o webhook e o
+   menu de comandos sozinho ao subir.
+
+O webhook (`POST /api/integration/telegram-webhook`) só aceita chamadas com o header
+`X-Telegram-Bot-Api-Secret-Token` correto e só responde ao `chat_id` cadastrado.
+
+| Comando | Exemplo |
+|---|---|
+| `/gasto <valor> <categoria> [descrição]` | `/gasto 25,90 Mercado feira da semana` |
+| `/entrada <valor> <categoria> [descrição]` | `/entrada 1.500 Salário` |
+| `@conta` em qualquer posição | `/gasto 12 Transporte @Wise` (sem `@`, usa a conta mais antiga) |
+| `/categorias` | |
+| `/add-categoria <nome> <despesa\|receita>` | `/add-categoria Pet Shop despesa` |
+| `/contas` | lista com saldo atual |
+| `/add-conta <nome> <BRL\|EUR>` | `/add-conta Nubank BRL` |
+| `/help` | |
+
+- Valores no formato brasileiro: `25,90`, `1.234,56`, `1234`. `25.90` também funciona.
+- Categorias ignoram maiúsculas e acentos (`saude` = `Saúde`) e podem ter até 3 palavras.
+- O Telegram não aceita hífen no menu de comandos, então `/add_conta` e `/add_categoria` também funcionam.
+
 ## Frontend
 
 Requer Node 20+. Com o backend rodando em `localhost:8080`:

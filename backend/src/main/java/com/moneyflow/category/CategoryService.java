@@ -5,6 +5,8 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.moneyflow.common.BusinessException;
+import com.moneyflow.common.ConflictException;
 import com.moneyflow.common.NotFoundException;
 import com.moneyflow.common.Tipo;
 
@@ -23,6 +25,22 @@ public class CategoryService {
                 ? categories.findAllByOrderByTipoAscNomeAsc()
                 : categories.findByTipoOrderByNomeAsc(tipo);
         return result.stream().map(CategoryResponse::of).toList();
+    }
+
+    /** Cria categoria; o nome é único por tipo, sem diferenciar maiúsculas. */
+    @Transactional
+    public CategoryResponse create(String nome, Tipo tipo) {
+        String n = nome == null ? "" : nome.strip().replaceAll("\\s+", " ");
+        if (n.isEmpty()) {
+            throw new BusinessException("Informe o nome da categoria.");
+        }
+        if (n.length() > 60) {
+            throw new BusinessException("Nome da categoria muito longo (máximo 60 caracteres).");
+        }
+        categories.findByNomeIgnoreCaseAndTipo(n, tipo).ifPresent(c -> {
+            throw new ConflictException("A categoria \"" + c.getNome() + "\" já existe.");
+        });
+        return CategoryResponse.of(categories.save(new Category(n, tipo)));
     }
 
     @Transactional(readOnly = true)
