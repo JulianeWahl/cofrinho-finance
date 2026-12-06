@@ -88,7 +88,7 @@ class TransactionServiceTest {
 
     @Test
     void recusaPeriodoInvertido() {
-        assertThatThrownBy(() -> service.filter(null, null, null, LocalDate.of(2026, 2, 1),
+        assertThatThrownBy(() -> service.filter(null, null, null, null, LocalDate.of(2026, 2, 1),
                 LocalDate.of(2026, 1, 1), null, false))
                 .isInstanceOf(BusinessException.class);
     }

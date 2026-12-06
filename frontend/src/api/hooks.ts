@@ -1,18 +1,23 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from './client'
 import type {
   Account,
-  ByCategory,
   Category,
-  DailyBalance,
+  CategoryComparison,
+  CategoryTreeNode,
+  Heatmap,
+  Insights,
   Monthly,
+  Nivel,
   Owner,
   Page,
   ScopeParams,
+  SpendingPace,
   Summary,
   Tipo,
   Transaction,
+  TransactionTotals,
 } from './types'
 
 export function useMe(enabled: boolean) {
@@ -31,54 +36,123 @@ export function useCategories() {
   })
 }
 
-/** Escopo: { accountId } para uma conta ou { moeda } para todas as contas daquela moeda. */
-export function useSummary(scope: ScopeParams, enabled = true) {
+export function useCategoryTree() {
   return useQuery({
-    enabled,
-    queryKey: ['summary', scope],
-    queryFn: () => api<Summary>('/analytics/summary', { params: { ...scope } }),
+    queryKey: ['categories', 'tree'],
+    queryFn: () => api<CategoryTreeNode[]>('/categories/tree'),
+    staleTime: 5 * 60_000,
   })
 }
 
-export function useByCategory(scope: ScopeParams, enabled = true, tipo: Tipo = 'DESPESA') {
+// ------------------------------------------------------------------ análises
+// Escopo: { accountId } para uma conta ou { moeda } para todas as contas daquela moeda.
+
+export function useSummary(scope: ScopeParams, from: string, to: string, enabled = true) {
   return useQuery({
     enabled,
-    queryKey: ['by-category', scope, tipo],
-    queryFn: () => api<ByCategory>('/analytics/by-category', { params: { ...scope, tipo } }),
+    queryKey: ['summary', scope, from, to],
+    queryFn: () => api<Summary>('/analytics/summary', { params: { ...scope, from, to } }),
+    placeholderData: keepPreviousData,
   })
 }
 
-export function useDailyBalance(scope: ScopeParams, enabled = true) {
+export function useMonthly(scope: ScopeParams, to: string, enabled = true) {
   return useQuery({
     enabled,
-    queryKey: ['daily-balance', scope],
-    queryFn: () => api<DailyBalance>('/analytics/daily-balance', { params: { ...scope } }),
+    queryKey: ['monthly', scope, to],
+    queryFn: () => api<Monthly>('/analytics/monthly', { params: { ...scope, to } }),
+    placeholderData: keepPreviousData,
   })
 }
 
-export function useMonthly(scope: ScopeParams, enabled = true) {
+export function useSpendingPace(scope: ScopeParams, mes: string, enabled = true) {
   return useQuery({
     enabled,
-    queryKey: ['monthly', scope],
-    queryFn: () => api<Monthly>('/analytics/monthly', { params: { ...scope } }),
+    queryKey: ['spending-pace', scope, mes],
+    queryFn: () => api<SpendingPace>('/analytics/spending-pace', { params: { ...scope, mes } }),
+    placeholderData: keepPreviousData,
   })
 }
 
-export interface TransactionFilters {
-  accountId?: number
+export function useHeatmap(scope: ScopeParams, from: string, to: string, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: ['heatmap', scope, from, to],
+    queryFn: () => api<Heatmap>('/analytics/heatmap', { params: { ...scope, from, to } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCategoryComparison(
+  scope: ScopeParams,
+  mes: string,
+  nivel: Nivel,
+  enabled = true,
+  tipo: Tipo = 'DESPESA',
+) {
+  return useQuery({
+    enabled,
+    queryKey: ['category-comparison', scope, mes, nivel, tipo],
+    queryFn: () =>
+      api<CategoryComparison>('/analytics/category-comparison', { params: { ...scope, mes, nivel, tipo, limit: 50 } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useInsights(scope: ScopeParams, mes: string, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: ['insights', scope, mes],
+    queryFn: () => api<Insights>('/insights', { params: { ...scope, mes } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+// --------------------------------------------------------------- transações
+
+export interface TransactionFilters extends ScopeParams {
   categoryId?: number
   tipo?: Tipo
   from?: string
   to?: string
-  page: number
-  size: number
+  q?: string
+  ocultas?: boolean
 }
 
-export function useTransactions(f: TransactionFilters, enabled = true) {
+const PAGE_SIZE = 50
+
+/** Lista paginada que cresce com "carregar mais". */
+export function useTransactionsInfinite(f: TransactionFilters, enabled = true) {
+  return useInfiniteQuery({
+    enabled,
+    queryKey: ['transactions', 'infinite', f],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      api<Page<Transaction>>('/transactions', { params: { ...f, ocultas: f.ocultas ? 'true' : undefined, page: pageParam, size: PAGE_SIZE } }),
+    getNextPageParam: (last) => (last.page + 1 < last.totalPages ? last.page + 1 : undefined),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTransactionTotals(f: TransactionFilters, enabled = true) {
   return useQuery({
     enabled,
-    queryKey: ['transactions', f],
-    queryFn: () => api<Page<Transaction>>('/transactions', { params: { ...f } }),
-    placeholderData: keepPreviousData, // mantém a tabela visível ao trocar de página/filtro
+    queryKey: ['transactions', 'totals', f],
+    queryFn: () => api<TransactionTotals>('/transactions/totals', { params: { ...f, ocultas: f.ocultas ? 'true' : undefined } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Ocultar/mostrar uma transação: mexe em listas, totais e relatórios. */
+export function useSetOculta() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, oculta }: { id: number; oculta: boolean }) =>
+      api<Transaction>(`/transactions/${id}/oculta`, { method: 'PATCH', body: { oculta } }),
+    onSuccess: () => {
+      for (const key of ['transactions', 'summary', 'monthly', 'spending-pace', 'heatmap', 'category-comparison', 'insights']) {
+        qc.invalidateQueries({ queryKey: [key] })
+      }
+    },
   })
 }

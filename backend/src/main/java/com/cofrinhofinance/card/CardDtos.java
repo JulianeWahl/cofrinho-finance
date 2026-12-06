@@ -28,7 +28,8 @@ public final class CardDtos {
     }
 
     /**
-     * @param usado          dívida atual (saldo negativo do cartão), nunca negativa
+     * @param usado          limite comprometido: dívida + parcelas futuras já lançadas (nunca negativo)
+     * @param saldoAtual     saldo de hoje (sem as parcelas futuras)
      * @param disponivel     limite − usado (pode ficar negativo se passou do limite)
      * @param faturaAtual    a fatura aberta, recebendo compras
      * @param faturaFechada  a última fatura fechada que ainda não venceu (null se não há)

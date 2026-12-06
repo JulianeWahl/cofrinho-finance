@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.cofrinhofinance.common.Moeda;
 import com.cofrinhofinance.common.PageResponse;
 import com.cofrinhofinance.common.Tipo;
 import com.cofrinhofinance.owner.CurrentOwner;
@@ -41,12 +42,13 @@ class TransactionController {
     }
 
     /**
-     * GET /api/transactions?accountId=&categoryId=&tipo=&from=&to=&q=&ocultas=false&page=0&size=50&sort=valor,desc
+     * GET /api/transactions?accountId=&moeda=&categoryId=&tipo=&from=&to=&q=&ocultas=false&page=0&size=50&sort=valor,desc
      * Padrão: mais recentes primeiro, sem as ocultas.
      */
     @GetMapping
     PageResponse<TransactionResponse> list(
             @RequestParam(required = false) Long accountId,
+            @RequestParam(required = false) Moeda moeda,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) Tipo tipo,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -57,7 +59,7 @@ class TransactionController {
             @SortDefault.SortDefaults({
                     @SortDefault(sort = "data", direction = Sort.Direction.DESC),
                     @SortDefault(sort = "id", direction = Sort.Direction.DESC)}) Pageable pageable) {
-        TransactionFilter f = service.filter(accountId, categoryId, tipo, from, to, q, ocultas);
+        TransactionFilter f = service.filter(accountId, moeda, categoryId, tipo, from, to, q, ocultas);
         return service.list(currentOwner.id(), f, pageable);
     }
 
@@ -65,13 +67,14 @@ class TransactionController {
     @GetMapping("/totals")
     TransactionTotals totals(
             @RequestParam(required = false) Long accountId,
+            @RequestParam(required = false) Moeda moeda,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) Tipo tipo,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) @Size(max = 100) String q,
             @RequestParam(defaultValue = "false") boolean ocultas) {
-        TransactionFilter f = service.filter(accountId, categoryId, tipo, from, to, q, ocultas);
+        TransactionFilter f = service.filter(accountId, moeda, categoryId, tipo, from, to, q, ocultas);
         return service.totals(currentOwner.id(), f);
     }
 

@@ -47,18 +47,39 @@ export interface ScopeParams {
   moeda?: Moeda
 }
 
+export type Origem = 'MANUAL' | 'TELEGRAM' | 'OFX' | 'PLUGGY'
+
 export interface Transaction {
   id: number
   accountId: number
   accountNome: string
   moeda: Moeda
-  categoryId: number
-  categoryNome: string
+  categoryId: number | null
+  categoryNome: string | null
+  categoryIcone: string | null
   tipo: Tipo
   valor: number
   descricao: string | null
   data: string // AAAA-MM-DD
   criadoEm: string
+  oculta: boolean
+  transferId: string | null
+  installmentPlanId: number | null
+  parcelaNumero: number | null
+  totalParcelas: number | null
+  origem: Origem
+}
+
+export interface TransactionTotals {
+  porMoeda: { moeda: Moeda; quantidade: number; receitas: number; despesas: number; resultado: number }[]
+}
+
+export interface CategoryTreeNode {
+  id: number
+  nome: string
+  tipo: Tipo
+  icone: string | null
+  subcategorias: Category[]
 }
 
 export interface Page<T> {
@@ -122,4 +143,89 @@ export interface Monthly {
   from: string
   to: string
   meses: MonthlyPoint[]
+}
+
+// ------------------------------------------------------------ análises novas
+
+export type Nivel = 'CATEGORIA' | 'GRUPO'
+
+export interface PacePoint {
+  dia: number
+  atual: number | null
+  anterior: number | null
+}
+
+export interface SpendingPace {
+  moeda: Moeda
+  mes: string
+  diaReferencia: number
+  totalAtual: number
+  totalAnteriorAteDia: number
+  totalAnterior: number
+  diferenca: number
+  variacaoPercentual: number | null
+  dias: PacePoint[]
+}
+
+export interface DayAmount {
+  data: string
+  total: number
+  quantidade: number
+}
+
+export interface WeekdayPoint {
+  diaSemana: number // 1 = segunda … 7 = domingo
+  nome: string
+  total: number
+  quantidade: number
+  percentual: number
+}
+
+export interface Heatmap {
+  moeda: Moeda
+  from: string
+  to: string
+  total: number
+  mediaDiaria: number
+  maiorGasto: DayAmount | null
+  diasDaSemana: WeekdayPoint[]
+  dias: DayAmount[]
+}
+
+export interface CategoryDelta {
+  categoryId: number
+  nome: string
+  icone: string | null
+  atual: number
+  anterior: number
+  diferenca: number
+  variacaoPercentual: number | null
+}
+
+export interface CategoryComparison {
+  moeda: Moeda
+  mes: string
+  tipo: Tipo
+  nivel: Nivel
+  total: number
+  totalAnterior: number
+  categorias: CategoryDelta[]
+}
+
+export type Tom = 'POSITIVO' | 'ALERTA' | 'NEUTRO' | 'DICA'
+
+export interface Insight {
+  codigo: string
+  tom: Tom
+  emoji: string
+  titulo: string
+  mensagem: string
+  prioridade: number
+}
+
+export interface Insights {
+  moeda: Moeda
+  mes: string
+  destaque: Insight
+  insights: Insight[]
 }

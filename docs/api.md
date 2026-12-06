@@ -32,7 +32,7 @@ Todas as rotas exigem `Authorization: Bearer <token>`, exceto `POST /api/auth/lo
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/accounts` | lista com `saldoAtual` (= saldo inicial + receitas − despesas) e, nos cartões, `limiteDisponivel` |
+| GET | `/api/accounts` | lista com `saldoAtual` (= saldo inicial + receitas − despesas **até hoje**; lançamentos com data futura, como parcelas a vencer, ainda não contam) e, nos cartões, `limiteDisponivel` |
 | GET | `/api/accounts/{id}` | uma conta |
 | POST | `/api/accounts` | ver corpo abaixo → 201 |
 | GET | `/api/categories?tipo=` | lista plana `{id, nome, tipo, parentId, icone}`; `parentId` nulo = grupo; `tipo` opcional |
@@ -48,7 +48,8 @@ Todas as rotas exigem `Authorization: Bearer <token>`, exceto `POST /api/auth/lo
 
 - `tipo`: `CORRENTE` (padrão), `POUPANCA`, `CARTEIRA` ou `CARTAO`.
 - `limite`, `diaFechamento` e `diaVencimento` são obrigatórios no cartão e proibidos nos demais (422).
-- No cartão o saldo fica negativo quando há dívida; `limiteDisponivel = limite + saldoAtual`.
+- No cartão o saldo fica negativo quando há dívida. `limiteDisponivel` desconta tudo o que já foi lançado,
+  **inclusive parcelas futuras** (como o banco faz): por isso pode ser menor que `limite + saldoAtual`.
 
 ## Transações
 
@@ -62,7 +63,7 @@ Todas as rotas exigem `Authorization: Bearer <token>`, exceto `POST /api/auth/lo
 | PATCH | `/api/transactions/{id}/oculta` | `{oculta: true\|false}` — esconde dos relatórios (continua no saldo) |
 | DELETE | `/api/transactions/{id}` | 204 |
 
-Filtros: `accountId`, `categoryId` (um grupo inclui as subcategorias), `tipo`, `from`, `to`,
+Filtros: `accountId` ou `moeda` (todas as contas daquela moeda), `categoryId` (um grupo inclui as subcategorias), `tipo`, `from`, `to`,
 `q` (busca na descrição e no nome da categoria, sem diferenciar acentos e maiúsculas — `sao joao`
 acha "Padaria São João") e `ocultas` (padrão `false`: transações ocultas não aparecem).
 
@@ -127,6 +128,8 @@ compras no dia do fechamento já caem na fatura seguinte.
 | `GET /api/cards/{id}/invoice?mes=AAAA-MM` | `{accountId, nome, moeda, fatura, transacoes[]}` (padrão: fatura aberta) |
 | `GET /api/cards/{id}/invoices?meses=12` | histórico de faturas (máx. 24) |
 
+`usado` é o limite comprometido (dívida + parcelas futuras); `saldoAtual` é o saldo de hoje.
+
 Fatura: `{mes, inicio, fim, fechamento, vencimento, total, quantidade, status, diasAteVencer}`,
 com `status` `ABERTA`, `FECHADA` (fechou e não venceu) ou `PASSADA`. Pagamentos de fatura
 (transferências) não entram no `total`.
@@ -179,7 +182,7 @@ real. Toda resposta traz `moeda`. "Hoje" e "mês corrente" usam o fuso `TZ`.
 | `GET /api/analytics/monthly` | `from`, `to` em `AAAA-MM` (últimos 12 meses; máx. 120) | `meses[]: {mes, entradas, saidas, resultado}` — inclusive meses vazios |
 | `GET /api/analytics/spending-pace` | `mes` (corrente) | gasto acumulado dia a dia × mês anterior: `diaReferencia, totalAtual, totalAnteriorAteDia, totalAnterior, diferenca, variacaoPercentual, dias[]: {dia, atual, anterior}` |
 | `GET /api/analytics/heatmap` | `from`, `to` (mês corrente) | `total, mediaDiaria, maiorGasto, diasDaSemana[7]: {diaSemana (1 = seg), nome, total, quantidade, percentual}, dias[]: {data, total, quantidade}` |
-| `GET /api/analytics/category-comparison` | `mes` (corrente), `tipo` (`DESPESA`), `nivel` (`CATEGORIA`), `limit` (10) | `total, totalAnterior, categorias[]: {categoryId, nome, icone, atual, anterior, diferenca, variacaoPercentual}` |
+| `GET /api/analytics/category-comparison` | `mes` (corrente; só até hoje), `tipo` (`DESPESA`), `nivel` (`CATEGORIA`), `limit` (5) | `total, totalAnterior, categorias[]: {categoryId, nome, icone, atual, anterior, diferenca, variacaoPercentual}` |
 
 ## Insights
 

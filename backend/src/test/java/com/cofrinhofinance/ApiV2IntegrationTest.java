@@ -147,6 +147,15 @@ class ApiV2IntegrationTest {
         mvc.perform(get("/api/transactions").param("categoryId", String.valueOf(alimentacao)))
                 .andExpect(jsonPath("$.content", hasSize(2)));
 
+        long wise = conta("Wise", "EUR", "0");
+        transacao(wise, mercado, "DESPESA", "12", "Lidl", hoje);
+        mvc.perform(get("/api/transactions").param("moeda", "EUR"))
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].moeda").value("EUR"));
+        mvc.perform(get("/api/transactions/totals").param("moeda", "BRL"))
+                .andExpect(jsonPath("$.porMoeda", hasSize(1)))
+                .andExpect(jsonPath("$.porMoeda[0].despesas").value(100));
+
         mvc.perform(get("/api/transactions/totals").param("accountId", String.valueOf(conta)))
                 .andExpect(jsonPath("$.porMoeda[0].moeda").value("BRL"))
                 .andExpect(jsonPath("$.porMoeda[0].quantidade").value(3))
@@ -238,6 +247,32 @@ class ApiV2IntegrationTest {
         mvc.perform(delete("/api/installments/" + id)).andExpect(status().isNoContent());
         mvc.perform(get("/api/transactions").param("accountId", String.valueOf(conta)))
                 .andExpect(jsonPath("$.content", hasSize(0)));
+    }
+
+    @Test
+    void parcelaFuturaNaoMexeNoSaldoDeHojeMasOcupaOLimite() throws Exception {
+        String body = postJson("/api/accounts", """
+                {"nome": "Roxinho", "moeda": "BRL", "tipo": "CARTAO", "limite": 1000,
+                 "diaFechamento": 10, "diaVencimento": 20}""")
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long cartao = ((Number) JsonPath.read(body, "$.id")).longValue();
+        postJson("/api/installments", """
+                {"accountId": %d, "categoryId": %d, "descricao": "TV", "valorTotal": 300, "parcelas": 3,
+                 "dataCompra": "%s"}""".formatted(cartao, mercado, hoje))
+                .andExpect(status().isCreated());
+
+        // hoje só a 1ª parcela aconteceu; o limite já está tomado pelas três
+        mvc.perform(get("/api/accounts/" + cartao))
+                .andExpect(jsonPath("$.saldoAtual").value(-100))
+                .andExpect(jsonPath("$.limiteDisponivel").value(700));
+        mvc.perform(get("/api/accounts"))
+                .andExpect(jsonPath("$[?(@.id == %d)].saldoAtual".formatted(cartao)).value(-100.0))
+                .andExpect(jsonPath("$[?(@.id == %d)].limiteDisponivel".formatted(cartao)).value(700.0));
+        mvc.perform(get("/api/cards/" + cartao))
+                .andExpect(jsonPath("$.saldoAtual").value(-100))
+                .andExpect(jsonPath("$.usado").value(300))
+                .andExpect(jsonPath("$.disponivel").value(700));
     }
 
     // -------------------------------------------------------------- assinaturas

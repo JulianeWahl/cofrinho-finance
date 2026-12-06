@@ -57,26 +57,29 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
             """)
     List<Transaction> candidatasAAssinatura(Long ownerId, LocalDate desde);
 
-    /** Σ receitas − Σ despesas de uma conta. */
+    /**
+     * Σ receitas − Σ despesas de uma conta com data até {@code ate} (inclusive).
+     * Com uma data bem distante, inclui lançamentos futuros (ex.: parcelas a vencer).
+     */
     @Query("""
             select coalesce(sum(case when t.tipo = com.cofrinhofinance.common.Tipo.RECEITA then t.valor else -t.valor end), 0)
             from Transaction t
-            where t.account.id = :accountId
+            where t.account.id = :accountId and t.data <= :ate
             """)
-    BigDecimal netMovement(Long accountId);
+    BigDecimal netMovement(Long accountId, LocalDate ate);
 
     @Query("""
             select new com.cofrinhofinance.transaction.AccountMovement(t.account.id,
                    sum(case when t.tipo = com.cofrinhofinance.common.Tipo.RECEITA then t.valor else -t.valor end))
             from Transaction t
-            where t.account.owner.id = :ownerId
+            where t.account.owner.id = :ownerId and t.data <= :ate
             group by t.account.id
             """)
-    List<AccountMovement> netMovementPerAccount(Long ownerId);
+    List<AccountMovement> netMovementPerAccount(Long ownerId, LocalDate ate);
 
-    /** Movimento líquido por conta do owner (contas sem transações ficam de fora). */
-    default Map<Long, BigDecimal> netMovementByAccount(Long ownerId) {
-        return netMovementPerAccount(ownerId).stream()
+    /** Movimento líquido por conta do owner até {@code ate} (contas sem transações ficam de fora). */
+    default Map<Long, BigDecimal> netMovementByAccount(Long ownerId, LocalDate ate) {
+        return netMovementPerAccount(ownerId, ate).stream()
                 .collect(Collectors.toMap(AccountMovement::accountId, AccountMovement::net));
     }
 }

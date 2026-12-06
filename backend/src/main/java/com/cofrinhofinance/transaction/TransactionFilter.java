@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
+import com.cofrinhofinance.common.Moeda;
 import com.cofrinhofinance.common.Texto;
 import com.cofrinhofinance.common.Tipo;
 
@@ -19,12 +20,13 @@ import jakarta.persistence.criteria.Predicate;
 /**
  * Filtros opcionais da listagem de transações. Período inclusivo nas duas pontas.
  *
+ * @param moeda          só transações de contas nessa moeda (ex.: "todas em reais")
  * @param categoryIds    a categoria pedida e, se for um grupo, as subcategorias dele
  * @param q              busca na descrição e no nome da categoria, sem diferenciar
  *                       maiúsculas nem acentos
  * @param incluirOcultas sem isso, transações ocultas não aparecem
  */
-public record TransactionFilter(Long accountId, Collection<Long> categoryIds, Tipo tipo, LocalDate from,
+public record TransactionFilter(Long accountId, Moeda moeda, Collection<Long> categoryIds, Tipo tipo, LocalDate from,
                                 LocalDate to, String q, boolean incluirOcultas) {
 
     /** Specification sempre restrita ao owner; demais filtros só se informados. */
@@ -34,6 +36,9 @@ public record TransactionFilter(Long accountId, Collection<Long> categoryIds, Ti
             p.add(cb.equal(root.get("account").get("owner").get("id"), ownerId));
             if (accountId != null) {
                 p.add(cb.equal(root.get("account").get("id"), accountId));
+            }
+            if (moeda != null) {
+                p.add(cb.equal(root.get("account").get("moeda"), moeda));
             }
             if (categoryIds != null && !categoryIds.isEmpty()) {
                 p.add(root.get("category").get("id").in(categoryIds));

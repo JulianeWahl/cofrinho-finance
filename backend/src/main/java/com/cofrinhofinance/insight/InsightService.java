@@ -56,10 +56,12 @@ public class InsightService {
         boolean corrente = m.equals(YearMonth.from(hoje));
         Predicate<Long> noEscopo = ids::contains;
 
+        // no mês corrente, só o que já aconteceu (parcelas futuras não contam como gasto)
+        LocalDate fim = corrente ? hoje : m.atEndOfMonth();
         InsightInput in = new InsightInput(m, hoje, md,
-                analytics.summary(ownerId, id, md, m.atDay(1), m.atEndOfMonth()),
+                analytics.summary(ownerId, id, md, m.atDay(1), fim),
                 analytics.spendingPace(ownerId, id, md, m),
-                analytics.heatmap(ownerId, id, md, m.atDay(1), m.atEndOfMonth()),
+                analytics.heatmap(ownerId, id, md, m.atDay(1), fim),
                 analytics.categoryComparison(ownerId, id, md, m, Tipo.DESPESA, Nivel.CATEGORIA, 50),
                 corrente ? subscriptions.list(ownerId).itens().stream()
                         .filter(s -> noEscopo.test(s.accountId())).toList() : List.of(),

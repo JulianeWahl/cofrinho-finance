@@ -16,6 +16,7 @@ import com.cofrinhofinance.category.CategoryService;
 import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.NotFoundException;
 import com.cofrinhofinance.common.PageResponse;
+import com.cofrinhofinance.common.Moeda;
 import com.cofrinhofinance.common.Tipo;
 
 @Service
@@ -41,13 +42,13 @@ public class TransactionService {
      * um grupo, inclui as subcategorias dele.
      */
     @Transactional(readOnly = true)
-    public TransactionFilter filter(Long accountId, Long categoryId, Tipo tipo, LocalDate from, LocalDate to,
+    public TransactionFilter filter(Long accountId, Moeda moeda, Long categoryId, Tipo tipo, LocalDate from, LocalDate to,
                                     String q, boolean incluirOcultas) {
         if (from != null && to != null && from.isAfter(to)) {
             throw new BusinessException("Período inválido: 'from' é posterior a 'to'.");
         }
         List<Long> categoryIds = categoryId == null ? List.of() : categories.idsComSubcategorias(categoryId);
-        return new TransactionFilter(accountId, categoryIds, tipo, from, to, q, incluirOcultas);
+        return new TransactionFilter(accountId, moeda, categoryIds, tipo, from, to, q, incluirOcultas);
     }
 
     @Transactional(readOnly = true)

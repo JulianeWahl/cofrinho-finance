@@ -76,7 +76,7 @@ export function LoginPage() {
             {loading ? 'Abrindo o cofrinho…' : 'Entrar'}
           </Button>
         </form>
-        <p className="mt-6 text-center text-xs text-faint">BRL e EUR · seus dados ficam no seu servidor</p>
+        <p className="mt-6 text-center text-xs text-muted">BRL e EUR · seus dados ficam no seu servidor</p>
       </div>
     </main>
   )

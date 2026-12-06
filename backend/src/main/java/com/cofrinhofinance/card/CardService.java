@@ -92,7 +92,9 @@ public class CardService {
     private CardResponse toResponse(Account card) {
         LocalDate hoje = LocalDate.now(clock);
         BigDecimal saldo = accountService.currentBalance(card);
-        BigDecimal usado = saldo.signum() < 0 ? saldo.negate() : ZERO;
+        // limite: parcelas futuras já ocupam, como no banco
+        BigDecimal comprometido = accountService.committedBalance(card);
+        BigDecimal usado = comprometido.signum() < 0 ? comprometido.negate() : ZERO;
         BigDecimal limite = card.getLimite();
         CicloFatura atual = atual(card, hoje);
         CicloFatura anterior = ciclo(card, atual.mes().minusMonths(1));

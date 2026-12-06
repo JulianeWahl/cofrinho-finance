@@ -1,26 +1,5 @@
-import { useCategories } from '../api/hooks'
-import { useScope } from '../app/scope'
-import { TransactionsTable } from '../components/TransactionsTable'
 import { Card, PageHeader } from '../components/ui'
-import { ComingSoon, NoAccounts, ScopeGate } from './common'
-
-export function TransactionsPage() {
-  const { scope, ready, display } = useScope()
-  const categories = useCategories()
-  return (
-    <>
-      <PageHeader title="Transações" subtitle="Tudo o que entrou e saiu, com filtros." />
-      <ScopeGate empty={<NoAccounts />}>
-        <TransactionsTable
-          enabled={ready}
-          accountId={scope.kind === 'account' ? scope.id : undefined}
-          categories={categories.data ?? []}
-          currency={display}
-        />
-      </ScopeGate>
-    </>
-  )
-}
+import { ComingSoon } from './common'
 
 export function CardsPage() {
   return (

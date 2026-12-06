@@ -130,7 +130,10 @@ public class AnalyticsService {
         if (lim < 1 || lim > MAX_LIMIT) {
             throw new BusinessException("limit deve estar entre 1 e " + MAX_LIMIT + ".");
         }
-        List<CategoryTotal> atual = byCategory(s, t, m.atDay(1), m.atEndOfMonth());
+        // mês corrente: só até hoje (parcelas futuras ainda não são gasto)
+        LocalDate hoje = LocalDate.now(clock);
+        LocalDate fim = m.atEndOfMonth().isAfter(hoje) ? hoje : m.atEndOfMonth();
+        List<CategoryTotal> atual = fim.isBefore(m.atDay(1)) ? List.of() : byCategory(s, t, m.atDay(1), fim);
         List<CategoryTotal> anterior = byCategory(s, t, m.minusMonths(1).atDay(1), m.minusMonths(1).atEndOfMonth());
         List<CategoryDelta> all = AnalyticsCalculator.compare(atual, anterior, n);
         return new CategoryComparisonResponse(s.moeda(), m, t, n,
