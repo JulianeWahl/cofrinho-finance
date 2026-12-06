@@ -1,0 +1,65 @@
+package com.moneyflow.account;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.moneyflow.common.ConflictException;
+import com.moneyflow.common.NotFoundException;
+import com.moneyflow.owner.OwnerRepository;
+import com.moneyflow.transaction.TransactionRepository;
+
+@Service
+public class AccountService {
+
+    private final AccountRepository accounts;
+    private final OwnerRepository owners;
+    private final TransactionRepository transactions;
+
+    public AccountService(AccountRepository accounts, OwnerRepository owners, TransactionRepository transactions) {
+        this.accounts = accounts;
+        this.owners = owners;
+        this.transactions = transactions;
+    }
+
+    /** Contas do owner com o saldo atual (uma única query agregada, sem N+1). */
+    @Transactional(readOnly = true)
+    public List<AccountResponse> list(Long ownerId) {
+        Map<Long, BigDecimal> movement = transactions.netMovementByAccount(ownerId);
+        return accounts.findByOwnerIdOrderByIdAsc(ownerId).stream()
+                .map(a -> AccountResponse.of(a, a.getSaldoInicial().add(movement.getOrDefault(a.getId(), BigDecimal.ZERO))))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public AccountResponse get(Long ownerId, Long accountId) {
+        Account a = require(ownerId, accountId);
+        return AccountResponse.of(a, currentBalance(a));
+    }
+
+    @Transactional
+    public AccountResponse create(Long ownerId, AccountRequest req) {
+        String nome = req.nome().trim();
+        if (accounts.existsByOwnerIdAndNomeIgnoreCase(ownerId, nome)) {
+            throw new ConflictException("Já existe uma conta chamada \"" + nome + "\".");
+        }
+        BigDecimal saldoInicial = req.saldoInicial() == null ? BigDecimal.ZERO : req.saldoInicial();
+        Account a = accounts.save(new Account(owners.getReferenceById(ownerId), nome, req.moeda(), saldoInicial));
+        return AccountResponse.of(a, saldoInicial);
+    }
+
+    /** Busca uma conta garantindo que pertence ao owner (senão, 404). */
+    @Transactional(readOnly = true)
+    public Account require(Long ownerId, Long accountId) {
+        return accounts.findByIdAndOwnerId(accountId, ownerId)
+                .orElseThrow(() -> new NotFoundException("Conta " + accountId + " não encontrada."));
+    }
+
+    @Transactional(readOnly = true)
+    public BigDecimal currentBalance(Account a) {
+        return a.getSaldoInicial().add(transactions.netMovement(a.getId()));
+    }
+}

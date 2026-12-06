@@ -1,0 +1,8 @@
+# Perfil de teste: credenciais fictícias, independentes do .env local.
+app:
+  timezone: America/Sao_Paulo
+  admin:
+    name: Admin Teste
+    email: admin@teste.local
+    password: senha-de-teste
+    telegram-chat-id:

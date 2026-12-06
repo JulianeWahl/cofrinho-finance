@@ -1,0 +1,50 @@
+# Todas as configurações sensíveis vêm de variáveis de ambiente.
+# Em dev, o .env da raiz do repo é importado automaticamente (rodando a partir de backend/).
+spring:
+  application:
+    name: money-flow
+  config:
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:${POSTGRES_PORT:5432}}/${POSTGRES_DB:moneyflow}
+    username: ${POSTGRES_USER:moneyflow}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # o schema é o backend/db/creation.sql
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  data:
+    web:
+      pageable:
+        max-page-size: 500
+  jackson:
+    default-property-inclusion: always
+
+app:
+  timezone: ${TZ:America/Sao_Paulo}
+  admin:
+    name: ${ADMIN_NAME:}
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+    telegram-chat-id: ${TELEGRAM_CHAT_ID:}
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

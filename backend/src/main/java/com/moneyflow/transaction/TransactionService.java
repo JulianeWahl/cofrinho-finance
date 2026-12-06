@@ -1,0 +1,93 @@
+package com.moneyflow.transaction;
+
+import java.time.Clock;
+import java.time.LocalDate;
+
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import com.moneyflow.account.Account;
+import com.moneyflow.account.AccountService;
+import com.moneyflow.category.Category;
+import com.moneyflow.category.CategoryService;
+import com.moneyflow.common.BusinessException;
+import com.moneyflow.common.NotFoundException;
+import com.moneyflow.common.PageResponse;
+import com.moneyflow.common.Tipo;
+
+@Service
+public class TransactionService {
+
+    private final TransactionRepository transactions;
+    private final AccountService accounts;
+    private final CategoryService categories;
+    private final Clock clock;
+
+    public TransactionService(TransactionRepository transactions, AccountService accounts,
+                              CategoryService categories, Clock clock) {
+        this.transactions = transactions;
+        this.accounts = accounts;
+        this.categories = categories;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<TransactionResponse> list(Long ownerId, TransactionFilter filter, Pageable pageable) {
+        if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
+            throw new BusinessException("Período inválido: 'from' é posterior a 'to'.");
+        }
+        return PageResponse.of(transactions.findAll(filter.toSpecification(ownerId), pageable), TransactionResponse::of);
+    }
+
+    @Transactional(readOnly = true)
+    public TransactionResponse get(Long ownerId, Long id) {
+        return TransactionResponse.of(require(ownerId, id));
+    }
+
+    @Transactional
+    public TransactionResponse create(Long ownerId, TransactionRequest req) {
+        Resolved r = resolve(ownerId, req);
+        Transaction t = new Transaction(r.account(), r.category(), r.tipo(), req.valor(), clean(req.descricao()), r.data());
+        return TransactionResponse.of(transactions.save(t));
+    }
+
+    @Transactional
+    public TransactionResponse update(Long ownerId, Long id, TransactionRequest req) {
+        Transaction t = require(ownerId, id);
+        Resolved r = resolve(ownerId, req);
+        t.update(r.account(), r.category(), r.tipo(), req.valor(), clean(req.descricao()), r.data());
+        return TransactionResponse.of(t);
+    }
+
+    @Transactional
+    public void delete(Long ownerId, Long id) {
+        transactions.delete(require(ownerId, id));
+    }
+
+    private Transaction require(Long ownerId, Long id) {
+        return transactions.findByIdAndAccountOwnerId(id, ownerId)
+                .orElseThrow(() -> new NotFoundException("Transação " + id + " não encontrada."));
+    }
+
+    /** Valida conta (do owner), categoria e coerência do tipo; aplica padrões. */
+    private Resolved resolve(Long ownerId, TransactionRequest req) {
+        Account account = accounts.require(ownerId, req.accountId());
+        Category category = categories.require(req.categoryId());
+        Tipo tipo = req.tipo() == null ? category.getTipo() : req.tipo();
+        if (tipo != category.getTipo()) {
+            throw new BusinessException("A categoria \"" + category.getNome() + "\" é de "
+                    + category.getTipo() + ", mas a transação é " + tipo + ".");
+        }
+        LocalDate data = req.data() == null ? LocalDate.now(clock) : req.data();
+        return new Resolved(account, category, tipo, data);
+    }
+
+    private static String clean(String descricao) {
+        return StringUtils.hasText(descricao) ? descricao.trim() : null;
+    }
+
+    private record Resolved(Account account, Category category, Tipo tipo, LocalDate data) {
+    }
+}
