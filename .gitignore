@@ -16,11 +16,6 @@ frontend/.vite/
 *.tsbuildinfo
 npm-debug.log*
 
-# Arquivos de ferramentas de IA (não versionar)
-.claude/
-CLAUDE.md
-CLAUDE.local.md
-
 # IDEs / SO
 .idea/
 *.iml
