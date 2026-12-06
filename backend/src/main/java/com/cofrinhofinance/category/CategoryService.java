@@ -37,7 +37,7 @@ public class CategoryService {
         if (n.length() > 60) {
             throw new BusinessException("Nome da categoria muito longo (máximo 60 caracteres).");
         }
-        categories.findByNomeIgnoreCaseAndTipo(n, tipo).ifPresent(c -> {
+        categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc(n, tipo).ifPresent(c -> {
             throw new ConflictException("A categoria \"" + c.getNome() + "\" já existe.");
         });
         return CategoryResponse.of(categories.save(new Category(n, tipo)));

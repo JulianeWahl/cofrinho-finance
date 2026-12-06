@@ -19,8 +19,7 @@ services:
       TZ: ${TZ:-America/Sao_Paulo}
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      # roda só na primeira inicialização (volume vazio)
-      - ./backend/db/creation.sql:/docker-entrypoint-initdb.d/01-creation.sql:ro
+      # o schema é criado/atualizado pelo backend (migrações Flyway)
     ports:
       # só em localhost, para ferramentas de banco / backend rodando fora do Docker
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"

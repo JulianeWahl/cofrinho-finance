@@ -13,5 +13,6 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
 
     List<Category> findByTipoOrderByNomeAsc(Tipo tipo);
 
-    Optional<Category> findByNomeIgnoreCaseAndTipo(String nome, Tipo tipo);
+    /** Nomes podem se repetir em grupos diferentes; devolve o mais antigo. */
+    Optional<Category> findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc(String nome, Tipo tipo);
 }

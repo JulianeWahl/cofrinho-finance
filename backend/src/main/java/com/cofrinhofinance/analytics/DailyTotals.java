@@ -3,6 +3,13 @@ package com.cofrinhofinance.analytics;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** Projeção: entradas e saídas de um dia. */
-public record DailyTotals(LocalDate data, BigDecimal entradas, BigDecimal saidas) {
+/**
+ * Projeção: movimento de um dia.
+ *
+ * @param entradas receitas que entram nos relatórios (sem transferências nem ocultas)
+ * @param saidas   despesas que entram nos relatórios (idem)
+ * @param liquido  receitas − despesas de TUDO, inclusive transferências e
+ *                 ocultas: é o que de fato altera o saldo
+ */
+public record DailyTotals(LocalDate data, BigDecimal entradas, BigDecimal saidas, BigDecimal liquido) {
 }

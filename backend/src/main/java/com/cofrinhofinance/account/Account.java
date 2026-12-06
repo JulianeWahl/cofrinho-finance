@@ -39,14 +39,55 @@ public class Account {
     @Column(name = "saldo_inicial", nullable = false, precision = 15, scale = 2)
     private BigDecimal saldoInicial;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private TipoConta tipo = TipoConta.CORRENTE;
+
+    @Column(length = 60)
+    private String instituicao;
+
+    /** Só cartão: limite total. */
+    @Column(precision = 15, scale = 2)
+    private BigDecimal limite;
+
+    /** Só cartão: dia em que a fatura fecha. */
+    @Column(name = "dia_fechamento")
+    private Short diaFechamento;
+
+    /** Só cartão: dia em que a fatura vence. */
+    @Column(name = "dia_vencimento")
+    private Short diaVencimento;
+
     protected Account() {
     }
 
+    /** Conta corrente comum. */
     public Account(Owner owner, String nome, Moeda moeda, BigDecimal saldoInicial) {
+        this(owner, nome, moeda, saldoInicial, TipoConta.CORRENTE, null);
+    }
+
+    /** Conta que não é cartão (corrente, poupança, carteira). */
+    public Account(Owner owner, String nome, Moeda moeda, BigDecimal saldoInicial, TipoConta tipo, String instituicao) {
+        if (tipo == TipoConta.CARTAO) {
+            throw new IllegalArgumentException("Use Account.cartao(...) para cartões");
+        }
         this.owner = owner;
         this.nome = nome;
         this.moeda = moeda;
         this.saldoInicial = saldoInicial;
+        this.tipo = tipo;
+        this.instituicao = instituicao;
+    }
+
+    /** Cartão de crédito. O saldo inicial é a dívida já existente (negativo ou zero). */
+    public static Account cartao(Owner owner, String nome, Moeda moeda, BigDecimal saldoInicial, String instituicao,
+                                 BigDecimal limite, short diaFechamento, short diaVencimento) {
+        Account a = new Account(owner, nome, moeda, saldoInicial, TipoConta.CORRENTE, instituicao);
+        a.tipo = TipoConta.CARTAO;
+        a.limite = limite;
+        a.diaFechamento = diaFechamento;
+        a.diaVencimento = diaVencimento;
+        return a;
     }
 
     public Long getId() { return id; }
@@ -54,4 +95,13 @@ public class Account {
     public String getNome() { return nome; }
     public Moeda getMoeda() { return moeda; }
     public BigDecimal getSaldoInicial() { return saldoInicial; }
+    public TipoConta getTipo() { return tipo; }
+    public String getInstituicao() { return instituicao; }
+    public BigDecimal getLimite() { return limite; }
+    public Short getDiaFechamento() { return diaFechamento; }
+    public Short getDiaVencimento() { return diaVencimento; }
+
+    public boolean isCartao() {
+        return tipo == TipoConta.CARTAO;
+    }
 }

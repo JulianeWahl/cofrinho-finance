@@ -32,10 +32,19 @@ Todas as rotas exigem `Authorization: Bearer <token>`, exceto `POST /api/auth/lo
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/accounts` | lista com `saldoAtual` (= saldo inicial + receitas − despesas) |
+| GET | `/api/accounts` | lista com `saldoAtual` (= saldo inicial + receitas − despesas) e, nos cartões, `limiteDisponivel` |
 | GET | `/api/accounts/{id}` | uma conta |
-| POST | `/api/accounts` | `{nome, moeda: "BRL"\|"EUR", saldoInicial?}` → 201 |
-| GET | `/api/categories?tipo=` | categorias; `tipo` opcional (`DESPESA`/`RECEITA`) |
+| POST | `/api/accounts` | ver corpo abaixo → 201 |
+| GET | `/api/categories?tipo=` | categorias `{id, nome, tipo, parentId, icone}`; `parentId` nulo = grupo; `tipo` opcional |
+
+```json
+{ "nome": "Ourocard", "moeda": "BRL", "tipo": "CARTAO", "instituicao": "Banco do Brasil",
+  "saldoInicial": -350.00, "limite": 2000, "diaFechamento": 20, "diaVencimento": 28 }
+```
+
+- `tipo`: `CORRENTE` (padrão), `POUPANCA`, `CARTEIRA` ou `CARTAO`.
+- `limite`, `diaFechamento` e `diaVencimento` são obrigatórios no cartão e proibidos nos demais (422).
+- No cartão o saldo fica negativo quando há dívida; `limiteDisponivel = limite + saldoAtual`.
 
 ## Transações
 
@@ -62,17 +71,25 @@ Todas as rotas exigem `Authorization: Bearer <token>`, exceto `POST /api/auth/lo
 - `tipo` é opcional: se omitido, vem da categoria; se informado, precisa bater com ela.
 - `data` é opcional: padrão = hoje no fuso `TZ`.
 
+- Transações que fazem parte de uma **transferência** (`transferId` preenchido) não podem ser
+  editadas pelo `PUT` (422); o `DELETE` de uma perna apaga as duas.
+
 Resposta paginada:
 
 ```json
 { "content": [ { "id": 7, "accountId": 1, "accountNome": "Nubank", "moeda": "BRL",
                  "categoryId": 1, "categoryNome": "Mercado", "tipo": "DESPESA",
-                 "valor": 25.90, "descricao": "feira", "data": "2026-12-05",
-                 "criadoEm": "2026-12-05T15:30:00Z" } ],
+                 "categoryIcone": "🛒", "valor": 25.90, "descricao": "feira", "data": "2026-12-05",
+                 "criadoEm": "2026-12-05T15:30:00Z", "oculta": false, "transferId": null,
+                 "installmentPlanId": null, "parcelaNumero": null, "totalParcelas": null,
+                 "origem": "TELEGRAM" } ],
   "page": 0, "size": 50, "totalElements": 1, "totalPages": 1 }
 ```
 
 ## Analytics
+
+**Transferências e transações ocultas contam no saldo, mas não em entradas, saídas nem categorias.**
+Por isso `saldo` pode ser diferente de `saldoAnterior + resultado`.
 
 Todos aceitam `accountId` opcional. Sem ele, considera todas as contas — **só se estiverem na
 mesma moeda** (senão 422). Toda resposta traz `moeda`. "Hoje" e "mês corrente" usam o fuso `TZ`.

@@ -48,22 +48,37 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponse create(Long ownerId, TransactionRequest req) {
+        return create(ownerId, req, Origem.MANUAL);
+    }
+
+    @Transactional
+    public TransactionResponse create(Long ownerId, TransactionRequest req, Origem origem) {
         Resolved r = resolve(ownerId, req);
         Transaction t = new Transaction(r.account(), r.category(), r.tipo(), req.valor(), clean(req.descricao()), r.data());
+        t.origem(origem, null);
         return TransactionResponse.of(transactions.save(t));
     }
 
     @Transactional
     public TransactionResponse update(Long ownerId, Long id, TransactionRequest req) {
         Transaction t = require(ownerId, id);
+        if (t.isTransferencia()) {
+            throw new BusinessException("Esta transação é parte de uma transferência; edite a transferência.");
+        }
         Resolved r = resolve(ownerId, req);
         t.update(r.account(), r.category(), r.tipo(), req.valor(), clean(req.descricao()), r.data());
         return TransactionResponse.of(t);
     }
 
+    /** Excluir uma perna de transferência exclui as duas (senão o dinheiro "some"). */
     @Transactional
     public void delete(Long ownerId, Long id) {
-        transactions.delete(require(ownerId, id));
+        Transaction t = require(ownerId, id);
+        if (t.isTransferencia()) {
+            transactions.deleteAll(transactions.findByTransferId(t.getTransferId()));
+        } else {
+            transactions.delete(t);
+        }
     }
 
     private Transaction require(Long ownerId, Long id) {

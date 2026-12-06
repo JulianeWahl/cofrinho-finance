@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
@@ -16,13 +17,16 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long>, JpaSpecificationExecutor<Transaction> {
 
-    /** Listagem filtrada já trazendo conta e categoria (evita N+1 na serialização). */
+    /** Listagem filtrada já trazendo conta, categoria e parcelamento (evita N+1 na serialização). */
     @Override
-    @EntityGraph(attributePaths = {"account", "category"})
+    @EntityGraph(attributePaths = {"account", "category", "installmentPlan"})
     Page<Transaction> findAll(Specification<Transaction> spec, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"account", "category"})
+    @EntityGraph(attributePaths = {"account", "category", "installmentPlan"})
     Optional<Transaction> findByIdAndAccountOwnerId(Long id, Long ownerId);
+
+    /** As duas pernas de uma transferência. */
+    List<Transaction> findByTransferId(UUID transferId);
 
     /** Σ receitas − Σ despesas de uma conta. */
     @Query("""

@@ -6,11 +6,18 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+/**
+ * Categoria em dois níveis: grupo (sem parent) ou subcategoria de um grupo.
+ * Transações podem usar qualquer um dos dois.
+ */
 @Entity
 @Table(name = "category")
 public class Category {
@@ -26,6 +33,14 @@ public class Category {
     @Column(nullable = false, length = 7)
     private Tipo tipo;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    private Category parent;
+
+    /** Emoji exibido ao lado do nome. */
+    @Column(length = 16)
+    private String icone;
+
     protected Category() {
     }
 
@@ -34,7 +49,25 @@ public class Category {
         this.tipo = tipo;
     }
 
+    /** Subcategoria de {@code parent} (mesmo tipo do grupo). */
+    public Category(String nome, Category parent, String icone) {
+        if (parent.getParent() != null) {
+            throw new IllegalArgumentException("Categorias têm no máximo dois níveis");
+        }
+        this.nome = nome;
+        this.tipo = parent.getTipo();
+        this.parent = parent;
+        this.icone = icone;
+    }
+
     public Long getId() { return id; }
     public String getNome() { return nome; }
     public Tipo getTipo() { return tipo; }
+    public Category getParent() { return parent; }
+    public String getIcone() { return icone; }
+
+    /** O grupo desta categoria (ela mesma, se for um grupo). */
+    public Category getGrupo() {
+        return parent == null ? this : parent;
+    }
 }

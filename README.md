@@ -33,7 +33,7 @@ e análises num **dashboard web**.
 | Parte | Tecnologia |
 |---|---|
 | Backend | Java 21, Spring Boot 4.2 (Web, Data JPA/Hibernate, Security com JWT stateless) |
-| Banco | PostgreSQL 17 — schema em [`backend/db/creation.sql`](backend/db/creation.sql), Hibernate em `ddl-auto=validate`, valores em `NUMERIC(15,2)`/`BigDecimal` |
+| Banco | PostgreSQL 17 — schema versionado com **Flyway** ([`db/migration`](backend/src/main/resources/db/migration)), Hibernate em `ddl-auto=validate`, valores em `NUMERIC(15,2)`/`BigDecimal` |
 | Frontend | React 19 + TypeScript + Vite, Tailwind CSS 4, Recharts, TanStack Query |
 | Infra | Docker (builds multi-stage), docker-compose, Traefik v3 com HTTPS |
 
@@ -42,7 +42,7 @@ e análises num **dashboard web**.
 
 ```
 backend/      API REST + webhook do Telegram
-  db/creation.sql
+  src/main/resources/db/migration/   migrações Flyway (V1, V2, ...)
 frontend/     dashboard (SPA servida por nginx)
 docs/         API, modelo de dados, imagens
 docker-compose.yml        postgres + backend + frontend
@@ -237,9 +237,11 @@ docker compose logs -f backend      # API e bot
 docker compose logs -f traefik      # acessos e certificados
 ```
 
-**Mudanças no schema** — o `creation.sql` só roda com o volume vazio e o Hibernate apenas valida o
-schema. Para alterar um banco existente, aplique o `ALTER TABLE` correspondente à mão
-(`docker compose exec postgres psql ...`) antes de subir a nova versão.
+**Mudanças no schema** — ficam em migrações Flyway (`backend/src/main/resources/db/migration`), que o
+backend aplica sozinho ao subir: banco novo recebe todas, banco existente só as que faltam. Nunca
+edite uma migração já aplicada; crie a próxima (`V3__descricao.sql`). Bancos criados antes do Flyway
+(pelo antigo `creation.sql`) são reconhecidos automaticamente como versão 1. Antes de atualizar em
+produção, faça o backup acima.
 
 ## Problemas comuns
 

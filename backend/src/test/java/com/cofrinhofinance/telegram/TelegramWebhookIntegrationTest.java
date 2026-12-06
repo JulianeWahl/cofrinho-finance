@@ -32,6 +32,7 @@ import com.cofrinhofinance.common.Moeda;
 import com.cofrinhofinance.common.Tipo;
 import com.cofrinhofinance.owner.Owner;
 import com.cofrinhofinance.owner.OwnerRepository;
+import com.cofrinhofinance.transaction.Origem;
 import com.cofrinhofinance.transaction.Transaction;
 import com.cofrinhofinance.transaction.TransactionRepository;
 
@@ -108,6 +109,7 @@ class TelegramWebhookIntegrationTest {
         assertThat(t.getTipo()).isEqualTo(Tipo.DESPESA);
         assertThat(t.getCategory().getNome()).isEqualTo("Mercado");
         assertThat(t.getDescricao()).isEqualTo("feira da semana");
+        assertThat(t.getOrigem()).isEqualTo(Origem.TELEGRAM);
     }
 
     @Test

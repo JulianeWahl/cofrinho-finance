@@ -58,7 +58,7 @@ public class AnalyticsService {
         Totals t = s.isEmpty() ? AnalyticsCalculator.sum(List.of())
                 : AnalyticsCalculator.sum(repo.dailyTotals(s.accountIds(), p.from(), p.to()));
         return new SummaryResponse(s.moeda(), p.from(), p.to(), opening, t.entradas(), t.saidas(),
-                t.resultado(), opening.add(t.resultado()));
+                t.resultado(), opening.add(t.liquido()));
     }
 
     /** Padrão: mês corrente, despesas. */

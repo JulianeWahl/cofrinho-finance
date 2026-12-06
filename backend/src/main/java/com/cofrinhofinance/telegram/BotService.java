@@ -23,6 +23,7 @@ import com.cofrinhofinance.common.Moeda;
 import com.cofrinhofinance.common.NotFoundException;
 import com.cofrinhofinance.common.Tipo;
 import com.cofrinhofinance.telegram.CommandParser.Command;
+import com.cofrinhofinance.transaction.Origem;
 import com.cofrinhofinance.transaction.TransactionRequest;
 import com.cofrinhofinance.transaction.TransactionService;
 
@@ -102,7 +103,8 @@ class BotService {
         String descricao = match.descricao() == null ? null : truncate(match.descricao());
 
         transactions.create(ownerId,
-                new TransactionRequest(account.getId(), match.category().id(), tipo, valor, descricao, null));
+                new TransactionRequest(account.getId(), match.category().id(), tipo, valor, descricao, null),
+                Origem.TELEGRAM);
 
         String label = tipo == Tipo.DESPESA ? "Gasto" : "Entrada";
         String reply = "✅ " + label + " de " + MoneyFormat.format(valor, account.getMoeda())

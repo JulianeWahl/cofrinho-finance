@@ -25,7 +25,11 @@ final class AnalyticsCalculator {
     private AnalyticsCalculator() {
     }
 
-    record Totals(BigDecimal entradas, BigDecimal saidas) {
+    /**
+     * @param liquido variação real do saldo (inclui transferências e ocultas),
+     *                que pode diferir de {@link #resultado()}
+     */
+    record Totals(BigDecimal entradas, BigDecimal saidas, BigDecimal liquido) {
         BigDecimal resultado() {
             return entradas.subtract(saidas);
         }
@@ -34,16 +38,19 @@ final class AnalyticsCalculator {
     static Totals sum(List<DailyTotals> days) {
         BigDecimal in = ZERO;
         BigDecimal out = ZERO;
+        BigDecimal net = ZERO;
         for (DailyTotals d : days) {
             in = in.add(d.entradas());
             out = out.add(d.saidas());
+            net = net.add(d.liquido());
         }
-        return new Totals(in, out);
+        return new Totals(in, out, net);
     }
 
     /**
      * Série diária de {@code from} a {@code to} (inclusive), preenchendo dias sem
-     * movimento, com o saldo acumulado a partir de {@code opening}.
+     * movimento, com o saldo acumulado a partir de {@code opening}. O saldo usa o
+     * movimento líquido total; entradas/saídas mostram só o que entra nos relatórios.
      */
     static List<DailyPoint> dailySeries(LocalDate from, LocalDate to, BigDecimal opening, List<DailyTotals> days) {
         Map<LocalDate, DailyTotals> byDate = days.stream()
@@ -54,7 +61,7 @@ final class AnalyticsCalculator {
             DailyTotals t = byDate.get(d);
             BigDecimal in = t == null ? ZERO : t.entradas();
             BigDecimal out = t == null ? ZERO : t.saidas();
-            saldo = saldo.add(in).subtract(out);
+            saldo = saldo.add(t == null ? ZERO : t.liquido());
             series.add(new DailyPoint(d, in, out, saldo));
         }
         return series;

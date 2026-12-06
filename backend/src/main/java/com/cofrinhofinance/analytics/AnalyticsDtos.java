@@ -19,7 +19,9 @@ public final class AnalyticsDtos {
 
     /**
      * @param saldoAnterior saldo no fim do dia anterior a {@code from}
-     * @param saldo         saldo no fim de {@code to}
+     * @param resultado     totalEntradas − totalSaidas (sem transferências nem ocultas)
+     * @param saldo         saldo no fim de {@code to}; inclui transferências e ocultas,
+     *                      então pode diferir de saldoAnterior + resultado
      */
     public record SummaryResponse(Moeda moeda, LocalDate from, LocalDate to,
                                   BigDecimal saldoAnterior, BigDecimal totalEntradas,

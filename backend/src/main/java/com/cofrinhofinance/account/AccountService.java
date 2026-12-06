@@ -6,9 +6,12 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.ConflictException;
 import com.cofrinhofinance.common.NotFoundException;
+import com.cofrinhofinance.owner.Owner;
 import com.cofrinhofinance.owner.OwnerRepository;
 import com.cofrinhofinance.transaction.TransactionRepository;
 
@@ -47,8 +50,25 @@ public class AccountService {
             throw new ConflictException("Já existe uma conta chamada \"" + nome + "\".");
         }
         BigDecimal saldoInicial = req.saldoInicial() == null ? BigDecimal.ZERO : req.saldoInicial();
-        Account a = accounts.save(new Account(owners.getReferenceById(ownerId), nome, req.moeda(), saldoInicial));
-        return AccountResponse.of(a, saldoInicial);
+        TipoConta tipo = req.tipo() == null ? TipoConta.CORRENTE : req.tipo();
+        String instituicao = StringUtils.hasText(req.instituicao()) ? req.instituicao().trim() : null;
+        Owner owner = owners.getReferenceById(ownerId);
+        boolean temDadosDeCartao = req.limite() != null || req.diaFechamento() != null || req.diaVencimento() != null;
+
+        Account a;
+        if (tipo == TipoConta.CARTAO) {
+            if (req.limite() == null || req.diaFechamento() == null || req.diaVencimento() == null) {
+                throw new BusinessException("Cartão precisa de limite, diaFechamento e diaVencimento.");
+            }
+            a = Account.cartao(owner, nome, req.moeda(), saldoInicial, instituicao,
+                    req.limite(), req.diaFechamento(), req.diaVencimento());
+        } else {
+            if (temDadosDeCartao) {
+                throw new BusinessException("limite, diaFechamento e diaVencimento só valem para contas do tipo CARTAO.");
+            }
+            a = new Account(owner, nome, req.moeda(), saldoInicial, tipo, instituicao);
+        }
+        return AccountResponse.of(accounts.save(a), saldoInicial);
     }
 
     /** Busca uma conta garantindo que pertence ao owner (senão, 404). */

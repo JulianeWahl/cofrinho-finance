@@ -1,20 +1,18 @@
 -- =============================================================================
--- cofrinho-finance — schema do banco (PostgreSQL 17)
+-- cofrinho-finance — V1: schema inicial (PostgreSQL 17)
 --
--- Este arquivo é a fonte da verdade do schema. O Hibernate roda com
--- ddl-auto=validate, então qualquer mudança nas entidades JPA precisa ser
--- refletida aqui.
+-- Migrações versionadas pelo Flyway (db/migration). Nunca edite uma migração já
+-- aplicada: crie a próxima (V3__..., V4__...). O Hibernate roda com
+-- ddl-auto=validate, então as entidades JPA precisam bater com o resultado.
 --
--- Executado automaticamente pelo container do Postgres na primeira
--- inicialização (montado em /docker-entrypoint-initdb.d).
+-- Bancos criados antes do Flyway (com o antigo creation.sql, idêntico a esta V1)
+-- são reconhecidos via baseline-on-migrate na versão 1.
 --
 -- Convenções:
 --   * Valores monetários: NUMERIC(15,2)  <->  BigDecimal no Java.
 --   * "Enums" como VARCHAR + CHECK (mapeados com @Enumerated(STRING)),
 --     o que evita atrito do Hibernate com tipos ENUM nativos do Postgres.
 -- =============================================================================
-
-BEGIN;
 
 -- -----------------------------------------------------------------------------
 -- owner: dono das contas (usuário do dashboard e do bot)
@@ -115,5 +113,3 @@ INSERT INTO category (nome, tipo) VALUES
     ('Freelance',    'RECEITA'),
     ('Investimentos','RECEITA'),
     ('Outros',       'RECEITA');
-
-COMMIT;

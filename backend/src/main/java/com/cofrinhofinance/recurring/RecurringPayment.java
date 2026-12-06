@@ -1,12 +1,16 @@
 package com.cofrinhofinance.recurring;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
 
 import com.cofrinhofinance.account.Account;
 import com.cofrinhofinance.category.Category;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -15,7 +19,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-/** Pagamento recorrente mensal. Mapeado para o schema; ainda sem endpoints na especificação. */
+/**
+ * Pagamento recorrente / assinatura.
+ *
+ * diaDoMes é o dia "âncora" (ex.: 31) e proximaCobranca a data concreta da
+ * próxima cobrança (ex.: 28/02). Guardar a âncora evita que, depois de um mês
+ * curto, a cobrança do dia 31 fique presa no dia 28 para sempre.
+ */
 @Entity
 @Table(name = "recurring_payment")
 public class RecurringPayment {
@@ -41,18 +51,46 @@ public class RecurringPayment {
     @Column(name = "dia_do_mes", nullable = false)
     private Short diaDoMes;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 7)
+    private Periodicidade periodicidade = Periodicidade.MENSAL;
+
+    @Column(name = "proxima_cobranca", nullable = false)
+    private LocalDate proximaCobranca;
+
+    /** true quando foi criada automaticamente a partir de cobranças repetidas. */
+    @Column(nullable = false)
+    private boolean detectada;
+
     @Column(nullable = false)
     private boolean ativo = true;
 
     protected RecurringPayment() {
     }
 
-    public RecurringPayment(Account account, Category category, String descricao, BigDecimal valor, short diaDoMes) {
+    public RecurringPayment(Account account, Category category, String descricao, BigDecimal valor,
+                            Periodicidade periodicidade, LocalDate primeiraCobranca, boolean detectada) {
         this.account = account;
         this.category = category;
         this.descricao = descricao;
         this.valor = valor;
-        this.diaDoMes = diaDoMes;
+        this.periodicidade = periodicidade;
+        this.diaDoMes = (short) primeiraCobranca.getDayOfMonth();
+        this.proximaCobranca = primeiraCobranca;
+        this.detectada = detectada;
+    }
+
+    /** Data da cobrança seguinte a {@code atual}, respeitando o dia âncora. */
+    public LocalDate cobrancaSeguinte(LocalDate atual) {
+        YearMonth m = YearMonth.from(atual).plusMonths(periodicidade == Periodicidade.ANUAL ? 12 : 1);
+        return m.atDay(Math.min(diaDoMes, m.lengthOfMonth()));
+    }
+
+    /** Avança proximaCobranca até a primeira data depois de {@code hoje}. */
+    public void avancarAte(LocalDate hoje) {
+        while (!proximaCobranca.isAfter(hoje)) {
+            proximaCobranca = cobrancaSeguinte(proximaCobranca);
+        }
     }
 
     public Long getId() { return id; }
@@ -61,6 +99,9 @@ public class RecurringPayment {
     public String getDescricao() { return descricao; }
     public BigDecimal getValor() { return valor; }
     public Short getDiaDoMes() { return diaDoMes; }
+    public Periodicidade getPeriodicidade() { return periodicidade; }
+    public LocalDate getProximaCobranca() { return proximaCobranca; }
+    public boolean isDetectada() { return detectada; }
     public boolean isAtivo() { return ativo; }
 
     public void setAtivo(boolean ativo) { this.ativo = ativo; }
