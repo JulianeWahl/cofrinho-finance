@@ -1,0 +1,30 @@
+# money-flow — ambiente local
+# Etapa 1: apenas o Postgres. Backend, frontend e Traefik entram na etapa 7.
+
+name: money-flow
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: money-flow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      TZ: ${TZ:-America/Sao_Paulo}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # roda só na primeira inicialização (volume vazio)
+      - ./backend/db/creation.sql:/docker-entrypoint-initdb.d/01-creation.sql:ro
+    ports:
+      # exposto só em localhost, para o backend rodando fora do Docker em dev
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
