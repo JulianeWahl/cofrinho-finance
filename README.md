@@ -64,6 +64,20 @@ por 15 minutos (HTTP 429).
 | PUT | `/api/transactions/{id}` | mesmo corpo do POST |
 | DELETE | `/api/transactions/{id}` | remove |
 
+### Analytics
+
+Todos aceitam `accountId` opcional. Sem ele, soma todas as contas — desde que estejam na
+mesma moeda (senão, HTTP 422 pedindo uma conta). Toda resposta traz o campo `moeda`.
+
+| Rota | Parâmetros (padrão) | Retorna |
+|---|---|---|
+| `GET /api/analytics/summary` | `from`, `to` (mês corrente) | `saldoAnterior`, `totalEntradas`, `totalSaidas`, `resultado`, `saldo` (no fim do período) |
+| `GET /api/analytics/by-category` | `from`, `to` (mês corrente), `tipo` (DESPESA) | `total` e `categorias[]` com `total` e `percentual`, do maior para o menor |
+| `GET /api/analytics/daily-balance` | `from`, `to` (últimos 30 dias; máx. 731) | `dias[]` com `entradas`, `saidas` e `saldo` no fim de cada dia, inclusive dias sem movimento |
+| `GET /api/analytics/monthly` | `from`, `to` em `AAAA-MM` (últimos 12 meses; máx. 120) | `meses[]` com `entradas`, `saidas` e `resultado`, inclusive meses vazios |
+
+"Hoje" e "mês corrente" são calculados no fuso `TZ` (padrão `America/Sao_Paulo`).
+
 Erros seguem o padrão RFC 9457 (`application/problem+json`).
 
 README completo (execução local e deploy) na etapa 8.
