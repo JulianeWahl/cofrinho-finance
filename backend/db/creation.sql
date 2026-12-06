@@ -1,5 +1,5 @@
 -- =============================================================================
--- money-flow — schema do banco (PostgreSQL 17)
+-- cofrinho-finance — schema do banco (PostgreSQL 17)
 --
 -- Este arquivo é a fonte da verdade do schema. O Hibernate roda com
 -- ddl-auto=validate, então qualquer mudança nas entidades JPA precisa ser

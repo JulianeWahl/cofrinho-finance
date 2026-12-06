@@ -12,7 +12,7 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q dependency:go-offline
 COPY src/ src/
 # Os testes usam Testcontainers (precisam de Docker); rode-os fora do build: ./mvnw test
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q package -DskipTests \
- && java -Djarmode=tools -jar target/money-flow-backend-*.jar extract --layers --launcher --destination /extracted
+ && java -Djarmode=tools -jar target/cofrinho-finance-backend-*.jar extract --layers --launcher --destination /extracted
 
 # ---------- runtime ----------
 FROM eclipse-temurin:21-jre-alpine

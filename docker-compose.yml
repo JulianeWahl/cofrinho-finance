@@ -1,4 +1,4 @@
-# money-flow — stack completa (postgres + backend + frontend)
+# cofrinho-finance — stack completa (postgres + backend + frontend)
 #
 #   Local:     docker compose up -d --build           → http://localhost:8081
 #   Produção:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
@@ -6,7 +6,7 @@
 #
 # Todos os valores vêm do .env (copie de .env.example).
 
-name: money-flow
+name: cofrinho-finance
 
 services:
   postgres:
@@ -33,7 +33,7 @@ services:
 
   backend:
     build: ./backend
-    image: money-flow-backend:latest
+    image: cofrinho-finance-backend:latest
     restart: unless-stopped
     depends_on:
       postgres:
@@ -59,7 +59,7 @@ services:
 
   frontend:
     build: ./frontend
-    image: money-flow-frontend:latest
+    image: cofrinho-finance-frontend:latest
     restart: unless-stopped
     depends_on:
       backend:
@@ -76,4 +76,4 @@ networks:
   db:    # só backend ↔ postgres
   web:   # proxy ↔ frontend/backend
     # nome fixo: o Traefik precisa saber por qual rede falar com os containers
-    name: money-flow-web
+    name: cofrinho-finance-web

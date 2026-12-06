@@ -9,11 +9,11 @@
 		<relativePath/>
 	</parent>
 
-	<groupId>com.moneyflow</groupId>
-	<artifactId>money-flow-backend</artifactId>
+	<groupId>com.cofrinhofinance</groupId>
+	<artifactId>cofrinho-finance-backend</artifactId>
 	<version>0.1.0</version>
-	<name>money-flow-backend</name>
-	<description>API REST e webhook do Telegram do money-flow</description>
+	<name>cofrinho-finance-backend</name>
+	<description>API REST e webhook do Telegram do cofrinho-finance</description>
 
 	<properties>
 		<java.version>21</java.version>

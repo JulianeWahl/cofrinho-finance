@@ -13,7 +13,7 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null)
 
-const EXPIRES_KEY = 'mf.expiresAt'
+const EXPIRES_KEY = 'cf.expiresAt'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const token = useSyncExternalStore(tokenStore.subscribe, tokenStore.get)

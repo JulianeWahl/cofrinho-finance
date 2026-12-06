@@ -1,6 +1,6 @@
 // Cliente HTTP mínimo: injeta o JWT, converte erros RFC 9457 e derruba a sessão em 401.
 
-const TOKEN_KEY = 'mf.token'
+const TOKEN_KEY = 'cf.token'
 
 type Listener = () => void
 const listeners = new Set<Listener>()

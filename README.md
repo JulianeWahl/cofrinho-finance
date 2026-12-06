@@ -1,4 +1,4 @@
-# money-flow
+# cofrinho-finance
 
 Controle de finanças pessoais em **BRL e EUR**: lançamentos rápidos por um **bot do Telegram**
 e análises num **dashboard web**.
@@ -172,7 +172,7 @@ sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sud
 **3. Código e configuração**
 
 ```bash
-git clone <url-do-repositório> money-flow && cd money-flow
+git clone <url-do-repositório> cofrinho-finance && cd cofrinho-finance
 cp .env.example .env && chmod 600 .env
 nano .env
 ```

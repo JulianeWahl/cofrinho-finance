@@ -2,14 +2,14 @@
 # Em dev, o .env da raiz do repo é importado automaticamente (rodando a partir de backend/).
 spring:
   application:
-    name: money-flow
+    name: cofrinho-finance
   config:
     import:
       - optional:file:../.env[.properties]
       - optional:file:.env[.properties]
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:${POSTGRES_PORT:5432}}/${POSTGRES_DB:moneyflow}
-    username: ${POSTGRES_USER:moneyflow}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:${POSTGRES_PORT:5432}}/${POSTGRES_DB:cofrinho}
+    username: ${POSTGRES_USER:cofrinho}
     password: ${POSTGRES_PASSWORD:}
   jpa:
     open-in-view: false

@@ -27,7 +27,7 @@ export function Header({
       <div className="mx-auto flex max-w-7xl flex-wrap items-end gap-3 px-4 py-3">
         <div className="mr-auto flex items-center gap-2 self-center">
           <img src="/favicon.svg" alt="" className="size-7" />
-          <span className="font-semibold">money-flow</span>
+          <span className="font-semibold">cofrinho-finance</span>
         </div>
 
         <Select

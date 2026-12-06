@@ -33,7 +33,7 @@ export function LoginPage() {
         <div className="flex items-center gap-2">
           <img src="/favicon.svg" alt="" className="size-8" />
           <div>
-            <h1 className="text-lg font-semibold">money-flow</h1>
+            <h1 className="text-lg font-semibold">cofrinho-finance</h1>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">Suas finanças em BRL e EUR</p>
           </div>
         </div>

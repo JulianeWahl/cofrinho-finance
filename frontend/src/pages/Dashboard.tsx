@@ -20,8 +20,8 @@ export function Dashboard() {
   const accounts = useAccounts()
   const categories = useCategories()
 
-  const [selected, setSelected] = usePersistentState<AccountSelection>('mf.account', 'all')
-  const [currency, setCurrency] = usePersistentState<DisplayCurrency>('mf.currency', 'BRL')
+  const [selected, setSelected] = usePersistentState<AccountSelection>('cf.account', 'all')
+  const [currency, setCurrency] = usePersistentState<DisplayCurrency>('cf.currency', 'BRL')
 
   const list = useMemo(() => accounts.data ?? [], [accounts.data])
   const moedas = new Set(list.map((a) => a.moeda))
