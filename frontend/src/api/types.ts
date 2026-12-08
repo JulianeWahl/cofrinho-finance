@@ -355,3 +355,85 @@ export interface DetectResult {
   criadas: Subscription[]
   vinculadas: number
 }
+
+// --------------------------------------------------------------- importação
+
+export type StatusImportacao = 'NOVO' | 'JA_IMPORTADO' | 'PARECIDO'
+export type MotivoCategoria = 'HISTORICO' | 'PALAVRA_CHAVE' | 'PADRAO'
+
+export interface ItemPrevia {
+  idExterno: string
+  data: string
+  valor: number
+  tipo: Tipo
+  descricao: string
+  categoryId: number | null
+  categoryNome: string | null
+  categoryIcone: string | null
+  motivo: MotivoCategoria
+  status: StatusImportacao
+  parecido: { id: number; descricao: string | null; data: string; origem: Origem } | null
+  oculta: boolean
+}
+
+export interface PreviaImportacao {
+  accountId: number
+  accountNome: string
+  moeda: Moeda
+  cartao: boolean
+  arquivo: {
+    banco: string | null
+    conta: string | null
+    moeda: string | null
+    cartao: boolean
+    inicio: string | null
+    fim: string | null
+    saldoBanco: number | null
+    saldoEm: string | null
+  } | null
+  avisos: string[]
+  saldoCofrinho: number | null
+  resumo: { novos: number; jaImportados: number; parecidos: number; entradas: number; saidas: number }
+  itens: ItemPrevia[]
+}
+
+export interface ResultadoImportacao {
+  importadas: number
+  jaExistiam: number
+  assinaturasLigadas: number
+}
+
+// ------------------------------------------------------------ open finance
+
+export interface ContaBanco {
+  id: number
+  nome: string
+  numero: string | null
+  tipo: 'BANK' | 'CREDIT'
+  moeda: string | null
+  saldo: number | null
+  accountId: number | null
+  accountNome: string | null
+}
+
+export interface ConexaoBancaria {
+  id: number
+  itemId: string
+  banco: string
+  status: string
+  erro: string | null
+  ultimaSync: string | null
+  contas: ContaBanco[]
+}
+
+export interface OpenFinanceStatus {
+  configurado: boolean
+  includeSandbox: boolean
+  conexoes: ConexaoBancaria[]
+}
+
+export interface Sincronizacao {
+  importadas: number
+  contas: { nome: string; accountNome: string; importadas: number; parecidas: number; jaExistiam: number }[]
+  avisos: string[]
+}

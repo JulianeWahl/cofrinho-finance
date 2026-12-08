@@ -60,7 +60,9 @@ export async function api<T>(
 ): Promise<T> {
   const { method = 'GET', body, params, auth = true } = options
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // arquivo (FormData): o navegador põe o Content-Type multipart com o boundary
+  const form = body instanceof FormData
+  if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
   if (auth && token) headers.Authorization = `Bearer ${token}`
 
   let res: Response
@@ -68,7 +70,7 @@ export async function api<T>(
     res = await fetch(`/api${path}${buildQuery(params)}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'Não foi possível conectar ao servidor.')

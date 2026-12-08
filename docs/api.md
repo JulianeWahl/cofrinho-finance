@@ -166,6 +166,51 @@ valorPago, valorRestante, percentualPago, ultimaParcela, parcelasDoMes}`.
 - Resumo por moeda: `{moeda, ativas, gastoMensal, projecaoAnual, mediaPorServico}`
   (assinaturas anuais contam como valor ÷ 12).
 
+## Importação de extrato (OFX)
+
+Duas etapas: a **prévia** lê o arquivo e não grava nada; a **confirmação** grava o que você escolheu.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/api/imports/ofx/preview?accountId=` | `multipart/form-data` com o campo `arquivo` (.ofx, até 5 MB) → prévia |
+| POST | `/api/imports/ofx/confirm` | `{accountId, itens: [{idExterno, data, valor, tipo, descricao, categoryId, oculta?}]}` → `{importadas, jaExistiam, assinaturasLigadas}` |
+
+- Aceita OFX 1.x (SGML, comum nos bancos brasileiros, em windows-1252) e 2.x (XML), de conta ou de cartão.
+- Prévia: `{accountId, accountNome, moeda, cartao, arquivo: {banco, conta, moeda, cartao, inicio, fim, saldoBanco, saldoEm},
+  avisos[], saldoCofrinho, resumo: {novos, jaImportados, parecidos, entradas, saidas}, itens[]}`.
+- Cada item: `{idExterno, data, valor (> 0), tipo, descricao, categoryId, categoryNome, categoryIcone, motivo, status, parecido, oculta}`.
+  - `status`: `NOVO`, `JA_IMPORTADO` (mesmo identificador do banco, `FITID`) ou `PARECIDO` (já existe um lançamento
+    sem origem externa, de mesmo tipo e valor, até 3 dias de distância — por exemplo, lançado pelo bot; `parecido` diz qual).
+  - `motivo` da categoria sugerida: `HISTORICO` (como você classificou descrições parecidas nos últimos 18 meses),
+    `PALAVRA_CHAVE` (iFood, Uber, Netflix, farmácias…) ou `PADRAO` ("Outros").
+  - `oculta: true` é sugerido para pagamento de fatura (o mesmo dinheiro não conta duas vezes como gasto).
+- `saldoCofrinho` (só em contas, não em cartões): saldo do cofrinho na data `arquivo.saldoEm` já com os novos, para comparar com `saldoBanco`.
+- `avisos`: moeda do arquivo diferente da conta, extrato de cartão numa conta (ou o contrário), arquivo vazio.
+- A confirmação só aceita `idExterno` vindo de OFX (`ofx:…`); importar de novo não duplica (identificador único por conta).
+- Lançamentos importados têm `origem = OFX` e passam pela ligação automática com assinaturas.
+
+## Open Finance (Pluggy)
+
+Opcional: precisa de `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` (aplicação criada em dashboard.pluggy.ai).
+O login no banco acontece no widget da Pluggy, no navegador; o cofrinho nunca recebe a senha do banco.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/open-finance` | `{configurado, includeSandbox, conexoes[]}` |
+| POST | `/api/open-finance/connect-token` | `{conexaoId?}` → `{accessToken}` (30 min) para abrir o widget; com `conexaoId`, reconecta |
+| POST | `/api/open-finance/conexoes` | `{itemId}` (devolvido pelo widget) → conexão com as contas do banco |
+| PUT | `/api/open-finance/contas/{id}` | `{accountId}` liga a conta do banco a uma conta do cofrinho; `null` desliga |
+| POST | `/api/open-finance/conexoes/{id}/sincronizar` | importa os lançamentos novos das contas ligadas → `{importadas, contas[], avisos[]}` |
+| DELETE | `/api/open-finance/conexoes/{id}` | desconecta na Pluggy e apaga a conexão (os lançamentos importados ficam) → 204 |
+
+- Conexão: `{id, itemId, banco, status, erro, ultimaSync, contas: [{id, nome, numero, tipo (BANK|CREDIT), moeda, saldo, accountId, accountNome}]}`.
+  `status` é o da Pluggy: `UPDATED`, `UPDATING`, `LOGIN_ERROR`, `OUTDATED`, `WAITING_USER_INPUT`.
+- Ligar: cartão do banco só com cartão do cofrinho, conta com conta, mesma moeda; cada conta do cofrinho recebe de uma só.
+- Sincronizar: na primeira vez, últimos 90 dias; depois, desde a última sincronização com 10 dias de folga. Lançamentos
+  pendentes ficam para a próxima. Entra só o que é `NOVO` (mesma regra da prévia do OFX), com a categoria sugerida;
+  o que parece já lançado à mão é pulado. `origem = PLUGGY`.
+- Modo de teste (`PLUGGY_INCLUDE_SANDBOX=true`, padrão): o widget mostra o banco **Pluggy Bank** (usuário `user-ok`, senha `password-ok`).
+
 ## Analytics
 
 **Transferências e transações ocultas contam no saldo, mas não em entradas, saídas nem categorias.**

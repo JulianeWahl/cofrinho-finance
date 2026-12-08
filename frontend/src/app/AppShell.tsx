@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext'
 import {
   IconCard,
   IconHome,
+  IconImport,
   IconInstallments,
   IconList,
   IconLogout,
@@ -29,6 +30,8 @@ interface NavItem {
   label: string
   short: string
   icon: ComponentType<SVGProps<SVGSVGElement>>
+  /** fora da barra de baixo do celular (que só cabe 6) */
+  desktopOnly?: boolean
 }
 
 export const NAV: NavItem[] = [
@@ -38,6 +41,7 @@ export const NAV: NavItem[] = [
   { route: '/parcelas', label: 'Parcelamentos', short: 'Parcelas', icon: IconInstallments },
   { route: '/assinaturas', label: 'Assinaturas', short: 'Assinaturas', icon: IconRepeat },
   { route: '/categorias', label: 'Categorias', short: 'Categorias', icon: IconTag },
+  { route: '/importar', label: 'Importar', short: 'Importar', icon: IconImport, desktopOnly: true },
 ]
 
 const MOEDA_NOME = { BRL: 'reais', EUR: 'euros' } as const
@@ -127,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Principal"
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
-        {NAV.map((item) => {
+        {NAV.filter((item) => !item.desktopOnly).map((item) => {
           const active = item.route === route
           return (
             <a

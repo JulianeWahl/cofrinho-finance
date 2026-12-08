@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
  * Rotas pelo hash da URL (#/transacoes?cat=3&mes=2026-12). Simples e não exige
  * configuração no nginx/Traefik: qualquer recarga cai no index.html.
  */
-export const ROUTES = ['/', '/transacoes', '/cartoes', '/parcelas', '/assinaturas', '/categorias'] as const
+export const ROUTES = ['/', '/transacoes', '/cartoes', '/parcelas', '/assinaturas', '/categorias', '/importar'] as const
 export type Route = (typeof ROUTES)[number]
 
 function hash(): string {

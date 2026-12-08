@@ -82,4 +82,19 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
         return netMovementPerAccount(ownerId, ate).stream()
                 .collect(Collectors.toMap(AccountMovement::accountId, AccountMovement::net));
     }
+
+    /** Dos identificadores informados, os que já foram importados nesta conta. */
+    @Query("select t.idExterno from Transaction t where t.account.id = :accountId and t.idExterno in :ids")
+    List<String> idsExternosExistentes(Long accountId, Collection<String> ids);
+
+    /**
+     * Lançamentos classificados por você (descrição, categoria, tipo), para aprender
+     * a sugerir categorias na importação (os importados já confirmados também ensinam).
+     */
+    @Query("""
+            select t.descricao, t.category.id, t.tipo from Transaction t
+            where t.account.owner.id = :ownerId and t.category is not null and t.transferId is null
+              and t.installmentPlan is null and t.descricao is not null and t.data >= :desde
+            """)
+    List<Object[]> historicoDeCategorias(Long ownerId, LocalDate desde);
 }

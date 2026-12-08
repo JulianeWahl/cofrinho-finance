@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<?OFX OFXHEADER="200" VERSION="211" SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>
+<OFX>
+  <CREDITCARDMSGSRSV1>
+    <CCSTMTTRNRS>
+      <CCSTMTRS>
+        <CURDEF>BRL</CURDEF>
+        <CCACCTFROM><ACCTID>nubank-cc</ACCTID></CCACCTFROM>
+        <BANKTRANLIST>
+          <DTSTART>20261103000000[-3:BRT]</DTSTART>
+          <DTEND>20261202000000[-3:BRT]</DTEND>
+          <STMTTRN>
+            <TRNTYPE>DEBIT</TRNTYPE>
+            <DTPOSTED>20261107000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>-21.90</TRNAMT>
+            <FITID>6542a1b2-0001</FITID>
+            <MEMO>Spotify</MEMO>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>DEBIT</TRNTYPE>
+            <DTPOSTED>20261108000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>-187.43</TRNAMT>
+            <FITID>6542a1b2-0002</FITID>
+            <MEMO>Carrefour Pinheiros</MEMO>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>CREDIT</TRNTYPE>
+            <DTPOSTED>20261110000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>2206.38</TRNAMT>
+            <FITID>6542a1b2-0003</FITID>
+            <MEMO>Pagamento recebido</MEMO>
+          </STMTTRN>
+        </BANKTRANLIST>
+        <LEDGERBAL><BALAMT>-209.33</BALAMT><DTASOF>20261202</DTASOF></LEDGERBAL>
+      </CCSTMTRS>
+    </CCSTMTTRNRS>
+  </CREDITCARDMSGSRSV1>
+</OFX>

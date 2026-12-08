@@ -30,6 +30,11 @@ spring:
         max-page-size: 500
   jackson:
     default-property-inclusion: always
+  servlet:
+    multipart:
+      # importação de extrato OFX (o controller limita a 5 MB com mensagem amigável)
+      max-file-size: 6MB
+      max-request-size: 6MB
 
 app:
   timezone: ${TZ:America/Sao_Paulo}
@@ -48,6 +53,12 @@ app:
     webhook-secret: ${TELEGRAM_WEBHOOK_SECRET:}
     # URL pública completa do webhook; vazio = não registra automaticamente
     webhook-url: ${TELEGRAM_WEBHOOK_URL:}
+  pluggy:
+    # Open Finance (opcional): credenciais da aplicação em dashboard.pluggy.ai
+    client-id: ${PLUGGY_CLIENT_ID:}
+    client-secret: ${PLUGGY_CLIENT_SECRET:}
+    # true = mostra o banco de testes (Pluggy Bank, usuário user-ok / senha password-ok)
+    include-sandbox: ${PLUGGY_INCLUDE_SANDBOX:true}
 
 server:
   port: ${SERVER_PORT:8080}

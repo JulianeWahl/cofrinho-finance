@@ -17,7 +17,23 @@ public record AppProperties(
         @DefaultValue Admin admin,
         @DefaultValue Jwt jwt,
         @DefaultValue Cors cors,
-        @DefaultValue Telegram telegram) {
+        @DefaultValue Telegram telegram,
+        @DefaultValue Pluggy pluggy) {
+
+    /**
+     * Open Finance pela Pluggy (opcional). Sem clientId/clientSecret, a conexão
+     * com bancos fica desligada e o resto do app funciona normalmente.
+     *
+     * @param includeSandbox mostra o banco de testes "Pluggy Bank" no widget
+     */
+    public record Pluggy(String clientId, String clientSecret,
+                         @DefaultValue("https://api.pluggy.ai") String baseUrl,
+                         @DefaultValue("true") boolean includeSandbox) {
+
+        public boolean configurado() {
+            return clientId != null && !clientId.isBlank() && clientSecret != null && !clientSecret.isBlank();
+        }
+    }
 
     /**
      * Bot do Telegram. Sem webhookSecret o webhook recusa tudo.

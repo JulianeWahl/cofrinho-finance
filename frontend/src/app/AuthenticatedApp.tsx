@@ -5,6 +5,7 @@ import type { Route } from '../lib/router'
 import { Overview } from '../pages/Overview'
 import { CardsPage } from '../pages/CardsPage'
 import { CategoriesPage } from '../pages/CategoriesPage'
+import { ImportPage } from '../pages/ImportPage'
 import { InstallmentsPage } from '../pages/InstallmentsPage'
 import { SubscriptionsPage } from '../pages/SubscriptionsPage'
 import { TransactionsPage } from '../pages/Transactions'
@@ -18,6 +19,7 @@ const PAGES: Record<Route, () => React.JSX.Element> = {
   '/parcelas': InstallmentsPage,
   '/assinaturas': SubscriptionsPage,
   '/categorias': CategoriesPage,
+  '/importar': ImportPage,
 }
 
 export default function AuthenticatedApp() {

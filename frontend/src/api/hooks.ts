@@ -14,8 +14,10 @@ import type {
   InvoiceSummary,
   Monthly,
   Nivel,
+  OpenFinanceStatus,
   Owner,
   Page,
+  PreviaImportacao,
   ScopeParams,
   SpendingPace,
   SubscriptionList,
@@ -221,4 +223,21 @@ function stripRouting<T>(body: T): unknown {
     return rest
   }
   return body
+}
+
+// ------------------------------------------------------------- importação
+
+export function useOpenFinance() {
+  return useQuery({ queryKey: ['open-finance'], queryFn: () => api<OpenFinanceStatus>('/open-finance') })
+}
+
+/** Envia o .ofx e recebe a prévia (nada é gravado). */
+export function useOfxPreview() {
+  return useMutation({
+    mutationFn: ({ accountId, arquivo }: { accountId: number; arquivo: File }) => {
+      const form = new FormData()
+      form.append('arquivo', arquivo)
+      return api<PreviaImportacao>('/imports/ofx/preview', { method: 'POST', body: form, params: { accountId } })
+    },
+  })
 }

@@ -7,11 +7,11 @@ import { useScope } from '../app/scope'
 import { MonthNav } from '../components/MonthNav'
 import { CategorySelect } from '../components/transactions/CategorySelect'
 import { TransactionRow } from '../components/transactions/TransactionRow'
-import { Badge, Button, Card, ErrorMessage, inputClass, PageHeader, Segmented, Skeleton, Spinner } from '../components/ui'
+import { Badge, Button, buttonStyles, Card, ErrorMessage, inputClass, PageHeader, Segmented, Skeleton, Spinner } from '../components/ui'
 import { useMoney, useRates } from '../lib/fx'
 import { convert, formatMoney } from '../lib/money'
 import { currentMonth, monthLabel, monthRange, relativeDayLabel, todayIso } from '../lib/month'
-import { replaceQuery, useRouteQuery } from '../lib/router'
+import { href, replaceQuery, useRouteQuery } from '../lib/router'
 import { CurrencyNote, NoAccounts, ScopeGate } from './common'
 
 type TipoFiltro = 'TODOS' | Tipo
@@ -47,7 +47,15 @@ function useFilters() {
 export function TransactionsPage() {
   return (
     <>
-      <PageHeader title="Transações" subtitle="Tudo o que entrou e saiu, dia a dia." />
+      <PageHeader
+        title="Transações"
+        subtitle="Tudo o que entrou e saiu, dia a dia."
+        actions={
+          <a href={href('/importar')} className={buttonStyles('secondary')}>
+            Importar extrato
+          </a>
+        }
+      />
       <ScopeGate empty={<NoAccounts />}>
         <TransactionsContent />
       </ScopeGate>

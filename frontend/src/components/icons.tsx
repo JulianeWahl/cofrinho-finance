@@ -69,6 +69,14 @@ export const IconTag = (p: P) => (
   </Icon>
 )
 
+export const IconImport = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 3.5v11" />
+    <path d="m7.5 10 4.5 4.5 4.5-4.5" />
+    <path d="M4 14.5v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3" />
+  </Icon>
+)
+
 export const IconSun = (p: P) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="4" />

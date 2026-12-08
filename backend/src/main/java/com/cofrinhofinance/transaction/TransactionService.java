@@ -81,6 +81,28 @@ public class TransactionService {
         return TransactionResponse.of(t);
     }
 
+    /**
+     * Lançamento vindo de importação (OFX, Open Finance): já validado pelo importador.
+     * Retorna null se esse {@code idExterno} já existe na conta (importação repetida).
+     */
+    @Transactional
+    public Transaction importar(Account account, Category category, Tipo tipo, java.math.BigDecimal valor,
+            String descricao, LocalDate data, Origem origem, String idExterno, boolean oculta) {
+        if (category.getTipo() != tipo) {
+            throw new BusinessException("A categoria \"" + category.getNome() + "\" é de " + category.getTipo()
+                    + ", mas o lançamento \"" + descricao + "\" é " + tipo + ".");
+        }
+        if (!transactions.idsExternosExistentes(account.getId(), List.of(idExterno)).isEmpty()) {
+            return null;
+        }
+        Transaction t = new Transaction(account, category, tipo, valor, clean(descricao), data);
+        t.origem(origem, idExterno);
+        t.setOculta(oculta);
+        transactions.save(t);
+        listener.created(t);
+        return t;
+    }
+
     @Transactional
     public TransactionResponse update(Long ownerId, Long id, TransactionRequest req) {
         Transaction t = require(ownerId, id);
