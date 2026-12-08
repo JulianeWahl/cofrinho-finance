@@ -55,6 +55,12 @@ public class InstallmentService {
 
     @Transactional
     public InstallmentResponse create(Long ownerId, InstallmentRequest req) {
+        return create(ownerId, req, Origem.MANUAL);
+    }
+
+    /** Cria o parcelamento marcando as parcelas com a origem dada (ex.: TELEGRAM, para o /desfazer). */
+    @Transactional
+    public InstallmentResponse create(Long ownerId, InstallmentRequest req, Origem origem) {
         Account account = accounts.require(ownerId, req.accountId());
         Category category = categories.require(req.categoryId());
         if (category.getTipo() != Tipo.DESPESA) {
@@ -71,7 +77,7 @@ public class InstallmentService {
             Transaction t = new Transaction(account, category, Tipo.DESPESA, valores.get(i - 1), descricao,
                     compra.plusMonths(i - 1));
             t.vincularParcela(plan, (short) i);
-            t.origem(Origem.MANUAL, null);
+            t.origem(origem, null);
             parcelas.add(t);
         }
         transactions.saveAll(parcelas);

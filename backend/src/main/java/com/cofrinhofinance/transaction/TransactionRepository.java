@@ -28,6 +28,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     @EntityGraph(attributePaths = {"account", "category", "installmentPlan"})
     Optional<Transaction> findByIdAndAccountOwnerId(Long id, Long ownerId);
 
+    /** Último lançamento de uma origem (ex.: o último registrado pelo bot, para o /desfazer). */
+    @EntityGraph(attributePaths = {"account", "category", "installmentPlan"})
+    Optional<Transaction> findFirstByAccountOwnerIdAndOrigemOrderByIdDesc(Long ownerId, Origem origem);
+
     /** As duas pernas de uma transferência. */
     @EntityGraph(attributePaths = {"account", "category", "installmentPlan"})
     List<Transaction> findByTransferId(UUID transferId);

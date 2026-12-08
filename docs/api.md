@@ -258,3 +258,7 @@ regras** (sem IA), na voz do cofrinho. Mesmo escopo das análises.
 Exige o header `X-Telegram-Bot-Api-Secret-Token` igual a `TELEGRAM_WEBHOOK_SECRET` (senão 401)
 e só processa mensagens do `telegram_chat_id` do usuário. A resposta já é a mensagem de volta
 (`{"method": "sendMessage", "chat_id": ..., "text": ...}`).
+
+Os comandos aceitos estão no [README](../README.md#bot-do-telegram). Além das respostas, o backend
+envia por conta própria os **avisos diários** (`sendMessage` da Bot API, no horário de
+`TELEGRAM_AVISOS_CRON`), só quando `TELEGRAM_BOT_TOKEN` está definido e há algo a avisar.
