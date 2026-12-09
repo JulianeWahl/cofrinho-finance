@@ -3,7 +3,7 @@
 Controle de finanças pessoais em **BRL e EUR**: lançamentos rápidos por um **bot do Telegram**,
 extratos importados do banco e análises num **app web** (tema claro e escuro, funciona no celular).
 
-![Dashboard com dados fictícios](docs/img/dashboard.png)
+![Visão geral com dados fictícios](docs/img/dashboard.png)
 
 O que o cofrinho faz:
 
