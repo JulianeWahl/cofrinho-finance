@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -28,10 +30,15 @@ import com.cofrinhofinance.TestAuth;
 import com.cofrinhofinance.TestcontainersConfig;
 import com.cofrinhofinance.account.Account;
 import com.cofrinhofinance.account.AccountRepository;
+import com.cofrinhofinance.category.CategoryRepository;
 import com.cofrinhofinance.common.Moeda;
+import com.cofrinhofinance.recurring.Periodicidade;
+import com.cofrinhofinance.recurring.SubscriptionDtos.SubscriptionRequest;
+import com.cofrinhofinance.recurring.SubscriptionService;
 import com.cofrinhofinance.common.Tipo;
 import com.cofrinhofinance.owner.Owner;
 import com.cofrinhofinance.owner.OwnerRepository;
+import com.cofrinhofinance.transaction.Origem;
 import com.cofrinhofinance.transaction.Transaction;
 import com.cofrinhofinance.transaction.TransactionRepository;
 
@@ -50,6 +57,9 @@ class TelegramWebhookIntegrationTest {
     @Autowired OwnerRepository owners;
     @Autowired AccountRepository accounts;
     @Autowired TransactionRepository transactions;
+    @Autowired SubscriptionService subscriptions;
+    @Autowired CategoryRepository categories;
+    @Autowired Clock clock;
 
     MockMvc mvc;
     Owner admin;
@@ -108,6 +118,7 @@ class TelegramWebhookIntegrationTest {
         assertThat(t.getTipo()).isEqualTo(Tipo.DESPESA);
         assertThat(t.getCategory().getNome()).isEqualTo("Mercado");
         assertThat(t.getDescricao()).isEqualTo("feira da semana");
+        assertThat(t.getOrigem()).isEqualTo(Origem.TELEGRAM);
     }
 
     @Test
@@ -202,6 +213,98 @@ class TelegramWebhookIntegrationTest {
     void ajuda() throws Exception {
         send(CHAT, "/help").andExpect(jsonPath("$.text").value(BotService.HELP));
         send(CHAT, "/start").andExpect(jsonPath("$.text").value(BotService.HELP));
+    }
+
+    // ----------------------------------------------------- comandos da v2
+
+    @Test
+    void parceladoVaiParaOCartaoEDesfazerApagaTudo() throws Exception {
+        criarConta("Conta", Moeda.BRL);
+        accounts.save(Account.cartao(admin, "Nubank", Moeda.BRL, BigDecimal.ZERO, "Nubank",
+                new BigDecimal("5000"), (short) 3, (short) 10));
+
+        send(CHAT, "/parcelado 1.200 10x compras fone novo").andExpect(jsonPath("$.text").value(
+                org.hamcrest.Matchers.startsWith("✅ fone novo: 10x de R$ 120,00 em Compras (Nubank)")));
+        List<Transaction> parcelas = transacoes();
+        assertThat(parcelas).hasSize(10)
+                .allSatisfy(t -> {
+                    assertThat(t.getAccount().getNome()).isEqualTo("Nubank");
+                    assertThat(t.getOrigem()).isEqualTo(Origem.TELEGRAM);
+                });
+
+        send(CHAT, "/desfazer").andExpect(jsonPath("$.text").value(
+                "↩️ Parcelamento desfeito: fone novo (R$ 1.200,00 em 10x)"));
+        assertThat(transacoes()).isEmpty();
+
+        send(CHAT, "/parcelado 100 1x compras").andExpect(jsonPath("$.text").value(
+                "❌ O número de parcelas vai de 2x a 120x."));
+        send(CHAT, "/parcelado 100 dez compras").andExpect(jsonPath("$.text").value(
+                org.hamcrest.Matchers.startsWith("❌ Informe o número de parcelas")));
+    }
+
+    @Test
+    void desfazerApagaSoOUltimoDoBot() throws Exception {
+        criarConta("Nubank", Moeda.BRL);
+        send(CHAT, "/desfazer").andExpect(jsonPath("$.text").value(
+                org.hamcrest.Matchers.startsWith("Nada para desfazer")));
+
+        send(CHAT, "/gasto 10 Mercado pão");
+        send(CHAT, "/gasto 25,90 Mercado feira");
+        send(CHAT, "/desfazer").andExpect(jsonPath("$.text").value(
+                "↩️ Desfeito: gasto de R$ 25,90 em Mercado — feira"));
+        assertThat(transacoes()).extracting(Transaction::getDescricao).containsExactly("pão");
+    }
+
+    @Test
+    void faturaSemECom() throws Exception {
+        send(CHAT, "/fatura").andExpect(jsonPath("$.text").value(
+                org.hamcrest.Matchers.startsWith("Você ainda não tem cartões")));
+        accounts.save(Account.cartao(admin, "Nubank", Moeda.BRL, BigDecimal.ZERO, "Nubank",
+                new BigDecimal("5000"), (short) 3, (short) 10));
+        send(CHAT, "/gasto 300 Mercado @Nubank");
+
+        send(CHAT, "/fatura").andExpect(jsonPath("$.text").value(org.hamcrest.Matchers.allOf(
+                org.hamcrest.Matchers.startsWith("💳 Nubank"),
+                org.hamcrest.Matchers.containsString("• Fatura aberta: R$ 300,00"),
+                org.hamcrest.Matchers.containsString("Disponível: R$ 4.700,00 de R$ 5.000,00"))));
+        send(CHAT, "/fatura @Inter").andExpect(jsonPath("$.text").value(
+                "❌ Cartão \"Inter\" não encontrado. Seus cartões: Nubank"));
+    }
+
+    @Test
+    void assinaturas() throws Exception {
+        send(CHAT, "/assinaturas").andExpect(jsonPath("$.text").value(
+                org.hamcrest.Matchers.startsWith("Nenhuma assinatura ativa")));
+        criarConta("Nubank", Moeda.BRL);
+        Account conta = accounts.findByOwnerIdOrderByIdAsc(admin.getId()).getFirst();
+        subscriptions.create(admin.getId(), new SubscriptionRequest(conta.getId(),
+                categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc("Assinaturas", Tipo.DESPESA).orElseThrow().getId(),
+                "Streaming", new BigDecimal("39.90"), Periodicidade.MENSAL, LocalDate.now(clock).plusDays(1), true));
+
+        send(CHAT, "/assinaturas").andExpect(jsonPath("$.text").value("""
+                🔁 1 assinatura ativa · R$ 39,90/mês
+                • Streaming — R$ 39,90 amanhã"""));
+    }
+
+    @Test
+    void resumoDoMes() throws Exception {
+        criarConta("Nubank", Moeda.BRL);
+        send(CHAT, "/entrada 1000 Salário");
+        send(CHAT, "/gasto 250 Mercado");
+
+        send(CHAT, "/resumo").andExpect(jsonPath("$.text").value(org.hamcrest.Matchers.allOf(
+                org.hamcrest.Matchers.containsString("Entradas: R$ 1.000,00"),
+                org.hamcrest.Matchers.containsString("Saídas: R$ 250,00"),
+                org.hamcrest.Matchers.containsString("Resultado: +R$ 750,00"),
+                org.hamcrest.Matchers.containsString("Maiores gastos: Mercado R$ 250,00"))));
+        send(CHAT, "/resumo abacaxi").andExpect(jsonPath("$.text").value(
+                org.hamcrest.Matchers.startsWith("❌ Mês \"abacaxi\" não reconhecido")));
+    }
+
+    @Test
+    void sincronizarSemPluggyConfigurada() throws Exception {
+        send(CHAT, "/sincronizar").andExpect(jsonPath("$.text").value(
+                "A conexão com bancos (Open Finance) não está ativada neste servidor."));
     }
 
     // --------------------------------------------------------------- helpers

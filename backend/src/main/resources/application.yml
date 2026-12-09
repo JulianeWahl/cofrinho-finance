@@ -11,10 +11,15 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:${POSTGRES_PORT:5432}}/${POSTGRES_DB:cofrinho}
     username: ${POSTGRES_USER:cofrinho}
     password: ${POSTGRES_PASSWORD:}
+  flyway:
+    # Migrações em src/main/resources/db/migration. Bancos criados antes do Flyway
+    # (com o antigo creation.sql = V1) são reconhecidos como já estando na versão 1.
+    baseline-on-migrate: true
+    baseline-version: 1
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate   # o schema é o backend/db/creation.sql
+      ddl-auto: validate   # o schema é das migrações Flyway
     properties:
       hibernate:
         jdbc:
@@ -25,6 +30,11 @@ spring:
         max-page-size: 500
   jackson:
     default-property-inclusion: always
+  servlet:
+    multipart:
+      # importação de extrato OFX (o controller limita a 5 MB com mensagem amigável)
+      max-file-size: 6MB
+      max-request-size: 6MB
 
 app:
   timezone: ${TZ:America/Sao_Paulo}
@@ -43,6 +53,16 @@ app:
     webhook-secret: ${TELEGRAM_WEBHOOK_SECRET:}
     # URL pública completa do webhook; vazio = não registra automaticamente
     webhook-url: ${TELEGRAM_WEBHOOK_URL:}
+    # avisos diários (fatura vencendo, assinatura amanhã, última parcela); "-" desliga
+    avisos-cron: ${TELEGRAM_AVISOS_CRON:0 0 8 * * *}
+  pluggy:
+    # Open Finance (opcional): credenciais da aplicação em dashboard.pluggy.ai
+    client-id: ${PLUGGY_CLIENT_ID:}
+    client-secret: ${PLUGGY_CLIENT_SECRET:}
+    # true = mostra o banco de testes (Pluggy Bank, usuário user-ok / senha password-ok)
+    include-sandbox: ${PLUGGY_INCLUDE_SANDBOX:true}
+    # sincronização diária das conexões bancárias; "-" desliga
+    sync-cron: ${PLUGGY_SYNC_CRON:0 30 6 * * *}
 
 server:
   port: ${SERVER_PORT:8080}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { convert, currentMonthRange, formatDate, formatDayMonth, formatMoney, formatMonth } from './money'
+import { convert, currentMonthRange, formatDate, formatDayMonth, formatMoney, formatMonth, parseMoney } from './money'
 import type { Rates } from './money'
 
 const rates: Rates = { date: '2026-12-04', rates: { EUR: 1, BRL: 6.0, USD: 1.2 } }
@@ -38,5 +38,23 @@ describe('formatação', () => {
   it('intervalo do mês corrente, inclusive fevereiro bissexto', () => {
     expect(currentMonthRange(new Date(2028, 1, 15))).toEqual({ from: '2028-02-01', to: '2028-02-29' })
     expect(currentMonthRange(new Date(2026, 11, 31))).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+  })
+})
+
+describe('parseMoney', () => {
+  it.each([
+    ['25,90', 25.9],
+    ['25.90', 25.9],
+    ['3.600,00', 3600],
+    ['5.000', 5000],
+    ['R$ 10', 10],
+    ['899.9', 899.9],
+    ['0,001', null],
+    ['0', null],
+    ['-5', null],
+    ['abc', null],
+    ['', null],
+  ])('%s → %s', (input, esperado) => {
+    expect(parseMoney(input)).toBe(esperado)
   })
 })

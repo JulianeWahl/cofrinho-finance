@@ -17,32 +17,69 @@ export interface LoginResponse {
   owner: Owner
 }
 
+export type TipoConta = 'CORRENTE' | 'POUPANCA' | 'CARTEIRA' | 'CARTAO'
+
 export interface Account {
   id: number
   nome: string
   moeda: Moeda
+  tipo: TipoConta
+  instituicao: string | null
   saldoInicial: number
   saldoAtual: number
+  limite: number | null
+  limiteDisponivel: number | null
+  diaFechamento: number | null
+  diaVencimento: number | null
 }
 
 export interface Category {
   id: number
   nome: string
   tipo: Tipo
+  parentId: number | null
+  icone: string | null
 }
+
+/** Escopo das análises: uma conta, ou todas as contas de uma moeda. */
+export interface ScopeParams {
+  accountId?: number
+  moeda?: Moeda
+}
+
+export type Origem = 'MANUAL' | 'TELEGRAM' | 'OFX' | 'PLUGGY'
 
 export interface Transaction {
   id: number
   accountId: number
   accountNome: string
   moeda: Moeda
-  categoryId: number
-  categoryNome: string
+  categoryId: number | null
+  categoryNome: string | null
+  categoryIcone: string | null
   tipo: Tipo
   valor: number
   descricao: string | null
   data: string // AAAA-MM-DD
   criadoEm: string
+  oculta: boolean
+  transferId: string | null
+  installmentPlanId: number | null
+  parcelaNumero: number | null
+  totalParcelas: number | null
+  origem: Origem
+}
+
+export interface TransactionTotals {
+  porMoeda: { moeda: Moeda; quantidade: number; receitas: number; despesas: number; resultado: number }[]
+}
+
+export interface CategoryTreeNode {
+  id: number
+  nome: string
+  tipo: Tipo
+  icone: string | null
+  subcategorias: Category[]
 }
 
 export interface Page<T> {
@@ -106,4 +143,297 @@ export interface Monthly {
   from: string
   to: string
   meses: MonthlyPoint[]
+}
+
+// ------------------------------------------------------------ análises novas
+
+export type Nivel = 'CATEGORIA' | 'GRUPO'
+
+export interface PacePoint {
+  dia: number
+  atual: number | null
+  anterior: number | null
+}
+
+export interface SpendingPace {
+  moeda: Moeda
+  mes: string
+  diaReferencia: number
+  totalAtual: number
+  totalAnteriorAteDia: number
+  totalAnterior: number
+  diferenca: number
+  variacaoPercentual: number | null
+  dias: PacePoint[]
+}
+
+export interface DayAmount {
+  data: string
+  total: number
+  quantidade: number
+}
+
+export interface WeekdayPoint {
+  diaSemana: number // 1 = segunda … 7 = domingo
+  nome: string
+  total: number
+  quantidade: number
+  percentual: number
+}
+
+export interface Heatmap {
+  moeda: Moeda
+  from: string
+  to: string
+  total: number
+  mediaDiaria: number
+  maiorGasto: DayAmount | null
+  diasDaSemana: WeekdayPoint[]
+  dias: DayAmount[]
+}
+
+export interface CategoryDelta {
+  categoryId: number
+  nome: string
+  icone: string | null
+  atual: number
+  anterior: number
+  diferenca: number
+  variacaoPercentual: number | null
+}
+
+export interface CategoryComparison {
+  moeda: Moeda
+  mes: string
+  tipo: Tipo
+  nivel: Nivel
+  total: number
+  totalAnterior: number
+  categorias: CategoryDelta[]
+}
+
+export type Tom = 'POSITIVO' | 'ALERTA' | 'NEUTRO' | 'DICA'
+
+export interface Insight {
+  codigo: string
+  tom: Tom
+  emoji: string
+  titulo: string
+  mensagem: string
+  prioridade: number
+}
+
+export interface Insights {
+  moeda: Moeda
+  mes: string
+  destaque: Insight
+  insights: Insight[]
+}
+
+// ------------------------------------------------------------------ cartões
+
+export type StatusFatura = 'ABERTA' | 'FECHADA' | 'PASSADA'
+
+export interface InvoiceSummary {
+  mes: string // AAAA-MM do vencimento
+  inicio: string
+  fim: string
+  fechamento: string
+  vencimento: string
+  total: number
+  quantidade: number
+  status: StatusFatura
+  diasAteVencer: number
+}
+
+export interface InvoiceDetail {
+  accountId: number
+  nome: string
+  moeda: Moeda
+  fatura: InvoiceSummary
+  transacoes: Transaction[]
+}
+
+export interface CardInfo {
+  id: number
+  nome: string
+  instituicao: string | null
+  moeda: Moeda
+  limite: number
+  usado: number
+  disponivel: number
+  percentualUsado: number
+  diaFechamento: number
+  diaVencimento: number
+  saldoAtual: number
+  faturaAtual: InvoiceSummary
+  faturaFechada: InvoiceSummary | null
+}
+
+// ----------------------------------------------------------- parcelamentos
+
+export type StatusParcelamento = 'ATIVO' | 'FINALIZADO'
+
+export interface Installment {
+  id: number
+  descricao: string
+  accountId: number
+  accountNome: string
+  instituicao: string | null
+  moeda: Moeda
+  categoryId: number | null
+  categoryNome: string | null
+  categoryIcone: string | null
+  dataCompra: string
+  valorTotal: number
+  totalParcelas: number
+  valorParcela: number
+  parcelasPagas: number
+  valorPago: number
+  valorRestante: number
+  proximaParcela: string | null
+  ultimaParcela: string
+  status: StatusParcelamento
+}
+
+export interface InstallmentSummary {
+  moeda: Moeda
+  emAndamento: number
+  valorTotal: number
+  valorPago: number
+  valorRestante: number
+  percentualPago: number
+  ultimaParcela: string | null
+  parcelasDoMes: number
+}
+
+export interface InstallmentList {
+  resumos: InstallmentSummary[]
+  itens: Installment[]
+}
+
+// ------------------------------------------------------------- assinaturas
+
+export type Periodicidade = 'MENSAL' | 'ANUAL'
+
+export interface Subscription {
+  id: number
+  descricao: string
+  valor: number
+  valorMensal: number
+  moeda: Moeda
+  accountId: number
+  accountNome: string
+  categoryId: number
+  categoryNome: string
+  categoryIcone: string | null
+  periodicidade: Periodicidade
+  proximaCobranca: string
+  diasAteProxima: number
+  pagamentos: number
+  ultimoPagamento: string | null
+  totalPago: number
+  detectada: boolean
+  ativo: boolean
+  ignorada: boolean
+}
+
+export interface SubscriptionSummary {
+  moeda: Moeda
+  ativas: number
+  gastoMensal: number
+  projecaoAnual: number
+  mediaPorServico: number
+}
+
+export interface SubscriptionList {
+  resumos: SubscriptionSummary[]
+  itens: Subscription[]
+}
+
+export interface DetectResult {
+  criadas: Subscription[]
+  vinculadas: number
+}
+
+// --------------------------------------------------------------- importação
+
+export type StatusImportacao = 'NOVO' | 'JA_IMPORTADO' | 'PARECIDO'
+export type MotivoCategoria = 'HISTORICO' | 'PALAVRA_CHAVE' | 'PADRAO'
+
+export interface ItemPrevia {
+  idExterno: string
+  data: string
+  valor: number
+  tipo: Tipo
+  descricao: string
+  categoryId: number | null
+  categoryNome: string | null
+  categoryIcone: string | null
+  motivo: MotivoCategoria
+  status: StatusImportacao
+  parecido: { id: number; descricao: string | null; data: string; origem: Origem } | null
+  oculta: boolean
+}
+
+export interface PreviaImportacao {
+  accountId: number
+  accountNome: string
+  moeda: Moeda
+  cartao: boolean
+  arquivo: {
+    banco: string | null
+    conta: string | null
+    moeda: string | null
+    cartao: boolean
+    inicio: string | null
+    fim: string | null
+    saldoBanco: number | null
+    saldoEm: string | null
+  } | null
+  avisos: string[]
+  saldoCofrinho: number | null
+  resumo: { novos: number; jaImportados: number; parecidos: number; entradas: number; saidas: number }
+  itens: ItemPrevia[]
+}
+
+export interface ResultadoImportacao {
+  importadas: number
+  jaExistiam: number
+  assinaturasLigadas: number
+}
+
+// ------------------------------------------------------------ open finance
+
+export interface ContaBanco {
+  id: number
+  nome: string
+  numero: string | null
+  tipo: 'BANK' | 'CREDIT'
+  moeda: string | null
+  saldo: number | null
+  accountId: number | null
+  accountNome: string | null
+}
+
+export interface ConexaoBancaria {
+  id: number
+  itemId: string
+  banco: string
+  status: string
+  erro: string | null
+  ultimaSync: string | null
+  contas: ContaBanco[]
+}
+
+export interface OpenFinanceStatus {
+  configurado: boolean
+  includeSandbox: boolean
+  conexoes: ConexaoBancaria[]
+}
+
+export interface Sincronizacao {
+  importadas: number
+  contas: { nome: string; accountNome: string; importadas: number; parecidas: number; jaExistiam: number }[]
+  avisos: string[]
 }

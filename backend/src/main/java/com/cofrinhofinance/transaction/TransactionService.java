@@ -2,6 +2,7 @@ package com.cofrinhofinance.transaction;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import com.cofrinhofinance.category.CategoryService;
 import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.NotFoundException;
 import com.cofrinhofinance.common.PageResponse;
+import com.cofrinhofinance.common.Moeda;
 import com.cofrinhofinance.common.Tipo;
 
 @Service
@@ -23,22 +25,40 @@ public class TransactionService {
     private final TransactionRepository transactions;
     private final AccountService accounts;
     private final CategoryService categories;
+    private final TransactionListener listener;
     private final Clock clock;
 
     public TransactionService(TransactionRepository transactions, AccountService accounts,
-                              CategoryService categories, Clock clock) {
+                              CategoryService categories, TransactionListener listener, Clock clock) {
         this.transactions = transactions;
         this.accounts = accounts;
         this.categories = categories;
+        this.listener = listener;
         this.clock = clock;
+    }
+
+    /**
+     * Monta o filtro da listagem: valida o período e, se a categoria pedida for
+     * um grupo, inclui as subcategorias dele.
+     */
+    @Transactional(readOnly = true)
+    public TransactionFilter filter(Long accountId, Moeda moeda, Long categoryId, Tipo tipo, LocalDate from, LocalDate to,
+                                    String q, boolean incluirOcultas) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new BusinessException("Período inválido: 'from' é posterior a 'to'.");
+        }
+        List<Long> categoryIds = categoryId == null ? List.of() : categories.idsComSubcategorias(categoryId);
+        return new TransactionFilter(accountId, moeda, categoryIds, tipo, from, to, q, incluirOcultas);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<TransactionResponse> list(Long ownerId, TransactionFilter filter, Pageable pageable) {
-        if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
-            throw new BusinessException("Período inválido: 'from' é posterior a 'to'.");
-        }
         return PageResponse.of(transactions.findAll(filter.toSpecification(ownerId), pageable), TransactionResponse::of);
+    }
+
+    @Transactional(readOnly = true)
+    public TransactionTotals totals(Long ownerId, TransactionFilter filter) {
+        return transactions.totals(filter.toSpecification(ownerId));
     }
 
     @Transactional(readOnly = true)
@@ -48,22 +68,69 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponse create(Long ownerId, TransactionRequest req) {
+        return create(ownerId, req, Origem.MANUAL);
+    }
+
+    @Transactional
+    public TransactionResponse create(Long ownerId, TransactionRequest req, Origem origem) {
         Resolved r = resolve(ownerId, req);
         Transaction t = new Transaction(r.account(), r.category(), r.tipo(), req.valor(), clean(req.descricao()), r.data());
-        return TransactionResponse.of(transactions.save(t));
+        t.origem(origem, null);
+        transactions.save(t);
+        listener.created(t);
+        return TransactionResponse.of(t);
+    }
+
+    /**
+     * Lançamento vindo de importação (OFX, Open Finance): já validado pelo importador.
+     * Retorna null se esse {@code idExterno} já existe na conta (importação repetida).
+     */
+    @Transactional
+    public Transaction importar(Account account, Category category, Tipo tipo, java.math.BigDecimal valor,
+            String descricao, LocalDate data, Origem origem, String idExterno, boolean oculta) {
+        if (category.getTipo() != tipo) {
+            throw new BusinessException("A categoria \"" + category.getNome() + "\" é de " + category.getTipo()
+                    + ", mas o lançamento \"" + descricao + "\" é " + tipo + ".");
+        }
+        if (!transactions.idsExternosExistentes(account.getId(), List.of(idExterno)).isEmpty()) {
+            return null;
+        }
+        Transaction t = new Transaction(account, category, tipo, valor, clean(descricao), data);
+        t.origem(origem, idExterno);
+        t.setOculta(oculta);
+        transactions.save(t);
+        listener.created(t);
+        return t;
     }
 
     @Transactional
     public TransactionResponse update(Long ownerId, Long id, TransactionRequest req) {
         Transaction t = require(ownerId, id);
+        if (t.isTransferencia()) {
+            throw new BusinessException("Esta transação é parte de uma transferência; edite a transferência.");
+        }
         Resolved r = resolve(ownerId, req);
         t.update(r.account(), r.category(), r.tipo(), req.valor(), clean(req.descricao()), r.data());
         return TransactionResponse.of(t);
     }
 
+    /** Esconde (ou mostra de novo) a transação nos relatórios; o saldo não muda. */
+    @Transactional
+    public TransactionResponse setOculta(Long ownerId, Long id, boolean oculta) {
+        Transaction t = require(ownerId, id);
+        t.setOculta(oculta);
+        return TransactionResponse.of(t);
+    }
+
+    /** Excluir uma perna de transferência exclui as duas (senão o dinheiro "some"). */
     @Transactional
     public void delete(Long ownerId, Long id) {
-        transactions.delete(require(ownerId, id));
+        Transaction t = require(ownerId, id);
+        if (t.isTransferencia()) {
+            transactions.deleteAll(transactions.findByTransferId(t.getTransferId()));
+        } else {
+            transactions.delete(t);
+        }
     }
 
     private Transaction require(Long ownerId, Long id) {

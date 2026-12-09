@@ -8,6 +8,9 @@ app:
     telegram-chat-id: 4242
   telegram:
     webhook-secret: segredo-webhook-de-teste
+    avisos-cron: "-"
+  pluggy:
+    sync-cron: "-"
   jwt:
     secret: segredo-de-teste-com-pelo-menos-32-bytes!!
     expiration: 60m

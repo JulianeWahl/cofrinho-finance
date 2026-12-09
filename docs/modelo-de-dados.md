@@ -1,22 +1,46 @@
 # Modelo de dados
 
-Schema completo em [`backend/db/creation.sql`](../backend/db/creation.sql).
+O schema é versionado com Flyway em
+[`backend/src/main/resources/db/migration`](../backend/src/main/resources/db/migration):
+
+| Migração | Conteúdo |
+|---|---|
+| `V1__schema_inicial.sql` | owner, account, category, recurring_payment, transactions + categorias padrão |
+| `V2__modelo_v2.sql` | cartões, categorias em grupos, transferências, parcelamentos, transações ocultas, origem/importação, assinaturas |
 
 ```
-owner 1───N account 1───N transactions N───1 category
-                  │                              │
-                  └──────N recurring_payment N───┘
+owner 1───N account 1───N transactions N───1 category ──┐ parent (grupo)
+                │  │            │   │                   └─┘
+                │  │            │   └──N───1 installment_plan N───1 account
+                │  └──N recurring_payment 1───N transactions
 ```
 
-| Tabela              | Observações                                                                 |
-|---------------------|-----------------------------------------------------------------------------|
-| `owner`             | `email` e `telegram_chat_id` únicos; senha em BCrypt (`senha_hash`).         |
-| `account`           | `moeda` ∈ {BRL, EUR}; nome único por owner; `saldo_inicial` NUMERIC(15,2).   |
-| `category`          | Global; `tipo` ∈ {DESPESA, RECEITA}; nome único por tipo (case-insensitive). |
-| `recurring_payment` | `dia_do_mes` entre 1 e 31; `ativo` liga/desliga a recorrência.              |
-| `transactions`      | `valor` sempre > 0 — o sinal vem do `tipo`.                                 |
+| Tabela | Observações |
+|---|---|
+| `owner` | `email` e `telegram_chat_id` únicos; senha em BCrypt (`senha_hash`). |
+| `account` | `moeda` ∈ {BRL, EUR}; `tipo` ∈ {CORRENTE, POUPANCA, CARTEIRA, CARTAO}; nome único por owner. **Cartão** exige `limite`, `dia_fechamento` e `dia_vencimento` (e só ele pode tê-los). |
+| `category` | Global; `tipo` ∈ {DESPESA, RECEITA}; dois níveis: **grupo** (`parent_id` nulo) e **subcategoria**. Nome único dentro do mesmo grupo. `icone` é um emoji. |
+| `installment_plan` | Compra parcelada: `valor_total`, `total_parcelas` (2–120), `data_compra`. |
+| `recurring_payment` | Assinatura/recorrência: `periodicidade` ∈ {MENSAL, ANUAL}, `proxima_cobranca`, `dia_do_mes` (dia âncora), `detectada` (criada automaticamente), `ativo`. |
+| `transactions` | `valor` sempre > 0 — o sinal vem do `tipo`. Ver abaixo. |
 
-**Saldo atual de uma conta** = `saldo_inicial + Σ receitas − Σ despesas`.
+## Transações
 
-**Conta padrão do bot**: a conta mais antiga do owner (menor `id`), a menos que
-o comando traga `@nomeDaConta`.
+| Coluna | Significado |
+|---|---|
+| `category_id` | Obrigatória, exceto em transferências. |
+| `transfer_id` | As duas pernas de uma transferência compartilham o mesmo UUID: DESPESA na origem, RECEITA no destino. O pagamento da fatura do cartão é uma transferência da conta corrente para o cartão. |
+| `oculta` | Escondida dos relatórios. |
+| `installment_plan_id` + `parcela_numero` | Parcela de uma compra parcelada; cada parcela é uma transação na data em que cai. Não se repetem no mesmo plano. |
+| `recurring_payment_id` | Cobrança de uma assinatura. |
+| `origem` / `id_externo` | MANUAL, TELEGRAM, OFX ou PLUGGY. `id_externo` é único por conta e impede importar o mesmo lançamento duas vezes. |
+
+## Regras de cálculo
+
+- **Saldo de uma conta** = `saldo_inicial + Σ receitas − Σ despesas`, contando **tudo**.
+- **Relatórios** (entradas, saídas, categorias, mensal) ignoram transferências e transações ocultas:
+  transferir dinheiro entre as próprias contas não é ganho nem gasto.
+- **Cartão**: compras são despesas no cartão, cujo saldo fica negativo (a dívida).
+  `limite disponível = limite + saldo`.
+- **Conta padrão do bot**: a conta mais antiga do owner (menor `id`), a menos que o comando traga
+  `@nomeDaConta`.

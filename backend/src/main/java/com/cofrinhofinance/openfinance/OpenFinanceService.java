@@ -1,0 +1,246 @@
+package com.cofrinhofinance.openfinance;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.cofrinhofinance.account.Account;
+import com.cofrinhofinance.account.AccountService;
+import com.cofrinhofinance.common.BusinessException;
+import com.cofrinhofinance.common.ConflictException;
+import com.cofrinhofinance.common.NotFoundException;
+import com.cofrinhofinance.config.AppProperties;
+import com.cofrinhofinance.importacao.ExtratoLinha;
+import com.cofrinhofinance.importacao.ImportService;
+import com.cofrinhofinance.owner.OwnerRepository;
+import com.cofrinhofinance.transaction.Origem;
+
+/**
+ * Open Finance pela Pluggy: você faz login no banco pelo widget (no navegador,
+ * direto com a Pluggy; o cofrinho nunca vê a senha), liga cada conta do banco a
+ * uma conta do cofrinho e os lançamentos chegam sozinhos, com categoria sugerida
+ * e sem duplicar o que você já lançou pelo bot.
+ */
+@Service
+public class OpenFinanceService {
+
+    /** Primeira sincronização: últimos 90 dias. Depois: desde a última, com folga para lançamentos atrasados. */
+    static final int DIAS_PRIMEIRA = 90;
+    static final int DIAS_FOLGA = 10;
+
+    private final PluggyApi pluggy;
+    private final AppProperties.Pluggy config;
+    private final BankConnectionRepository conexoes;
+    private final OwnerRepository owners;
+    private final AccountService accounts;
+    private final ImportService importador;
+    private final Clock clock;
+    private final ZoneId zona;
+
+    public OpenFinanceService(PluggyApi pluggy, AppProperties props, BankConnectionRepository conexoes,
+            OwnerRepository owners, AccountService accounts, ImportService importador, Clock clock) {
+        this.pluggy = pluggy;
+        this.config = props.pluggy();
+        this.conexoes = conexoes;
+        this.owners = owners;
+        this.accounts = accounts;
+        this.importador = importador;
+        this.clock = clock;
+        this.zona = props.timezone();
+    }
+
+    // -------------------------------------------------------------------- DTOs
+
+    public record ContaBanco(Long id, String nome, String numero, String tipo, String moeda, BigDecimal saldo,
+            Long accountId, String accountNome) {
+    }
+
+    public record Conexao(Long id, String itemId, String banco, String status, String erro, Instant ultimaSync, List<ContaBanco> contas) {
+    }
+
+    public record Status(boolean configurado, boolean includeSandbox, List<Conexao> conexoes) {
+    }
+
+    public record ContaSincronizada(String nome, String accountNome, int importadas, int parecidas, int jaExistiam) {
+    }
+
+    public record Sincronizacao(int importadas, List<ContaSincronizada> contas, List<String> avisos) {
+    }
+
+    // ---------------------------------------------------------------- operações
+
+    @Transactional(readOnly = true)
+    public Status status(Long ownerId) {
+        List<Conexao> lista = config.configurado()
+                ? conexoes.findByOwnerIdOrderByCriadoEmAsc(ownerId).stream().map(OpenFinanceService::dto).toList()
+                : List.of();
+        return new Status(config.configurado(), config.includeSandbox(), lista);
+    }
+
+    /** Token para abrir o widget; com {@code conexaoId}, reabre o login daquela conexão (ex.: senha mudou). */
+    @Transactional(readOnly = true)
+    public String connectToken(Long ownerId, Long conexaoId) {
+        exigirConfigurado();
+        String itemId = conexaoId == null ? null : exigir(ownerId, conexaoId).getItemId();
+        return pluggy.connectToken(itemId);
+    }
+
+    /** Depois do login no widget: guarda a conexão e as contas que o banco devolveu. */
+    @Transactional
+    public Conexao registrar(Long ownerId, String itemId) {
+        exigirConfigurado();
+        PluggyApi.Item item = pluggy.item(itemId);
+        BankConnection c = conexoes.findByItemId(itemId).orElse(null);
+        if (c != null && !c.getOwner().getId().equals(ownerId)) {
+            throw new ConflictException("Esta conexão pertence a outro usuário.");
+        }
+        if (c == null) {
+            c = new BankConnection(owners.getReferenceById(ownerId), item.id(), item.banco(), item.status());
+        }
+        c.atualizarStatus(item.banco(), item.status(), item.erro());
+        atualizarContas(c);
+        return dto(conexoes.save(c));
+    }
+
+    /** Liga (ou desliga, com {@code accountId} nulo) uma conta do banco a uma conta do cofrinho. */
+    @Transactional
+    public Conexao ligar(Long ownerId, Long contaBancoId, Long accountId) {
+        BankConnection c = conexoes.findByOwnerIdOrderByCriadoEmAsc(ownerId).stream()
+                .filter(x -> x.getContas().stream().anyMatch(a -> a.getId().equals(contaBancoId)))
+                .findFirst().orElseThrow(() -> new NotFoundException("Conta do banco " + contaBancoId + " não encontrada."));
+        BankConnectionAccount alvo = c.getContas().stream().filter(a -> a.getId().equals(contaBancoId)).findFirst()
+                .orElseThrow();
+        if (accountId == null) {
+            alvo.ligar(null);
+            return dto(c);
+        }
+        Account account = accounts.require(ownerId, accountId);
+        if (alvo.isCartao() != account.isCartao()) {
+            throw new BusinessException(alvo.isCartao()
+                    ? "\"" + alvo.getNome() + "\" é um cartão: ligue a um cartão do cofrinho."
+                    : "\"" + alvo.getNome() + "\" é uma conta: ligue a uma conta do cofrinho (não a um cartão).");
+        }
+        if (alvo.getMoeda() != null && !alvo.getMoeda().equalsIgnoreCase(account.getMoeda().name())) {
+            throw new BusinessException("\"" + alvo.getNome() + "\" é em " + alvo.getMoeda() + ", mas \""
+                    + account.getNome() + "\" é em " + account.getMoeda() + ".");
+        }
+        boolean emUso = conexoes.findByOwnerIdOrderByCriadoEmAsc(ownerId).stream()
+                .flatMap(x -> x.getContas().stream())
+                .anyMatch(a -> !a.getId().equals(contaBancoId) && a.getAccount() != null
+                        && a.getAccount().getId().equals(accountId));
+        if (emUso) {
+            throw new ConflictException("\"" + account.getNome() + "\" já recebe lançamentos de outra conta do banco.");
+        }
+        alvo.ligar(account);
+        return dto(c);
+    }
+
+    /** Busca os lançamentos novos das contas ligadas e importa os que ainda não estão no cofrinho. */
+    @Transactional
+    public Sincronizacao sincronizar(Long ownerId, Long conexaoId) {
+        exigirConfigurado();
+        BankConnection c = exigir(ownerId, conexaoId);
+        PluggyApi.Item item = pluggy.item(c.getItemId());
+        c.atualizarStatus(item.banco(), item.status(), item.erro());
+        atualizarContas(c);
+
+        List<String> avisos = new ArrayList<>();
+        if ("LOGIN_ERROR".equals(item.status())) {
+            avisos.add("O banco recusou o login. Reconecte para continuar recebendo os lançamentos.");
+        } else if ("WAITING_USER_INPUT".equals(item.status())) {
+            avisos.add("O banco está pedindo uma confirmação (token). Reconecte para concluir.");
+        } else if ("UPDATING".equals(item.status())) {
+            avisos.add("A Pluggy ainda está buscando dados no banco; o que chegar depois entra na próxima sincronização.");
+        }
+
+        LocalDate hoje = LocalDate.now(clock);
+        LocalDate de = c.getUltimaSync() == null ? hoje.minusDays(DIAS_PRIMEIRA)
+                : LocalDate.ofInstant(c.getUltimaSync(), zona).minusDays(DIAS_FOLGA);
+
+        List<ContaSincronizada> resultado = new ArrayList<>();
+        int total = 0;
+        for (BankConnectionAccount conta : c.getContas()) {
+            if (conta.getAccount() == null) {
+                continue;
+            }
+            List<ExtratoLinha> linhas = pluggy.transactions(conta.getPluggyAccountId(), de, hoje).stream()
+                    .map(OpenFinanceService::linha).filter(java.util.Objects::nonNull).toList();
+            ImportService.Automatica r = importador.importarAutomatico(ownerId, conta.getAccount(), linhas, Origem.PLUGGY);
+            total += r.importadas();
+            resultado.add(new ContaSincronizada(conta.getNome(), conta.getAccount().getNome(), r.importadas(),
+                    r.parecidas(), r.jaExistiam()));
+        }
+        if (resultado.isEmpty()) {
+            avisos.add("Nenhuma conta ligada: escolha qual conta do cofrinho recebe cada conta do banco.");
+        }
+        c.sincronizado(Instant.now(clock));
+        return new Sincronizacao(total, resultado, avisos);
+    }
+
+    /** Desconecta na Pluggy e apaga a conexão. Os lançamentos já importados ficam. */
+    @Transactional
+    public void excluir(Long ownerId, Long conexaoId) {
+        BankConnection c = exigir(ownerId, conexaoId);
+        if (config.configurado()) {
+            pluggy.delete(c.getItemId());
+        }
+        conexoes.delete(c);
+    }
+
+    // ----------------------------------------------------------------- apoio
+
+    /** Lançamento da Pluggy → linha de extrato (pendentes ficam para depois; o tipo manda no sinal). */
+    static ExtratoLinha linha(PluggyApi.Transaction t) {
+        if (t.data() == null || t.valor() == null || t.valor().signum() == 0 || "PENDING".equals(t.status())) {
+            return null;
+        }
+        BigDecimal v = t.valor().abs().setScale(2, java.math.RoundingMode.HALF_UP);
+        boolean saiu = t.tipo() == null ? t.valor().signum() < 0 : "DEBIT".equals(t.tipo());
+        String desc = t.descricao() == null || t.descricao().isBlank() ? "Lançamento do banco" : t.descricao().strip();
+        return new ExtratoLinha("pluggy:" + t.id(), t.data(), saiu ? v.negate() : v,
+                desc.length() <= 255 ? desc : desc.substring(0, 255));
+    }
+
+    private void atualizarContas(BankConnection c) {
+        Map<String, BankConnectionAccount> existentes = c.getContas().stream()
+                .collect(Collectors.toMap(BankConnectionAccount::getPluggyAccountId, Function.identity()));
+        for (PluggyApi.Account a : pluggy.accounts(c.getItemId())) {
+            BankConnectionAccount conta = existentes.get(a.id());
+            if (conta == null) {
+                conta = new BankConnectionAccount(c, a.id());
+                c.getContas().add(conta);
+            }
+            conta.atualizar(a.nome() == null ? "Conta" : a.nome(), a.numero(),
+                    "CREDIT".equals(a.tipo()) ? "CREDIT" : "BANK", a.moeda(), a.saldo());
+        }
+    }
+
+    private void exigirConfigurado() {
+        if (!config.configurado()) {
+            throw new BusinessException("A conexão com bancos não está configurada neste servidor.");
+        }
+    }
+
+    private BankConnection exigir(Long ownerId, Long conexaoId) {
+        return conexoes.findByIdAndOwnerId(conexaoId, ownerId)
+                .orElseThrow(() -> new NotFoundException("Conexão " + conexaoId + " não encontrada."));
+    }
+
+    private static Conexao dto(BankConnection c) {
+        return new Conexao(c.getId(), c.getItemId(), c.getBanco(), c.getStatus(), c.getErro(), c.getUltimaSync(),
+                c.getContas().stream().map(a -> new ContaBanco(a.getId(), a.getNome(), a.getNumero(), a.getTipo(),
+                        a.getMoeda(), a.getSaldo(),
+                        a.getAccount() == null ? null : a.getAccount().getId(),
+                        a.getAccount() == null ? null : a.getAccount().getNome())).toList());
+    }
+}

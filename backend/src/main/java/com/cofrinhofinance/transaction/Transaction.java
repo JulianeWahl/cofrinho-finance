@@ -3,10 +3,14 @@ package com.cofrinhofinance.transaction;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
+import java.util.UUID;
 
 import com.cofrinhofinance.account.Account;
 import com.cofrinhofinance.category.Category;
 import com.cofrinhofinance.common.Tipo;
+import com.cofrinhofinance.installment.InstallmentPlan;
+import com.cofrinhofinance.recurring.RecurringPayment;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -21,7 +25,12 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
-/** Lançamento. O valor é sempre positivo; o tipo define se entra ou sai. */
+/**
+ * Lançamento. O valor é sempre positivo; o tipo define se entra ou sai.
+ *
+ * Transferências e transações ocultas contam no saldo da conta, mas ficam fora
+ * dos relatórios (entradas, saídas, categorias) — ver {@link #isForaDosRelatorios()}.
+ */
 @Entity
 @Table(name = "transactions")
 public class Transaction {
@@ -34,8 +43,9 @@ public class Transaction {
     @JoinColumn(name = "account_id", nullable = false)
     private Account account;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "category_id", nullable = false)
+    /** Obrigatória, exceto em transferências. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
     private Category category;
 
     @Enumerated(EnumType.STRING)
@@ -54,20 +64,105 @@ public class Transaction {
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;
 
+    @Column(nullable = false)
+    private boolean oculta;
+
+    /** Mesmo UUID nas duas pernas de uma transferência. */
+    @Column(name = "transfer_id", updatable = false)
+    private UUID transferId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "installment_plan_id")
+    private InstallmentPlan installmentPlan;
+
+    @Column(name = "parcela_numero")
+    private Short parcelaNumero;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "recurring_payment_id")
+    private RecurringPayment recurringPayment;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 8)
+    private Origem origem = Origem.MANUAL;
+
+    /** Identificador no sistema de origem (OFX FITID, id da Pluggy...). */
+    @Column(name = "id_externo", length = 120)
+    private String idExterno;
+
     protected Transaction() {
     }
 
+    /** Lançamento comum (categoria obrigatória). */
     public Transaction(Account account, Category category, Tipo tipo, BigDecimal valor, String descricao, LocalDate data) {
         update(account, category, tipo, valor, descricao, data);
     }
 
+    /**
+     * Uma perna de transferência: DESPESA na conta de origem, RECEITA na de
+     * destino, as duas com o mesmo {@code transferId}. Categoria opcional
+     * (ex.: "Pagamento de fatura").
+     */
+    public static Transaction transferencia(UUID transferId, Account account, Tipo tipo, BigDecimal valor,
+                                            String descricao, LocalDate data, Category category) {
+        Transaction t = new Transaction();
+        t.transferId = Objects.requireNonNull(transferId);
+        t.account = account;
+        t.category = category;
+        t.tipo = tipo;
+        t.valor = valor;
+        t.descricao = descricao;
+        t.data = data;
+        return t;
+    }
+
     public final void update(Account account, Category category, Tipo tipo, BigDecimal valor, String descricao, LocalDate data) {
         this.account = account;
-        this.category = category;
+        this.category = Objects.requireNonNull(category, "category");
         this.tipo = tipo;
         this.valor = valor;
         this.descricao = descricao;
         this.data = data;
+    }
+
+    /** Edita uma perna de transferência (o vínculo e o tipo não mudam). */
+    public void atualizarPerna(Account account, BigDecimal valor, String descricao, LocalDate data, Category category) {
+        if (!isTransferencia()) {
+            throw new IllegalStateException("não é transferência");
+        }
+        this.account = account;
+        this.valor = valor;
+        this.descricao = descricao;
+        this.data = data;
+        this.category = category;
+    }
+
+    /** Marca como parcela {@code numero} de {@code plan}. */
+    public void vincularParcela(InstallmentPlan plan, short numero) {
+        this.installmentPlan = Objects.requireNonNull(plan);
+        this.parcelaNumero = numero;
+    }
+
+    public void vincularAssinatura(RecurringPayment recurringPayment) {
+        this.recurringPayment = recurringPayment;
+    }
+
+    public void origem(Origem origem, String idExterno) {
+        this.origem = Objects.requireNonNull(origem);
+        this.idExterno = idExterno;
+    }
+
+    public void setOculta(boolean oculta) {
+        this.oculta = oculta;
+    }
+
+    public boolean isTransferencia() {
+        return transferId != null;
+    }
+
+    /** Fora de entradas/saídas/categorias (mas dentro do saldo). */
+    public boolean isForaDosRelatorios() {
+        return oculta || isTransferencia();
     }
 
     @PrePersist
@@ -85,4 +180,11 @@ public class Transaction {
     public String getDescricao() { return descricao; }
     public LocalDate getData() { return data; }
     public Instant getCriadoEm() { return criadoEm; }
+    public boolean isOculta() { return oculta; }
+    public UUID getTransferId() { return transferId; }
+    public InstallmentPlan getInstallmentPlan() { return installmentPlan; }
+    public Short getParcelaNumero() { return parcelaNumero; }
+    public RecurringPayment getRecurringPayment() { return recurringPayment; }
+    public Origem getOrigem() { return origem; }
+    public String getIdExterno() { return idExterno; }
 }

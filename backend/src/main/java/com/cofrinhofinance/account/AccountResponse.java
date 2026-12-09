@@ -4,9 +4,30 @@ import java.math.BigDecimal;
 
 import com.cofrinhofinance.common.Moeda;
 
-public record AccountResponse(Long id, String nome, Moeda moeda, BigDecimal saldoInicial, BigDecimal saldoAtual) {
+/**
+ * Conta com o saldo de hoje (lançamentos com data futura ainda não contam).
+ * Num cartão o saldo é negativo quando há dívida, e limiteDisponivel = limite +
+ * saldo com tudo lançado (parcelas futuras também ocupam o limite, como no banco).
+ * Campos de cartão são null nas demais.
+ */
+public record AccountResponse(
+        Long id,
+        String nome,
+        Moeda moeda,
+        TipoConta tipo,
+        String instituicao,
+        BigDecimal saldoInicial,
+        BigDecimal saldoAtual,
+        BigDecimal limite,
+        BigDecimal limiteDisponivel,
+        Short diaFechamento,
+        Short diaVencimento) {
 
-    static AccountResponse of(Account a, BigDecimal saldoAtual) {
-        return new AccountResponse(a.getId(), a.getNome(), a.getMoeda(), a.getSaldoInicial(), saldoAtual);
+    static AccountResponse of(Account a, BigDecimal saldoAtual, BigDecimal saldoComprometido) {
+        return new AccountResponse(a.getId(), a.getNome(), a.getMoeda(), a.getTipo(), a.getInstituicao(),
+                a.getSaldoInicial(), saldoAtual,
+                a.getLimite(),
+                a.isCartao() ? a.getLimite().add(saldoComprometido) : null,
+                a.getDiaFechamento(), a.getDiaVencimento());
     }
 }

@@ -58,7 +58,7 @@ export function MonthlyChart({
                   if (!active || !payload?.length) return null
                   const p = payload[0].payload as (typeof points)[number]
                   return (
-                    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs shadow-md dark:border-zinc-700 dark:bg-zinc-900">
+                    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-xs shadow-card">
                       <p className="mb-1 font-medium">{formatMonth(p.mes)}</p>
                       <p className="flex items-center gap-1.5 tabular-nums">
                         <span className="size-2 rounded-sm" style={{ background: theme.series[0] }} />
@@ -68,7 +68,7 @@ export function MonthlyChart({
                         <span className="size-2 rounded-sm" style={{ background: theme.series[1] }} />
                         Saídas: {money.format(p.saidas)}
                       </p>
-                      <p className="mt-1 tabular-nums text-zinc-500">Resultado: {money.format(p.resultado)}</p>
+                      <p className="mt-1 tabular-nums text-muted">Resultado: {money.format(p.resultado)}</p>
                     </div>
                   )
                 }}

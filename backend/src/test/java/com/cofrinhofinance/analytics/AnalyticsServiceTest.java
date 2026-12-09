@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import com.cofrinhofinance.account.Account;
 import com.cofrinhofinance.account.AccountRepository;
+import com.cofrinhofinance.account.AccountScopes;
 import com.cofrinhofinance.account.AccountService;
 import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.Moeda;
@@ -42,7 +43,7 @@ class AnalyticsServiceTest {
     void setUp() {
         repo = mock(AnalyticsRepository.class);
         accounts = mock(AccountRepository.class);
-        service = new AnalyticsService(repo, accounts, mock(AccountService.class), clock);
+        service = new AnalyticsService(repo, new AccountScopes(accounts, mock(AccountService.class)), clock);
         when(repo.netBefore(anyCollection(), any())).thenReturn(BigDecimal.ZERO);
     }
 
@@ -54,7 +55,7 @@ class AnalyticsServiceTest {
     void resumoPadraoEhOMesCorrenteNoFusoDoUsuario() {
         when(accounts.findByOwnerIdOrderByIdAsc(OWNER)).thenReturn(List.of(conta(Moeda.BRL, "10")));
 
-        var r = service.summary(OWNER, null, null, null);
+        var r = service.summary(OWNER, null, null, null, null);
 
         assertThat(r.from()).isEqualTo(LocalDate.of(2026, 11, 1));
         assertThat(r.to()).isEqualTo(LocalDate.of(2026, 11, 30));
@@ -66,7 +67,7 @@ class AnalyticsServiceTest {
     void saldoDiarioPadraoSaoOsUltimos30Dias() {
         when(accounts.findByOwnerIdOrderByIdAsc(OWNER)).thenReturn(List.of(conta(Moeda.EUR, "0")));
 
-        var r = service.dailyBalance(OWNER, null, null, null);
+        var r = service.dailyBalance(OWNER, null, null, null, null);
 
         assertThat(r.from()).isEqualTo(LocalDate.of(2026, 11, 1));
         assertThat(r.to()).isEqualTo(LocalDate.of(2026, 11, 30));
@@ -77,7 +78,7 @@ class AnalyticsServiceTest {
     void mensalPadraoSaoOsUltimos12Meses() {
         when(accounts.findByOwnerIdOrderByIdAsc(OWNER)).thenReturn(List.of(conta(Moeda.BRL, "0")));
 
-        var r = service.monthly(OWNER, null, null, null);
+        var r = service.monthly(OWNER, null, null, null, null);
 
         assertThat(r.from()).isEqualTo(YearMonth.of(2025, 12));
         assertThat(r.to()).isEqualTo(YearMonth.of(2026, 11));
@@ -90,7 +91,7 @@ class AnalyticsServiceTest {
         when(accounts.findByOwnerIdOrderByIdAsc(OWNER))
                 .thenReturn(List.of(conta(Moeda.BRL, "0"), conta(Moeda.EUR, "0")));
 
-        assertThatThrownBy(() -> service.summary(OWNER, null, null, null))
+        assertThatThrownBy(() -> service.summary(OWNER, null, null, null, null))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("BRL, EUR");
     }
@@ -99,8 +100,8 @@ class AnalyticsServiceTest {
     void semContasRetornaZerosSemConsultarOBanco() {
         when(accounts.findByOwnerIdOrderByIdAsc(OWNER)).thenReturn(List.of());
 
-        var r = service.summary(OWNER, null, null, null);
-        var c = service.byCategory(OWNER, null, null, null, null);
+        var r = service.summary(OWNER, null, null, null, null);
+        var c = service.byCategory(OWNER, null, null, null, null, null, null);
 
         assertThat(r.moeda()).isNull();
         assertThat(r.saldo()).isEqualByComparingTo("0");
@@ -112,12 +113,12 @@ class AnalyticsServiceTest {
     void validaPeriodo() {
         when(accounts.findByOwnerIdOrderByIdAsc(OWNER)).thenReturn(List.of(conta(Moeda.BRL, "0")));
 
-        assertThatThrownBy(() -> service.summary(OWNER, null, LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1)))
+        assertThatThrownBy(() -> service.summary(OWNER, null, null, LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1)))
                 .isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() -> service.dailyBalance(OWNER, null, LocalDate.of(2020, 1, 1), LocalDate.of(2026, 1, 1)))
+        assertThatThrownBy(() -> service.dailyBalance(OWNER, null, null, LocalDate.of(2020, 1, 1), LocalDate.of(2026, 1, 1)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("máximo");
-        assertThatThrownBy(() -> service.monthly(OWNER, null, YearMonth.of(2000, 1), YearMonth.of(2026, 1)))
+        assertThatThrownBy(() -> service.monthly(OWNER, null, null, YearMonth.of(2000, 1), YearMonth.of(2026, 1)))
                 .isInstanceOf(BusinessException.class);
     }
 }

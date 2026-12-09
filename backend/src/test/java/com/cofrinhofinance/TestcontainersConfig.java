@@ -5,21 +5,20 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
-import org.testcontainers.utility.MountableFile;
 
 /**
- * Postgres 17 real, inicializado com o mesmo creation.sql da produção.
+ * Postgres 17 real e vazio: o schema vem das mesmas migrações Flyway da produção.
  * Como o Hibernate roda com ddl-auto=validate, subir o contexto já prova que
- * as entidades batem com o schema.
+ * as entidades batem com o resultado das migrações.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfig {
 
+    static final DockerImageName POSTGRES = DockerImageName.parse("postgres:17-alpine");
+
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgres() {
-        return new PostgreSQLContainer(DockerImageName.parse("postgres:17-alpine"))
-                .withCopyFileToContainer(MountableFile.forHostPath("db/creation.sql"),
-                        "/docker-entrypoint-initdb.d/01-creation.sql");
+        return new PostgreSQLContainer(POSTGRES);
     }
 }

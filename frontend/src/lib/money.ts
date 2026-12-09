@@ -78,3 +78,16 @@ export function currentMonthRange(now = new Date()): { from: string; to: string 
   const last = new Date(y, m + 1, 0).getDate()
   return { from: `${y}-${pad(m + 1)}-01`, to: `${y}-${pad(m + 1)}-${pad(last)}` }
 }
+
+/**
+ * Valor digitado → número positivo com 2 casas, ou null.
+ * Aceita "25,90", "25.90", "3.600,00", "5.000" (milhar) e "R$ 10".
+ */
+export function parseMoney(input: string): number | null {
+  let s = input.replace(/R\$|€|US\$|\s/g, '')
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.')
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '')
+  if (!/^\d+(\.\d+)?$/.test(s)) return null
+  const n = Math.round(Number(s) * 100) / 100
+  return n > 0 ? n : null
+}

@@ -60,8 +60,9 @@ services:
       - traefik.http.middlewares.security-headers.headers.frameDeny=true
       - traefik.http.middlewares.security-headers.headers.referrerPolicy=strict-origin-when-cross-origin
       - traefik.http.middlewares.security-headers.headers.permissionsPolicy=camera=(), microphone=(), geolocation=()
-      # CSP: só scripts próprios; a única chamada externa é a cotação de moedas (Frankfurter)
-      - "traefik.http.middlewares.security-headers.headers.contentSecurityPolicy=default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.frankfurter.dev; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+      # CSP: scripts próprios + widget de conexão bancária da Pluggy (carregado só na tela "Conectar banco");
+      # chamadas externas: cotação de moedas (Frankfurter) e a própria Pluggy
+      - "traefik.http.middlewares.security-headers.headers.contentSecurityPolicy=default-src 'self'; script-src 'self' https://cdn.pluggy.ai; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.pluggy.ai; connect-src 'self' https://api.frankfurter.dev https://*.pluggy.ai; frame-src https://*.pluggy.ai; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 
   frontend:
     ports: !reset []

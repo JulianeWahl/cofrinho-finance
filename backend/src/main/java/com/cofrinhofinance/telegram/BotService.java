@@ -1,9 +1,15 @@
 package com.cofrinhofinance.telegram;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -20,9 +26,18 @@ import com.cofrinhofinance.category.CategoryService;
 import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.ConflictException;
 import com.cofrinhofinance.common.Moeda;
+import com.cofrinhofinance.common.MoneyFormat;
 import com.cofrinhofinance.common.NotFoundException;
 import com.cofrinhofinance.common.Tipo;
+import com.cofrinhofinance.installment.InstallmentDtos.InstallmentRequest;
+import com.cofrinhofinance.installment.InstallmentDtos.InstallmentResponse;
+import com.cofrinhofinance.installment.InstallmentPlan;
+import com.cofrinhofinance.installment.InstallmentService;
+import com.cofrinhofinance.openfinance.OpenFinanceService;
 import com.cofrinhofinance.telegram.CommandParser.Command;
+import com.cofrinhofinance.transaction.Origem;
+import com.cofrinhofinance.transaction.Transaction;
+import com.cofrinhofinance.transaction.TransactionRepository;
 import com.cofrinhofinance.transaction.TransactionRequest;
 import com.cofrinhofinance.transaction.TransactionService;
 
@@ -36,6 +51,10 @@ class BotService {
     private static final Logger log = LoggerFactory.getLogger(BotService.class);
     private static final int MAX_CATEGORY_WORDS = 3;
     private static final int MAX_DESCRICAO = 255;
+    private static final int MAX_PARCELAS = 120;
+    private static final Pattern PARCELAS = Pattern.compile("(\\d{1,3})[xX]");
+    private static final Duration JANELA_DESFAZER = Duration.ofHours(24);
+    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     static final String HELP = """
             🤖 Comandos do cofrinho-finance
@@ -44,6 +63,17 @@ class BotService {
             /entrada <valor> <categoria> [descrição]
               ex.: /gasto 25,90 Mercado feira da semana
               Para outra conta, inclua @conta: /gasto 12 Transporte @Wise
+
+            /parcelado <valor total> <N>x <categoria> [descrição]
+              ex.: /parcelado 1200 10x Eletrônicos fone novo
+              (vai para o primeiro cartão; use @conta para outro)
+            /desfazer — apaga o último lançamento feito pelo bot
+
+            /resumo [mês] — entradas, saídas e destaque do mês
+              ex.: /resumo ou /resumo novembro
+            /fatura [@cartão] — faturas dos cartões
+            /assinaturas — assinaturas ativas e próximas cobranças
+            /sincronizar — busca os lançamentos dos bancos conectados
 
             /categorias — lista as categorias
             /add_categoria <nome> <despesa|receita>
@@ -55,13 +85,24 @@ class BotService {
     private final AccountRepository accounts;
     private final CategoryService categories;
     private final TransactionService transactions;
+    private final TransactionRepository transactionRepo;
+    private final InstallmentService installments;
+    private final OpenFinanceService openFinance;
+    private final BotReports reports;
+    private final Clock clock;
 
-    BotService(AccountService accountService, AccountRepository accounts,
-               CategoryService categories, TransactionService transactions) {
+    BotService(AccountService accountService, AccountRepository accounts, CategoryService categories,
+               TransactionService transactions, TransactionRepository transactionRepo,
+               InstallmentService installments, OpenFinanceService openFinance, BotReports reports, Clock clock) {
         this.accountService = accountService;
         this.accounts = accounts;
         this.categories = categories;
         this.transactions = transactions;
+        this.transactionRepo = transactionRepo;
+        this.installments = installments;
+        this.openFinance = openFinance;
+        this.reports = reports;
+        this.clock = clock;
     }
 
     String handle(Long ownerId, String text) {
@@ -78,6 +119,12 @@ class BotService {
                 case "add-categoria" -> addCategory(cmd);
                 case "contas" -> listAccounts(ownerId);
                 case "add-conta" -> addAccount(ownerId, cmd);
+                case "parcelado", "parcela", "parcelar" -> installment(ownerId, cmd);
+                case "desfazer" -> undo(ownerId);
+                case "resumo" -> reports.resumo(ownerId, cmd.args());
+                case "fatura", "faturas" -> reports.fatura(ownerId, cmd.account());
+                case "assinaturas" -> reports.assinaturas(ownerId);
+                case "sincronizar", "sync" -> sync(ownerId);
                 case "help", "start", "ajuda" -> HELP;
                 default -> "Comando /" + cmd.name() + " não existe. Use /help para ver os comandos.";
             };
@@ -102,7 +149,8 @@ class BotService {
         String descricao = match.descricao() == null ? null : truncate(match.descricao());
 
         transactions.create(ownerId,
-                new TransactionRequest(account.getId(), match.category().id(), tipo, valor, descricao, null));
+                new TransactionRequest(account.getId(), match.category().id(), tipo, valor, descricao, null),
+                Origem.TELEGRAM);
 
         String label = tipo == Tipo.DESPESA ? "Gasto" : "Entrada";
         String reply = "✅ " + label + " de " + MoneyFormat.format(valor, account.getMoeda())
@@ -111,6 +159,88 @@ class BotService {
             reply += " (" + account.getNome() + ")";
         }
         return reply;
+    }
+
+    private String installment(Long ownerId, Command cmd) {
+        if (cmd.args().size() < 3) {
+            return "Uso: /parcelado <valor total> <N>x <categoria> [descrição]\nex.: /parcelado 1200 10x Eletrônicos fone novo";
+        }
+        BigDecimal valor = CommandParser.parseAmount(cmd.args().get(0));
+        Matcher m = PARCELAS.matcher(cmd.args().get(1));
+        if (!m.matches()) {
+            throw new IllegalArgumentException("Informe o número de parcelas como 10x (de 2x a " + MAX_PARCELAS + "x).");
+        }
+        int n = Integer.parseInt(m.group(1));
+        if (n < 2 || n > MAX_PARCELAS) {
+            throw new IllegalArgumentException("O número de parcelas vai de 2x a " + MAX_PARCELAS + "x.");
+        }
+        if (valor.compareTo(new BigDecimal("0.01").multiply(BigDecimal.valueOf(n))) < 0) {
+            throw new IllegalArgumentException("Valor pequeno demais para " + n + " parcelas.");
+        }
+        Account account = cmd.account() != null ? resolveAccount(ownerId, cmd.account()) : defaultCard(ownerId);
+        CategoryMatch match = matchCategory(cmd.args().subList(2, cmd.args().size()), Tipo.DESPESA);
+        String descricao = truncate(match.descricao() != null ? match.descricao() : match.category().nome());
+
+        InstallmentResponse r = installments.create(ownerId,
+                new InstallmentRequest(account.getId(), match.category().id(), descricao, valor, n, null),
+                Origem.TELEGRAM);
+        return "✅ " + descricao + ": " + n + "x de " + MoneyFormat.format(r.valorParcela(), account.getMoeda())
+                + " em " + match.category().nome() + " (" + account.getNome() + ")"
+                + "\nTotal " + MoneyFormat.format(r.valorTotal(), account.getMoeda())
+                + " · última parcela em " + r.ultimaParcela().format(DATA);
+    }
+
+    /** Para parcelados: o primeiro cartão; sem cartões, a conta padrão. */
+    private Account defaultCard(Long ownerId) {
+        return accounts.findByOwnerIdOrderByIdAsc(ownerId).stream().filter(Account::isCartao).findFirst()
+                .orElseGet(() -> resolveAccount(ownerId, null));
+    }
+
+    /** Apaga o último lançamento feito pelo bot (o parcelamento inteiro, se for parcela), até 24h depois. */
+    private String undo(Long ownerId) {
+        Optional<Transaction> last = transactionRepo.findFirstByAccountOwnerIdAndOrigemOrderByIdDesc(ownerId, Origem.TELEGRAM);
+        if (last.isEmpty() || last.get().getCriadoEm().isBefore(Instant.now(clock).minus(JANELA_DESFAZER))) {
+            return "Nada para desfazer: nenhum lançamento feito pelo bot nas últimas 24 horas.";
+        }
+        Transaction t = last.get();
+        Moeda moeda = t.getAccount().getMoeda();
+        if (t.getInstallmentPlan() != null) {
+            InstallmentPlan plan = t.getInstallmentPlan();
+            installments.delete(ownerId, plan.getId());
+            return "↩️ Parcelamento desfeito: " + plan.getDescricao() + " ("
+                    + MoneyFormat.format(plan.getValorTotal(), moeda) + " em " + plan.getTotalParcelas() + "x)";
+        }
+        transactions.delete(ownerId, t.getId());
+        String tipo = t.getTipo() == Tipo.DESPESA ? "gasto" : "entrada";
+        String desc = t.getDescricao() == null ? "" : " — " + t.getDescricao();
+        return "↩️ Desfeito: " + tipo + " de " + MoneyFormat.format(t.getValor(), moeda) + " em "
+                + t.getCategory().getNome() + desc;
+    }
+
+    // ---------------------------------------------------------- open finance
+
+    private String sync(Long ownerId) {
+        OpenFinanceService.Status st = openFinance.status(ownerId);
+        if (!st.configurado()) {
+            return "A conexão com bancos (Open Finance) não está ativada neste servidor.";
+        }
+        if (st.conexoes().isEmpty()) {
+            return "Nenhum banco conectado. Conecte pelo app, em Importar → Conectar banco.";
+        }
+        StringBuilder sb = new StringBuilder("🏦 Sincronização");
+        for (OpenFinanceService.Conexao c : st.conexoes()) {
+            String banco = c.banco() == null ? "Banco" : c.banco();
+            try {
+                OpenFinanceService.Sincronizacao r = openFinance.sincronizar(ownerId, c.id());
+                sb.append("\n• ").append(banco).append(": ")
+                        .append(r.importadas() == 0 ? "nada novo" : r.importadas() == 1 ? "1 lançamento novo"
+                                : r.importadas() + " lançamentos novos");
+                r.avisos().forEach(a -> sb.append("\n  ⚠️ ").append(a));
+            } catch (BusinessException | NotFoundException e) {
+                sb.append("\n• ").append(banco).append(": ❌ ").append(e.getMessage());
+            }
+        }
+        return sb.toString();
     }
 
     /** Conta indicada com @conta ou, sem ela, a conta padrão (a mais antiga). */

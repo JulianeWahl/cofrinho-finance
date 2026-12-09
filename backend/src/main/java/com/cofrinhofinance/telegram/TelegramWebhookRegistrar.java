@@ -31,6 +31,12 @@ class TelegramWebhookRegistrar {
     private static final List<Map<String, String>> COMMANDS = List.of(
             Map.of("command", "gasto", "description", "Registrar despesa: /gasto 25,90 Mercado"),
             Map.of("command", "entrada", "description", "Registrar receita: /entrada 1500 Salário"),
+            Map.of("command", "parcelado", "description", "Compra parcelada: /parcelado 1200 10x Eletrônicos"),
+            Map.of("command", "desfazer", "description", "Apagar o último lançamento feito pelo bot"),
+            Map.of("command", "resumo", "description", "Resumo do mês: /resumo ou /resumo novembro"),
+            Map.of("command", "fatura", "description", "Faturas dos cartões"),
+            Map.of("command", "assinaturas", "description", "Assinaturas e próximas cobranças"),
+            Map.of("command", "sincronizar", "description", "Buscar lançamentos dos bancos conectados"),
             Map.of("command", "contas", "description", "Contas e saldo atual"),
             Map.of("command", "categorias", "description", "Listar categorias"),
             Map.of("command", "add_conta", "description", "Criar conta: /add_conta Nubank BRL"),

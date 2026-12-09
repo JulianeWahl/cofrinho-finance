@@ -1,43 +1,61 @@
 package com.cofrinhofinance.account;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.ConflictException;
 import com.cofrinhofinance.common.NotFoundException;
+import com.cofrinhofinance.owner.Owner;
 import com.cofrinhofinance.owner.OwnerRepository;
 import com.cofrinhofinance.transaction.TransactionRepository;
 
 @Service
 public class AccountService {
 
+    /** "Até o fim dos tempos" que ainda cabe numa data do Postgres. */
+    private static final LocalDate SEM_LIMITE = LocalDate.of(9999, 12, 31);
+
     private final AccountRepository accounts;
     private final OwnerRepository owners;
     private final TransactionRepository transactions;
+    private final Clock clock;
 
-    public AccountService(AccountRepository accounts, OwnerRepository owners, TransactionRepository transactions) {
+    public AccountService(AccountRepository accounts, OwnerRepository owners, TransactionRepository transactions,
+                          Clock clock) {
         this.accounts = accounts;
         this.owners = owners;
         this.transactions = transactions;
+        this.clock = clock;
     }
 
-    /** Contas do owner com o saldo atual (uma única query agregada, sem N+1). */
+    /**
+     * Contas do owner com o saldo de hoje (lançamentos futuros, como parcelas a
+     * vencer, ainda não contam). Nos cartões, o limite disponível desconta também
+     * as parcelas futuras, como o banco faz. Duas queries agregadas, sem N+1.
+     */
     @Transactional(readOnly = true)
     public List<AccountResponse> list(Long ownerId) {
-        Map<Long, BigDecimal> movement = transactions.netMovementByAccount(ownerId);
+        Map<Long, BigDecimal> ateHoje = transactions.netMovementByAccount(ownerId, LocalDate.now(clock));
+        Map<Long, BigDecimal> total = transactions.netMovementByAccount(ownerId, SEM_LIMITE);
         return accounts.findByOwnerIdOrderByIdAsc(ownerId).stream()
-                .map(a -> AccountResponse.of(a, a.getSaldoInicial().add(movement.getOrDefault(a.getId(), BigDecimal.ZERO))))
+                .map(a -> AccountResponse.of(a,
+                        a.getSaldoInicial().add(ateHoje.getOrDefault(a.getId(), BigDecimal.ZERO)),
+                        a.getSaldoInicial().add(total.getOrDefault(a.getId(), BigDecimal.ZERO))))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public AccountResponse get(Long ownerId, Long accountId) {
         Account a = require(ownerId, accountId);
-        return AccountResponse.of(a, currentBalance(a));
+        return AccountResponse.of(a, currentBalance(a), committedBalance(a));
     }
 
     @Transactional
@@ -47,8 +65,25 @@ public class AccountService {
             throw new ConflictException("Já existe uma conta chamada \"" + nome + "\".");
         }
         BigDecimal saldoInicial = req.saldoInicial() == null ? BigDecimal.ZERO : req.saldoInicial();
-        Account a = accounts.save(new Account(owners.getReferenceById(ownerId), nome, req.moeda(), saldoInicial));
-        return AccountResponse.of(a, saldoInicial);
+        TipoConta tipo = req.tipo() == null ? TipoConta.CORRENTE : req.tipo();
+        String instituicao = StringUtils.hasText(req.instituicao()) ? req.instituicao().trim() : null;
+        Owner owner = owners.getReferenceById(ownerId);
+        boolean temDadosDeCartao = req.limite() != null || req.diaFechamento() != null || req.diaVencimento() != null;
+
+        Account a;
+        if (tipo == TipoConta.CARTAO) {
+            if (req.limite() == null || req.diaFechamento() == null || req.diaVencimento() == null) {
+                throw new BusinessException("Cartão precisa de limite, diaFechamento e diaVencimento.");
+            }
+            a = Account.cartao(owner, nome, req.moeda(), saldoInicial, instituicao,
+                    req.limite(), req.diaFechamento(), req.diaVencimento());
+        } else {
+            if (temDadosDeCartao) {
+                throw new BusinessException("limite, diaFechamento e diaVencimento só valem para contas do tipo CARTAO.");
+            }
+            a = new Account(owner, nome, req.moeda(), saldoInicial, tipo, instituicao);
+        }
+        return AccountResponse.of(accounts.save(a), saldoInicial, saldoInicial);
     }
 
     /** Busca uma conta garantindo que pertence ao owner (senão, 404). */
@@ -58,8 +93,15 @@ public class AccountService {
                 .orElseThrow(() -> new NotFoundException("Conta " + accountId + " não encontrada."));
     }
 
+    /** Saldo de hoje: lançamentos com data futura ainda não contam. */
     @Transactional(readOnly = true)
     public BigDecimal currentBalance(Account a) {
-        return a.getSaldoInicial().add(transactions.netMovement(a.getId()));
+        return a.getSaldoInicial().add(transactions.netMovement(a.getId(), LocalDate.now(clock)));
+    }
+
+    /** Saldo com tudo o que já foi lançado, inclusive o futuro (no cartão: o limite comprometido). */
+    @Transactional(readOnly = true)
+    public BigDecimal committedBalance(Account a) {
+        return a.getSaldoInicial().add(transactions.netMovement(a.getId(), SEM_LIMITE));
     }
 }

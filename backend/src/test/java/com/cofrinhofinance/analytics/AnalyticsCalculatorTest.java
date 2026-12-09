@@ -16,7 +16,9 @@ import com.cofrinhofinance.analytics.AnalyticsDtos.MonthlyPoint;
 class AnalyticsCalculatorTest {
 
     private static DailyTotals day(String date, String in, String out) {
-        return new DailyTotals(LocalDate.parse(date), new BigDecimal(in), new BigDecimal(out));
+        BigDecimal i = new BigDecimal(in);
+        BigDecimal o = new BigDecimal(out);
+        return new DailyTotals(LocalDate.parse(date), i, o, i.subtract(o));
     }
 
     private static BigDecimal bd(String v) {
