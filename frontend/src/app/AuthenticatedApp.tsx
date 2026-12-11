@@ -4,8 +4,7 @@ import { useRoute } from '../lib/router'
 import type { Route } from '../lib/router'
 import { Overview } from '../pages/Overview'
 import { CardsPage } from '../pages/CardsPage'
-import { CategoriesPage } from '../pages/CategoriesPage'
-import { ImportPage } from '../pages/ImportPage'
+import { ConfigPage } from '../pages/ConfigPage'
 import { InstallmentsPage } from '../pages/InstallmentsPage'
 import { SubscriptionsPage } from '../pages/SubscriptionsPage'
 import { TransactionsPage } from '../pages/Transactions'
@@ -18,8 +17,18 @@ const PAGES: Record<Route, () => React.JSX.Element> = {
   '/cartoes': CardsPage,
   '/parcelas': InstallmentsPage,
   '/assinaturas': SubscriptionsPage,
-  '/categorias': CategoriesPage,
-  '/importar': ImportPage,
+  '/categorias': () => <Redirect to="#/config?secao=categorias" />,
+  '/importar': () => <Redirect to="#/config?secao=importar" />,
+  '/config': ConfigPage,
+}
+
+/** Endereços antigos (#/categorias, #/importar) viraram seções das configurações. */
+function Redirect({ to }: { to: string }) {
+  useEffect(() => {
+    const extra = window.location.hash.split('?')[1]
+    window.location.replace(`${to}${extra ? `&${extra}` : ''}`)
+  }, [to])
+  return <></>
 }
 
 export default function AuthenticatedApp() {

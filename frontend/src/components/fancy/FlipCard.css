@@ -1,0 +1,203 @@
+/*
+ * From Uiverse.io by Praashoo7 - https://uiverse.io/Praashoo7/black-lizard-62
+ * MIT License, Copyright (c) Praashoo7 (Prashant)
+ *
+ * Adaptado ao cofrinho: classes com prefixo cf-flip, medidas em em (o tamanho do cartão
+ * inteiro muda pelo font-size), toque vira o cartão no celular e o verso mostra o limite.
+ */
+.cf-flip {
+  background-color: transparent;
+  width: 15em;
+  height: 9.625em;
+  perspective: 1000px;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cf-flip p {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.cf-flip-heading {
+  position: absolute;
+  letter-spacing: .2em;
+  font-size: 0.5em;
+  top: 2em;
+  right: 2.4em;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cf-flip-logo {
+  position: absolute;
+  top: 6.8em;
+  left: 11.7em;
+  width: 2.25em;
+  height: 2.25em;
+}
+
+.cf-flip-chip {
+  position: absolute;
+  top: 2.3em;
+  left: 1.5em;
+  width: 1.875em;
+  height: 1.875em;
+}
+
+.cf-flip-contactless {
+  position: absolute;
+  top: 3.5em;
+  left: 12.4em;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.cf-flip-number {
+  position: absolute;
+  font-weight: bold;
+  font-size: .6em;
+  top: 8.3em;
+  left: 1.6em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-flip-valid {
+  font-size: .62em;
+  letter-spacing: .12em;
+  margin-right: .6em;
+  opacity: .7;
+}
+
+.cf-flip-date {
+  position: absolute;
+  font-weight: bold;
+  font-size: 0.5em;
+  top: 13.6em;
+  left: 2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-flip-name {
+  position: absolute;
+  font-weight: bold;
+  font-size: 0.5em;
+  top: 16.1em;
+  left: 2em;
+  max-width: 19em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cf-flip-strip {
+  position: absolute;
+  width: 15em;
+  height: 1.5em;
+  top: 2.4em;
+  background: repeating-linear-gradient(45deg, #303030, #303030 10px, #202020 10px, #202020 20px);
+}
+
+.cf-flip-mstrip {
+  position: absolute;
+  background-color: rgb(255, 255, 255);
+  width: 8em;
+  height: 0.8em;
+  top: 5em;
+  left: .8em;
+  border-radius: 2.5px;
+}
+
+.cf-flip-sstrip {
+  position: absolute;
+  background-color: rgb(255, 255, 255);
+  width: 4.1em;
+  height: 0.8em;
+  top: 5em;
+  left: 10em;
+  border-radius: 2.5px;
+}
+
+.cf-flip-code {
+  font-weight: bold;
+  text-align: center;
+  font-size: .55em;
+  line-height: 1.45em;
+  color: black;
+}
+
+/* verso: limite e datas, abaixo das faixas */
+.cf-flip-back-info {
+  position: absolute;
+  left: 1.6em;
+  right: 1.6em;
+  top: 13.6em;
+  font-size: .5em;
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  text-align: left;
+}
+
+.cf-flip-back-info span {
+  display: block;
+  opacity: .7;
+  font-size: .8em;
+  letter-spacing: .1em;
+}
+
+.cf-flip-back-info strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  transition: transform 0.8s;
+  transform-style: preserve-3d;
+}
+
+@media (hover: hover) {
+  .cf-flip:hover .cf-flip-inner {
+    transform: rotateY(180deg);
+  }
+}
+
+.cf-flip.is-flipped .cf-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.cf-flip-front,
+.cf-flip-back {
+  box-shadow: rgba(0, 0, 0, 0.4) 0px 2px 2px, rgba(0, 0, 0, 0.3) 0px 7px 13px -3px, rgba(0, 0, 0, 0.2) 0px -1px 0px inset;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  border-radius: 1em;
+  background-color: #171717;
+  overflow: hidden;
+}
+
+/* no tema claro o cartão continua preto, com um contorno para destacar do fundo */
+:root[data-theme="light"] .cf-flip-front,
+:root[data-theme="light"] .cf-flip-back {
+  outline: 1px solid rgb(0 0 0 / 0.06);
+}
+
+.cf-flip-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-flip-inner { transition: none; }
+}

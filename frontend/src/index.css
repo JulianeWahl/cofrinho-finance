@@ -37,63 +37,73 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
 
-  --radius-card: 1.25rem;
+  --radius-card: 1.5rem;
 }
 
 :root {
-  /* fundo creme quentinho, superfícies brancas */
-  --bg: #faf6f3;
+  /* claro: cinza bem neutro, superfícies brancas */
+  --bg: #f5f5f7;
   --surface: #ffffff;
-  --surface-2: #f4ede9;
-  --line: #ebe2dd;
-  --ink: #221a1e;
-  --muted: #6e6268;
-  --faint: #a1959b;
+  --surface-2: #efeff3;
+  --line: #e4e4ea;
+  --ink: #0b0b0f;
+  --muted: #62626c;
+  --faint: #9a9aa3;
 
   /* rosa cofrinho */
-  --brand: #c93163;
-  --brand-strong: #a8244f;
-  --brand-soft: #fce8ee;
+  --brand: #d6336c;
+  --brand-strong: #b0244f;
+  --brand-soft: #fce7ef;
   --on-brand: #ffffff;
 
-  --positive: #157a3f;
-  --positive-soft: #e3f4e8;
-  --negative: #c0362c;
-  --negative-soft: #fbe7e4;
+  --positive: #11804a;
+  --positive-soft: #e2f5ea;
+  --negative: #d0342c;
+  --negative-soft: #fde8e6;
   --warning: #9a6200;
   --warning-soft: #fdf1d8;
   --info: #2860b8;
   --info-soft: #e6eefb;
 
-  --shadow-card: 0 1px 2px rgb(60 30 40 / 0.04), 0 4px 16px rgb(60 30 40 / 0.04);
+  --glow-1: #ff6fa3;
+  --glow-2: #8b5cf6;
+  --glow-3: #ffb347;
+  --glass: rgb(255 255 255 / 0.72);
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.05);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  /* ameixa bem escura, não preto puro */
-  --bg: #141013;
-  --surface: #1d181c;
-  --surface-2: #272127;
-  --line: #352d33;
-  --ink: #f4eef1;
-  --muted: #b0a3aa;
-  --faint: #7a6d74;
+  /* all black: fundo preto, cartões quase pretos com borda sutil */
+  --bg: #000000;
+  --surface: #0c0c0e;
+  --surface-2: #17171a;
+  --line: #222226;
+  --ink: #f5f5f7;
+  --muted: #9a9aa3;
+  --faint: #616168;
 
-  --brand: #f0739a;
-  --brand-strong: #f792b2;
-  --brand-soft: #3a1f2a;
-  --on-brand: #1d0d14;
+  --brand: #ff5c93;
+  --brand-strong: #ff86ad;
+  --brand-soft: #2a0f19;
+  --on-brand: #12040a;
 
-  --positive: #5cd38a;
-  --positive-soft: #183324;
-  --negative: #ff8a7e;
-  --negative-soft: #3a1d1b;
-  --warning: #f2bd55;
-  --warning-soft: #352a15;
+  --positive: #4ade80;
+  --positive-soft: #0f2418;
+  --negative: #ff6b6b;
+  --negative-soft: #2a1011;
+  --warning: #fbbf24;
+  --warning-soft: #2a200b;
   --info: #7fadff;
-  --info-soft: #1b2740;
+  --info-soft: #111c30;
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --glow-1: #ff3d7f;
+  --glow-2: #7c3aed;
+  --glow-3: #f97316;
+  --glass: rgb(18 18 21 / 0.72);
+
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.02);
   color-scheme: dark;
 }
 
@@ -115,4 +125,20 @@
 
 @utility shadow-card {
   box-shadow: var(--shadow-card);
+}
+
+/* vidro fosco (barra de baixo, menus): usa a superfície do tema */
+@utility glass {
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* brilho colorido atrás da saudação (como uma luz de fundo) */
+@utility hero-glow {
+  background:
+    radial-gradient(40% 70% at 18% 20%, color-mix(in oklab, var(--glow-1) 55%, transparent), transparent 70%),
+    radial-gradient(45% 80% at 55% 0%, color-mix(in oklab, var(--glow-2) 50%, transparent), transparent 70%),
+    radial-gradient(35% 70% at 88% 25%, color-mix(in oklab, var(--glow-3) 45%, transparent), transparent 70%);
+  filter: blur(28px);
 }

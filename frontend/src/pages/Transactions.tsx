@@ -51,7 +51,7 @@ export function TransactionsPage() {
         title="Transações"
         subtitle="Tudo o que entrou e saiu, dia a dia."
         actions={
-          <a href={href('/importar')} className={buttonStyles('secondary')}>
+          <a href={href('/config', { secao: 'importar' })} className={buttonStyles('secondary')}>
             Importar extrato
           </a>
         }

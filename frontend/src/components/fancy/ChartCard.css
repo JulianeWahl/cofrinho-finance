@@ -1,0 +1,234 @@
+/*
+ * From Uiverse.io by Cobp - https://uiverse.io/Cobp/selfish-hound-50
+ * MIT License, Copyright (c) Cobp (Fabio Cobb)
+ *
+ * Adaptado ao cofrinho: classes com prefixo cf-chart, tamanho fluido, linhas geradas dos
+ * gastos reais (período atual em rosa, período anterior em branco), desenho uma vez só
+ * (sem apagar em loop, para dar pra ler) e dica ao passar o dedo/mouse.
+ */
+.cf-chart {
+  position: relative;
+  width: 100%;
+  border-radius: 32px;
+  padding: 1.6px;
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.06));
+  box-shadow: 0 0 80px -10px color-mix(in srgb, var(--brand) 22%, transparent);
+  isolation: isolate;
+}
+.cf-chart::before {
+  position: absolute;
+  content: '';
+  bottom: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 80px;
+  background-color: var(--brand);
+  opacity: 0.55;
+  z-index: -10;
+  filter: blur(70px);
+}
+.cf-chart-card {
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+  background: radial-gradient(ellipse at center, #1b1b1b, #000000);
+  border-radius: 31px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #fff;
+}
+
+.cf-chart-tags {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 20px 20px 14px;
+}
+.cf-chart-radio {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  max-width: 52px;
+  border-radius: 12px;
+  color: #a7a7a7;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cf-chart-radio:hover {
+  color: #fff;
+}
+.cf-chart-radio input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.cf-chart-radio .cf-chart-name {
+  position: relative;
+  width: 100%;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  z-index: 1;
+  transition: transform 0.2s ease;
+}
+.cf-chart-radio input:focus-visible + .cf-chart-name {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.cf-chart-radio input:checked + .cf-chart-name {
+  color: #fff;
+  background: linear-gradient(15deg, #898989, #181818, #000000);
+  transform: scale(1.1);
+}
+.cf-chart-radio input:checked + .cf-chart-name::before {
+  position: absolute;
+  background-color: #212121;
+  content: '';
+  inset: 1px;
+  z-index: -1;
+  border-radius: 12px;
+}
+
+.cf-chart-texts {
+  display: flex;
+  flex-direction: column;
+  padding: 0 20px;
+  font-weight: 500;
+}
+.cf-chart-label {
+  font-size: 12px;
+  color: #a7a7a7;
+}
+.cf-chart-title {
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background-image: linear-gradient(to top left, #9d174d, #ffb3cf, #e5e5e5);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.cf-chart-change {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #d4d4d8;
+}
+.cf-chart-change b {
+  font-weight: 650;
+}
+.cf-chart-change.is-up b {
+  color: #ff7a7a;
+}
+.cf-chart-change.is-down b {
+  color: #5fe3a1;
+}
+
+.cf-chart-legend {
+  display: flex;
+  gap: 14px;
+  padding: 8px 20px 0;
+  font-size: 11px;
+  color: #a7a7a7;
+}
+.cf-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cf-chart-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+}
+
+.cf-chart-lines {
+  position: relative;
+  flex: 1;
+  min-height: 150px;
+  margin-top: 6px;
+}
+.cf-chart-lines svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cf-chart-grid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.cf-chart-grid span {
+  width: 1.5px;
+  height: 100%;
+  margin: 0 18px;
+  background: linear-gradient(
+    to top,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.05) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.cf-chart-path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1500;
+  animation: cf-chart-draw 2.4s ease forwards;
+}
+.cf-chart-path.is-prev {
+  animation-delay: 0.6s;
+  stroke-dashoffset: 1500;
+}
+@keyframes cf-chart-draw {
+  0% {
+    stroke-dashoffset: 1500;
+    opacity: 0.8;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.cf-chart-hover {
+  pointer-events: none;
+}
+.cf-chart-tip {
+  position: absolute;
+  top: 6px;
+  transform: translateX(-50%);
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: rgba(24, 24, 27, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.cf-chart-tip span {
+  color: #a7a7a7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-chart-path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

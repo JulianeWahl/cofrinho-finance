@@ -33,4 +33,14 @@ class AuthController {
     OwnerResponse me() {
         return service.me(currentOwner.id());
     }
+
+    record PerfilRequest(@jakarta.validation.constraints.NotBlank
+                         @jakarta.validation.constraints.Size(max = 100) String nome) {
+    }
+
+    /** Muda o nome exibido. O e-mail e a senha vêm do .env (ADMIN_EMAIL / ADMIN_PASSWORD). */
+    @org.springframework.web.bind.annotation.PatchMapping("/me")
+    OwnerResponse rename(@Valid @RequestBody PerfilRequest req) {
+        return service.rename(currentOwner.id(), req.nome());
+    }
 }

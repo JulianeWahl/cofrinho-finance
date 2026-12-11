@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { useApiMutation, useCards, useInvoice, useInvoiceHistory } from '../api/hooks'
 import type { Account, CardInfo, InvoiceSummary, Moeda } from '../api/types'
 import { useScope } from '../app/scope'
+import { FlipCard } from '../components/fancy/FlipCard'
 import { AccountSelect, Dialog, DialogForm, Field, TextInput } from '../components/forms'
 import { Badge, Button, Card, inputClass, Empty, EmptyState, ErrorMessage, PageHeader, ProgressBar, Segmented, Spinner, StatTile } from '../components/ui'
 import { useChartTheme } from '../lib/chartTheme'
@@ -163,29 +164,13 @@ function venceEm(f: InvoiceSummary): string {
   return `vence em ${f.diasAteVencer} dias (${formatDayMonth(f.vencimento)})`
 }
 
-/** Cartão desenhado: nome, banco, uso do limite e datas. */
+/** Cartão preto que vira (fatura na frente, limite no verso) + uso do limite. */
 function CardVisual({ card, money }: { card: CardInfo; money: Money }) {
   const pct = card.percentualUsado
   return (
-    <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
-      <div className="relative flex aspect-[1.586] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-brand-strong p-5 text-on-brand">
-        <span className="absolute -top-10 -right-10 size-40 rounded-full bg-white/10" aria-hidden />
-        <span className="absolute -bottom-16 -left-8 size-44 rounded-full bg-black/10" aria-hidden />
-        <div className="relative flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-lg font-extrabold tracking-tight">{card.nome}</p>
-            <p className="truncate text-xs opacity-80">{card.instituicao ?? 'Cartão de crédito'}</p>
-          </div>
-          <span className="rounded-md bg-white/20 px-2 py-0.5 text-[11px] font-bold">{card.moeda}</span>
-        </div>
-        <div className="relative">
-          <span className="mb-3 block h-7 w-10 rounded-md bg-gradient-to-br from-amber-200 to-amber-400 opacity-90" aria-hidden />
-          <p className="text-xs opacity-80">
-            Fecha dia {card.diaFechamento} · vence dia {card.diaVencimento}
-          </p>
-        </div>
-      </div>
-      <div className="space-y-1.5">
+    <div className="flex flex-col items-center gap-5 rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
+      <FlipCard card={card} money={money} size={21} />
+      <div className="w-full space-y-1.5">
         <div className="flex items-baseline justify-between gap-2 text-sm">
           <span className="font-semibold">{money.format(card.usado)} usados</span>
           <span className="text-xs text-muted tabular-nums">{Math.round(pct)}%</span>
@@ -195,7 +180,9 @@ function CardVisual({ card, money }: { card: CardInfo; money: Money }) {
           label="Limite usado"
           tone={pct >= 80 ? 'negative' : pct >= 50 ? 'warning' : 'positive'}
         />
-        <p className="text-[11px] text-muted">Inclui parcelas que ainda vão vencer, como no app do banco.</p>
+        <p className="text-[11px] text-muted">
+          Toque no cartão para ver o limite. Inclui parcelas que ainda vão vencer, como no app do banco.
+        </p>
       </div>
     </div>
   )

@@ -22,7 +22,7 @@ export function ImportPage() {
       <Segmented<Aba>
         label="Como importar"
         value={aba}
-        onChange={(v) => replaceQuery({ aba: v === 'ofx' ? undefined : v })}
+        onChange={(v) => replaceQuery({ secao: q.get('secao') ?? undefined, aba: v === 'ofx' ? undefined : v })}
         options={[
           { value: 'ofx', label: '📄 Arquivo OFX' },
           { value: 'banco', label: '🏦 Conectar banco' },

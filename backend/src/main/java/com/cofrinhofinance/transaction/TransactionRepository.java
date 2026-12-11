@@ -32,6 +32,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     @EntityGraph(attributePaths = {"account", "category", "installmentPlan"})
     Optional<Transaction> findFirstByAccountOwnerIdAndOrigemOrderByIdDesc(Long ownerId, Origem origem);
 
+    @Query("select distinct t.transferId from Transaction t where t.account.id = :accountId and t.transferId is not null")
+    List<UUID> transferIdsDaConta(Long accountId);
+
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Transaction t where t.transferId in :ids")
+    int apagarTransferencias(Collection<UUID> ids);
+
     /** As duas pernas de uma transferência. */
     @EntityGraph(attributePaths = {"account", "category", "installmentPlan"})
     List<Transaction> findByTransferId(UUID transferId);
