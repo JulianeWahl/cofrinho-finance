@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 
-import { PiggyMark } from './Logo'
+import { CatMark } from './Logo'
 
 // ------------------------------------------------------------------ superfícies
 
@@ -74,11 +74,11 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-10 text-center text-sm text-muted">{children}</p>
 }
 
-/** Estado vazio com o porquinho: para telas inteiras sem dados. */
+/** Estado vazio com o gatinho: para telas inteiras sem dados. */
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-      <PiggyMark className="size-14 opacity-90" />
+      <CatMark className="size-14 opacity-90" />
       <h2 className="text-lg font-bold">{title}</h2>
       {children && <div className="max-w-md text-sm text-muted">{children}</div>}
       {action}

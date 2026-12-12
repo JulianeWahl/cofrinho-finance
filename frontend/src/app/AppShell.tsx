@@ -19,7 +19,7 @@ import {
   IconSync,
   IconWallet,
 } from '../components/icons'
-import { Logo, PiggyMark } from '../components/Logo'
+import { Logo, CatMark } from '../components/Logo'
 import { Select } from '../components/ui'
 import { formatMoney } from '../lib/money'
 import { href, useRoute } from '../lib/router'
@@ -82,7 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <aside className="sticky top-0 flex h-dvh flex-col px-3 py-5">
           <div className={`flex items-center ${fechado ? 'flex-col gap-3' : 'justify-between px-2'}`}>
             <a href={href('/')} aria-label="cofrinho — início">
-              {fechado ? <PiggyMark className="size-9" /> : <Logo />}
+              {fechado ? <CatMark className="size-9" /> : <Logo />}
             </a>
             <button
               type="button"

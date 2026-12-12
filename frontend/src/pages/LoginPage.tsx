@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 
 import { useAuth } from '../auth/AuthContext'
-import { PiggyMark } from '../components/Logo'
+import { CatMark } from '../components/Logo'
 import { Button, inputClass } from '../components/ui'
 
 const FRASES = [
@@ -36,7 +36,7 @@ export function LoginPage() {
     <main className="flex min-h-dvh items-center justify-center bg-bg px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
-          <PiggyMark className="size-16" />
+          <CatMark className="size-16" />
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight">cofrinho</h1>
           <p className="mt-1 text-sm text-muted">{frase}</p>
         </div>
