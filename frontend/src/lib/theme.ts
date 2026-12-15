@@ -18,7 +18,9 @@ let theme: ResolvedTheme = read()
 
 function apply() {
   document.documentElement.dataset.theme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#f5f5f7')
+  // a barra do navegador no celular acompanha o fundo do tema (token --color-bg)
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim()
+  if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
   listeners.forEach((l) => l())
 }
 

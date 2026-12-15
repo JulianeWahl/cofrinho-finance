@@ -1,38 +1,63 @@
+import { useMemo } from 'react'
+
 import { useTheme } from './theme'
 
 /**
- * Cores dos gráficos (paleta categórica validada para daltonismo nos dois modos;
- * a ordem dos slots é o que garante a separação — não reordenar).
- * Recharts grava cor como atributo SVG, que não resolve var(--x); por isso é JS.
- * As superfícies acompanham os tokens de src/index.css.
+ * Cores e fonte dos gráficos, lidas dos tokens de src/index.css.
+ *
+ * O Recharts grava cor como atributo SVG, que não resolve var(--x); por isso os
+ * valores são lidos do CSS já calculado (getComputedStyle) e relidos quando o
+ * tema muda. Nenhuma cor mora aqui: tudo vem de --color-chart-* e afins.
+ * A ordem de --color-chart-1…7 é a que garante a separação para daltonismo.
  */
-const light = {
-  series: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'],
-  other: '#9a9aa2',
-  surface: '#ffffff',
-  grid: '#e7e7ec',
-  axis: '#6b6b74',
-  text: '#0b0b0f',
-  brand: '#c93163',
-  positive: '#157a3f',
-  negative: '#c0362c',
+export interface ChartTheme {
+  series: string[]
+  other: string
+  income: string
+  expense: string
+  comparison: string
+  surface: string
+  grid: string
+  axis: string
+  text: string
+  brand: string
+  positive: string
+  negative: string
+  /** família e tamanho para ticks/legendas (mesma escala do app) */
+  font: string
+  fontSize: number
 }
 
-const dark: typeof light = {
-  series: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef'],
-  other: '#6b6b72',
-  surface: '#0c0c0e',
-  grid: '#1f1f23',
-  axis: '#8e8e96',
-  text: '#f5f5f7',
-  brand: '#f0739a',
-  positive: '#5cd38a',
-  negative: '#ff8a7e',
+function token(css: CSSStyleDeclaration, name: string): string {
+  return css.getPropertyValue(name).trim()
 }
 
-export type ChartTheme = typeof light
+export function readChartTheme(): ChartTheme {
+  const css = getComputedStyle(document.documentElement)
+  const t = (n: string) => token(css, `--color-${n}`)
+  return {
+    series: [1, 2, 3, 4, 5, 6, 7].map((i) => t(`chart-${i}`)),
+    other: t('chart-other'),
+    income: t('chart-income'),
+    expense: t('chart-expense'),
+    comparison: t('chart-comparison'),
+    surface: t('surface'),
+    grid: t('chart-grid'),
+    axis: t('chart-axis'),
+    text: t('text'),
+    brand: t('chart-brand'),
+    positive: t('positive'),
+    negative: t('negative'),
+    font: token(css, '--font-sans'),
+    fontSize: 12,
+  }
+}
 
-/** Segue o tema escolhido no app (não só o do sistema). */
+/** Segue o tema escolhido no app: relê os tokens a cada troca de tema. */
 export function useChartTheme(): ChartTheme {
-  return useTheme().resolved === 'dark' ? dark : light
+  const { resolved } = useTheme()
+  return useMemo(() => {
+    void resolved
+    return readChartTheme()
+  }, [resolved])
 }
