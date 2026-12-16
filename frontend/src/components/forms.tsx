@@ -1,4 +1,8 @@
+import { useRef } from 'react'
+import type { KeyboardEvent } from 'react'
+
 import type { Account, CategoryTreeNode, Tipo } from '../api/types'
+import { moverNaGrade } from '../lib/grade'
 import { Field, inputClass, TextInput } from './ui'
 
 /*
@@ -27,8 +31,8 @@ export function AccountSelect({
         </option>
         {accounts.map((a) => (
           <option key={a.id} value={a.id}>
-            {a.tipo === 'CARTAO' ? '💳 ' : ''}
-            {a.nome} · {a.moeda}
+            {a.nome} · {a.tipo === 'CARTAO' ? 'cartão · ' : ''}
+            {a.moeda}
           </option>
         ))}
       </select>
@@ -84,18 +88,32 @@ const EMOJIS = [
   '📈', '💰', '🏦', '🧾', '🔧', '🧹', '🌱', '📦',
 ]
 
-/** Grade de emojis comuns + campo livre para qualquer outro. */
+/**
+ * Grade de emojis comuns + campo livre para qualquer outro. É um grupo de opções:
+ * só o escolhido entra no Tab e as setas andam pela grade (8 por linha).
+ */
 export function EmojiPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const grade = useRef<HTMLDivElement>(null)
+  const atual = EMOJIS.indexOf(value)
+  const foco = atual >= 0 ? atual : 0
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const destino = moverNaGrade(foco, e.key, EMOJIS.length, 8)
+    if (destino === null) return
+    e.preventDefault()
+    onChange(EMOJIS[destino])
+    grade.current?.querySelectorAll<HTMLButtonElement>('[role=radio]')[destino]?.focus()
+  }
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-8 gap-1" role="radiogroup" aria-label="Ícone">
-        {EMOJIS.map((e) => (
+      <div ref={grade} className="grid grid-cols-8 gap-1" role="radiogroup" aria-label="Ícone" onKeyDown={onKeyDown}>
+        {EMOJIS.map((e, i) => (
           <button
             key={e}
             type="button"
             role="radio"
             aria-checked={value === e}
             aria-label={e}
+            tabIndex={i === foco ? 0 : -1}
             onClick={() => onChange(e)}
             className={`flex aspect-square min-h-11 items-center justify-center rounded-field text-title transition-colors duration-fast hover:bg-fill pointer-fine:min-h-9 ${
               value === e ? 'bg-brand-soft ring-2 ring-brand' : ''
@@ -105,7 +123,13 @@ export function EmojiPicker({ value, onChange }: { value: string; onChange: (v: 
           </button>
         ))}
       </div>
-      <TextInput value={value} onChange={(e) => onChange(e.target.value)} maxLength={16} placeholder="ou cole outro emoji" />
+      <TextInput
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={16}
+        placeholder="ou cole outro emoji"
+        aria-label="Outro emoji"
+      />
     </div>
   )
 }

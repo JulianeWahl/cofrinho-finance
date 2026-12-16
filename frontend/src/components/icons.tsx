@@ -369,3 +369,19 @@ export const IconPiggy = (p: P) => (
     <path d="M10 6.2a2.5 2.5 0 1 1 3.8-.2M15.5 10.5v.2M5 11.5H3.5" />
   </Icon>
 )
+
+/** Seguro: cadeado. */
+export const IconLock = (p: P) => (
+  <Icon {...p}>
+    <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+    <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2" />
+  </Icon>
+)
+
+/** Ligar uma coisa à outra: elos. */
+export const IconLink = (p: P) => (
+  <Icon {...p}>
+    <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+    <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+  </Icon>
+)

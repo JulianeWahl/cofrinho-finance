@@ -6,7 +6,8 @@ import type { Account, CardInfo, InvoiceSummary, Moeda } from '../api/types'
 import { useScope } from '../app/scope'
 import { FlipCard } from '../components/fancy/FlipCard'
 import { AccountSelect, Dialog, DialogForm, Field, TextInput } from '../components/forms'
-import { Badge, Button, Card, inputClass, Money as MoneyValue, Empty, EmptyState, ErrorMessage, PageHeader, ProgressBar, Segmented, Spinner, StatTile } from '../components/ui'
+import { IconArrowIn, IconCalendar, IconCard, IconChevronLeft, IconChevronRight, IconPlus, IconTag, IconTransfer, IconWallet } from '../components/icons'
+import { Badge, Button, Card, Empty, EmptyState, IconButton, inputClass, Money as MoneyValue, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
 import { ChartTable, ChartTooltip, useChartAxes } from '../components/charts'
 import { useChartTheme } from '../lib/chartTheme'
 import { useMoney } from '../lib/fx'
@@ -24,27 +25,44 @@ export function CardsPage() {
         title="Cartões"
         subtitle="Limite, fatura aberta e o que vence a seguir."
         actions={
-          <Button variant="primary" onClick={() => setNovo(true)}>
-            + Novo cartão
+          <Button variant="primary" icon={IconPlus} onClick={() => setNovo(true)}>
+            Novo cartão
           </Button>
         }
       />
       <ScopeGate empty={<NoAccounts />}>
-        <CardsContent />
+        <CardsContent onNovo={() => setNovo(true)} />
       </ScopeGate>
       <NewCardDialog open={novo} onClose={() => setNovo(false)} />
     </>
   )
 }
 
-function CardsContent() {
+function CardsContent({ onNovo }: { onNovo: () => void }) {
   const { scope, moeda, display, accounts } = useScope()
   const cards = useCards()
   const q = useRouteQuery()
   const money = useMoney(moeda, display)
 
-  if (cards.error) return <ErrorMessage error={cards.error} />
-  if (cards.isPending) return <Spinner />
+  if (cards.data === undefined) {
+    return (
+      <QueryState
+        query={cards}
+        loading={
+          <div className="flex flex-col gap-4 lg:flex-row" aria-busy>
+            <Skeleton className="h-80 w-full rounded-card lg:w-88" />
+            <div className="grid flex-1 grid-cols-2 gap-3">
+              {[0, 1, 2, 3].map((i) => (
+                <Stat key={i} label="" value="" loading />
+              ))}
+            </div>
+          </div>
+        }
+      >
+        {() => null}
+      </QueryState>
+    )
+  }
 
   // escopo de uma conta: se for cartão, só ele; senão, os cartões da mesma moeda
   const doEscopo =
@@ -55,7 +73,14 @@ function CardsContent() {
   if (doEscopo.length === 0) {
     return (
       <Card>
-        <EmptyState title={`Nenhum cartão em ${moeda}`}>
+        <EmptyState
+          title={`Nenhum cartão em ${moeda}`}
+          action={
+            <Button variant="primary" icon={IconPlus} onClick={onNovo}>
+              Novo cartão
+            </Button>
+          }
+        >
           Cadastre um cartão com o dia de fechamento e de vencimento e o cofrinho monta as faturas sozinho.
         </EmptyState>
       </Card>
@@ -73,7 +98,7 @@ function CardsContent() {
         <Segmented
           label="Cartão"
           value={String(card.id)}
-          options={doEscopo.map((c) => ({ value: String(c.id), label: `💳 ${c.nome}` }))}
+          options={doEscopo.map((c) => ({ value: String(c.id), label: c.nome }))}
           onChange={(v) => replaceQuery({ cartao: v, fatura: undefined })}
         />
       )}
@@ -99,38 +124,45 @@ function CardOverview({
   const mes = faturas.some((f) => f.mes === faturaPedida) ? faturaPedida! : card.faturaAtual.mes
   const fechada = card.faturaFechada
   const pct = card.percentualUsado
+  const m = (v: number) => <MoneyValue value={money.value(v)} currency={money.currency} />
 
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
+      <div className="flex flex-col gap-4 lg:flex-row">
         <CardVisual card={card} money={money} />
-        <div className="grid grid-cols-2 gap-3">
-          <StatTile
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
+          <Stat
+            icon={IconCard}
             label="Fatura aberta"
-            value={money.format(card.faturaAtual.total)}
+            value={m(card.faturaAtual.total)}
             hint={`fecha em ${formatDayMonth(card.faturaAtual.fechamento)} · ${card.faturaAtual.quantidade} compras`}
           />
           {fechada ? (
-            <StatTile
+            <Stat
+              icon={IconCalendar}
               label="Fatura fechada"
-              value={money.format(fechada.total)}
-              tone={fechada.diasAteVencer <= 3 ? 'text-warning' : ''}
+              value={m(fechada.total)}
+              tone={fechada.diasAteVencer <= 3 ? 'warning' : 'default'}
               hint={venceEm(fechada)}
             />
           ) : (
-            <StatTile label="Próximo vencimento" value={formatDate(card.faturaAtual.vencimento)} hint={venceEm(card.faturaAtual)} />
+            <Stat
+              icon={IconCalendar}
+              label="Próximo vencimento"
+              value={formatDate(card.faturaAtual.vencimento)}
+              hint={venceEm(card.faturaAtual)}
+            />
           )}
-          <StatTile
+          <Stat
+            icon={IconWallet}
             label="Limite disponível"
-            value={money.format(Math.max(0, card.disponivel))}
-            tone={pct >= 80 ? 'text-negative' : ''}
-            hint={`de ${money.format(card.limite)}`}
+            value={m(Math.max(0, card.disponivel))}
+            tone={pct >= 80 ? 'negative' : 'default'}
+            hint={<>de {m(card.limite)}</>}
           />
-          <div className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
-            <p className="text-xs font-semibold text-muted">Em dívida hoje</p>
-            <p className="truncate text-lg font-extrabold tracking-tight tabular-nums sm:text-2xl">
-              {money.format(Math.max(0, -card.saldoAtual))}
-            </p>
+          <div className="flex min-w-0 flex-col justify-between gap-3 rounded-card border border-border bg-surface p-4 shadow-raised sm:p-5">
+            <p className="text-caption text-text-muted">Em dívida hoje</p>
+            <p className="truncate text-title sm:text-h2">{m(Math.max(0, -card.saldoAtual))}</p>
             <Button variant="primary" onClick={() => setPagar(true)} disabled={origens.length === 0}>
               Pagar fatura
             </Button>
@@ -142,13 +174,9 @@ function CardOverview({
         title="Faturas mês a mês"
         subtitle="Toque numa barra para ver a fatura. As mais claras à direita são faturas futuras, só com as parcelas já programadas."
       >
-        {historico.error ? (
-          <ErrorMessage error={historico.error} />
-        ) : historico.isPending ? (
-          <Spinner />
-        ) : (
-          <InvoiceChart faturas={faturas} aberta={card.faturaAtual.mes} selecionada={mes} money={money} />
-        )}
+        <QueryState query={historico} loading={<Skeleton className="h-64 w-full rounded-control" />}>
+          {(fs) => <InvoiceChart faturas={fs} aberta={card.faturaAtual.mes} selecionada={mes} money={money} />}
+        </QueryState>
       </Card>
 
       <InvoiceDetailCard card={card} mes={mes} faturas={faturas} money={money} />
@@ -169,19 +197,21 @@ function venceEm(f: InvoiceSummary): string {
 function CardVisual({ card, money }: { card: CardInfo; money: Money }) {
   const pct = card.percentualUsado
   return (
-    <div className="flex flex-col items-center gap-5 rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
+    <div className="flex flex-col items-center gap-5 rounded-card border border-border bg-surface p-5 shadow-raised sm:p-6 lg:w-88 lg:shrink-0">
       <FlipCard card={card} money={money} size={21} />
       <div className="w-full space-y-1.5">
-        <div className="flex items-baseline justify-between gap-2 text-sm">
-          <span className="font-semibold">{money.format(card.usado)} usados</span>
-          <span className="text-xs text-muted tabular-nums">{Math.round(pct)}%</span>
+        <div className="flex items-baseline justify-between gap-2 text-body">
+          <span className="font-semibold">
+            <MoneyValue value={money.value(card.usado)} currency={money.currency} /> usados
+          </span>
+          <span className="text-caption text-text-muted">{Math.round(pct)}% do limite</span>
         </div>
-        <ProgressBar
+        <Progress
           value={pct}
           label="Limite usado"
           tone={pct >= 80 ? 'negative' : pct >= 50 ? 'warning' : 'positive'}
         />
-        <p className="text-[11px] text-muted">
+        <p className="text-caption text-text-muted">
           Toque no cartão para ver o limite. Inclui parcelas que ainda vão vencer, como no app do banco.
         </p>
       </div>
@@ -317,54 +347,67 @@ function InvoiceDetailCard({
       }
       action={
         <div className="flex items-center gap-1">
-          <Button variant="ghost" aria-label="Fatura anterior" disabled={!prev} onClick={() => replaceQuery({ fatura: prev })}>
-            ‹
-          </Button>
-          <Button variant="ghost" aria-label="Próxima fatura" disabled={!next} onClick={() => replaceQuery({ fatura: next })}>
-            ›
-          </Button>
+          <IconButton icon={IconChevronLeft} label="Fatura anterior" disabled={!prev} onClick={() => replaceQuery({ fatura: prev })} />
+          <IconButton icon={IconChevronRight} label="Próxima fatura" disabled={!next} onClick={() => replaceQuery({ fatura: next })} />
         </div>
       }
     >
-      {fatura.error ? (
-        <ErrorMessage error={fatura.error} />
-      ) : !fatura.data ? (
-        <Spinner />
-      ) : fatura.data.transacoes.length === 0 ? (
-        <Empty>Nenhum lançamento nesta fatura.</Empty>
-      ) : (
-        <>
-          <ul className="-mx-5 divide-y divide-line sm:-mx-6">
-            {fatura.data.transacoes.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 px-5 py-2.5 sm:px-6">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-base" aria-hidden>
-                  {t.transferId ? '↔️' : (t.categoryIcone ?? '💳')}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{t.descricao || t.categoryNome || 'Sem descrição'}</p>
-                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                    {formatDate(t.data)}
-                    {t.categoryNome && <span>· {t.categoryNome}</span>}
-                    {t.parcelaNumero !== null && (
-                      <Badge tone="info">
-                        {t.parcelaNumero}/{t.totalParcelas}
-                      </Badge>
-                    )}
-                  </p>
-                </div>
-                <span className={`text-sm font-bold tabular-nums ${t.tipo === 'RECEITA' ? 'text-positive' : ''}`}>
-                  {t.tipo === 'RECEITA' ? '+ ' : ''}
-                  {money.format(t.valor)}
-                </span>
-              </li>
+      <QueryState
+        query={fatura}
+        loading={
+          <div className="space-y-3" aria-busy>
+            {[0, 1, 2, 3].map((k) => (
+              <Skeleton key={k} className="h-10 w-full rounded-control" />
             ))}
-          </ul>
-          <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-sm">
-            <span className="text-muted">Total da fatura</span>
-            <span className="font-extrabold tabular-nums">{money.format(fatura.data.fatura.total)}</span>
           </div>
-        </>
-      )}
+        }
+        isEmpty={(d) => d.transacoes.length === 0}
+        empty={<Empty>Nenhum lançamento nesta fatura.</Empty>}
+      >
+        {(dados) => (
+          <>
+            <ul className="-mx-5 divide-y divide-border sm:-mx-6">
+              {dados.transacoes.map((t) => (
+                <li key={t.id} className="flex items-center gap-3 px-5 py-2.5 sm:px-6">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-fill text-body text-text-muted" aria-hidden>
+                    {t.transferId ? (
+                      <IconTransfer className="size-4" />
+                    ) : (
+                      (t.categoryIcone ?? (t.tipo === 'RECEITA' ? <IconArrowIn className="size-4" /> : <IconTag className="size-4" />))
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-body font-semibold">{t.descricao || t.categoryNome || 'Sem descrição'}</p>
+                    <p className="flex flex-wrap items-center gap-x-2 text-caption text-text-muted">
+                      {formatDate(t.data)}
+                      {t.categoryNome && <span>· {t.categoryNome}</span>}
+                      {t.parcelaNumero !== null && (
+                        <Badge tone="info">
+                          {t.parcelaNumero}/{t.totalParcelas}
+                        </Badge>
+                      )}
+                    </p>
+                  </div>
+                  <span className="text-body font-semibold">
+                    <MoneyValue
+                      value={t.tipo === 'RECEITA' ? money.value(t.valor) : -money.value(t.valor)}
+                      currency={money.currency}
+                      sign="always"
+                      tone={t.tipo === 'RECEITA'}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-body">
+              <span className="text-text-muted">Total da fatura</span>
+              <span className="font-semibold">
+                <MoneyValue value={money.value(dados.fatura.total)} currency={money.currency} />
+              </span>
+            </div>
+          </>
+        )}
+      </QueryState>
     </Card>
   )
 }
@@ -423,7 +466,7 @@ function PayInvoiceForm({
         )
       }}
     >
-      <p className="text-sm text-muted">
+      <p className="text-body text-text-muted">
         Vira uma transferência: sai da conta escolhida e abate a dívida do cartão. Não conta como gasto.
       </p>
       <AccountSelect accounts={origens} value={de} onChange={setDe} label="Pagar com" />

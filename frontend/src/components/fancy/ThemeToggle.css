@@ -39,7 +39,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: var(--brand);
+  background-color: var(--color-brand);
   transition: 0.4s;
   z-index: 0;
   overflow: hidden;
@@ -64,7 +64,7 @@
 }
 
 .cf-theme-input:focus-visible + .cf-theme-slider {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
 

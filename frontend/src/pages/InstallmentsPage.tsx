@@ -4,9 +4,10 @@ import { useApiMutation, useCategoryTree, useInstallments } from '../api/hooks'
 import type { Installment } from '../api/types'
 import { useScope } from '../app/scope'
 import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field, TextInput } from '../components/forms'
-import { Badge, Button, Card, Empty, EmptyState, ErrorMessage, PageHeader, ProgressBar, Segmented, Spinner, StatTile } from '../components/ui'
+import { IconCalendar, IconCheck, IconInstallments, IconPlus, IconTag, IconTrash, IconWallet } from '../components/icons'
+import { Badge, Button, Card, Empty, EmptyState, IconButton, Money, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
 import { useMoney } from '../lib/fx'
-import type { Money } from '../lib/fx'
+import type { Money as MoneyFx } from '../lib/fx'
 import { formatDate, formatMoney, parseMoney } from '../lib/money'
 import { monthLabel, todayIso } from '../lib/month'
 import { usePersistentState } from '../lib/usePersistentState'
@@ -22,13 +23,13 @@ export function InstallmentsPage() {
         title="Parcelamentos"
         subtitle="Compras parceladas e quanto ainda falta."
         actions={
-          <Button variant="primary" onClick={() => setNovo(true)}>
-            + Compra parcelada
+          <Button variant="primary" icon={IconPlus} onClick={() => setNovo(true)}>
+            Compra parcelada
           </Button>
         }
       />
       <ScopeGate empty={<NoAccounts />}>
-        <InstallmentsContent />
+        <InstallmentsContent onNovo={() => setNovo(true)} />
       </ScopeGate>
       <Dialog open={novo} title="Nova compra parcelada" onClose={() => setNovo(false)}>
         <NewInstallmentForm onDone={() => setNovo(false)} />
@@ -37,7 +38,7 @@ export function InstallmentsPage() {
   )
 }
 
-function InstallmentsContent() {
+function InstallmentsContent({ onNovo }: { onNovo: () => void }) {
   const { moeda, display } = useScope()
   const list = useInstallments()
   const match = useScopeMatch()
@@ -46,10 +47,77 @@ function InstallmentsContent() {
   const [apagar, setApagar] = useState<Installment | null>(null)
   const excluir = useApiMutation<{ id: number }>('DELETE', (b) => `/installments/${b.id}`)
 
-  if (list.error) return <ErrorMessage error={list.error} />
-  if (list.isPending) return <Spinner />
+  return (
+    <>
+      <QueryState query={list} loading={<CarregandoParcelas />}>
+        {(data) => {
+          const itens = data.itens.filter(match)
+          return (
+            <Conteudo
+              itens={itens}
+              money={money}
+              aba={aba}
+              setAba={setAba}
+              onNovo={onNovo}
+              onDelete={setApagar}
+              moedaNota={<CurrencyNote money={money} source={moeda} />}
+            />
+          )
+        }}
+      </QueryState>
+      <ConfirmDialog
+        open={apagar !== null}
+        title="Excluir parcelamento?"
+        pending={excluir.isPending}
+        error={excluir.error}
+        onClose={() => {
+          setApagar(null)
+          excluir.reset()
+        }}
+        onConfirm={() => apagar && excluir.mutate({ id: apagar.id }, { onSuccess: () => setApagar(null) })}
+      >
+        {apagar && (
+          <>
+            <strong className="text-text">{apagar.descricao}</strong> e todas as {apagar.totalParcelas} parcelas (inclusive as já
+            lançadas) somem do extrato e do saldo.
+          </>
+        )}
+      </ConfirmDialog>
+    </>
+  )
+}
 
-  const itens = list.data.itens.filter(match)
+function CarregandoParcelas() {
+  return (
+    <div className="space-y-5" aria-busy>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Stat key={i} label="" value="" loading />
+        ))}
+      </div>
+      <Skeleton className="h-64 w-full rounded-card" />
+    </div>
+  )
+}
+
+function Conteudo({
+  itens,
+  money,
+  aba,
+  setAba,
+  onNovo,
+  onDelete,
+  moedaNota,
+}: {
+  itens: Installment[]
+  money: MoneyFx
+  aba: Aba
+  setAba: (a: Aba) => void
+  onNovo: () => void
+  onDelete: (i: Installment) => void
+  moedaNota: React.ReactNode
+}) {
+  const m = (v: number) => <Money value={money.value(v)} currency={money.currency} />
   const ativos = itens.filter((i) => i.status === 'ATIVO')
   const mostrados = itens.filter((i) => i.status === aba)
 
@@ -61,16 +129,24 @@ function InstallmentsContent() {
 
   return (
     <>
-      <CurrencyNote money={money} source={moeda} />
+      {moedaNota}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Ainda falta pagar" value={money.format(restante)} hint={`${ativos.length} em andamento`} />
-        <StatTile label="Por mês" value={money.format(porMes)} hint="soma das parcelas ativas" />
-        <StatTile
+        <Stat icon={IconWallet} label="Ainda falta pagar" value={m(restante)} hint={`${ativos.length} em andamento`} />
+        <Stat icon={IconInstallments} label="Por mês" value={m(porMes)} hint="soma das parcelas ativas" />
+        <Stat
+          icon={IconCheck}
           label="Já pago"
           value={total > 0 ? `${Math.round((pago / total) * 100)}%` : '—'}
-          hint={total > 0 ? `${money.format(pago)} de ${money.format(total)}` : 'nada em andamento'}
+          hint={total > 0 ? <>{m(pago)} de {m(total)}</> : 'nada em andamento'}
+          progress={total > 0 ? (pago / total) * 100 : undefined}
+          progressLabel="Parte já paga das compras em andamento"
         />
-        <StatTile label="Livre de parcelas em" value={fim ? monthLabel(fim.slice(0, 7)) : '—'} hint={fim ? 'última parcela' : 'sem parcelas'} />
+        <Stat
+          icon={IconCalendar}
+          label="Livre de parcelas em"
+          value={fim ? <span className="first-letter:uppercase">{monthLabel(fim.slice(0, 7))}</span> : '—'}
+          hint={fim ? 'última parcela' : 'sem parcelas'}
+        />
       </div>
 
       <Card
@@ -88,89 +164,79 @@ function InstallmentsContent() {
         }
       >
         {itens.length === 0 ? (
-          <EmptyState title="Nenhuma compra parcelada">
+          <EmptyState
+            title="Nenhuma compra parcelada"
+            action={
+              <Button variant="primary" icon={IconPlus} onClick={onNovo}>
+                Compra parcelada
+              </Button>
+            }
+          >
             Registre aqui a geladeira em 10× e o cofrinho lança cada parcela no mês certo — e avisa quando acaba.
           </EmptyState>
         ) : mostrados.length === 0 ? (
-          <Empty>{aba === 'ATIVO' ? 'Nenhum parcelamento em andamento. 🎉' : 'Nenhum parcelamento terminou ainda.'}</Empty>
+          <Empty>{aba === 'ATIVO' ? 'Nenhum parcelamento em andamento: tudo quitado.' : 'Nenhum parcelamento terminou ainda.'}</Empty>
         ) : (
           <ul className="grid gap-3 md:grid-cols-2">
             {mostrados.map((i) => (
-              <InstallmentCard key={i.id} item={i} money={money} onDelete={() => setApagar(i)} />
+              <InstallmentCard key={i.id} item={i} money={money} onDelete={() => onDelete(i)} />
             ))}
           </ul>
         )}
       </Card>
-
-      <ConfirmDialog
-        open={apagar !== null}
-        title="Excluir parcelamento?"
-        pending={excluir.isPending}
-        error={excluir.error}
-        onClose={() => {
-          setApagar(null)
-          excluir.reset()
-        }}
-        onConfirm={() => apagar && excluir.mutate({ id: apagar.id }, { onSuccess: () => setApagar(null) })}
-      >
-        {apagar && (
-          <>
-            <strong className="text-ink">{apagar.descricao}</strong> e todas as {apagar.totalParcelas} parcelas (inclusive as já
-            lançadas) somem do extrato e do saldo.
-          </>
-        )}
-      </ConfirmDialog>
     </>
   )
 }
 
-function InstallmentCard({ item: i, money, onDelete }: { item: Installment; money: Money; onDelete: () => void }) {
+
+function InstallmentCard({ item: i, money, onDelete }: { item: Installment; money: MoneyFx; onDelete: () => void }) {
+  const m = (v: number) => <Money value={money.value(v)} currency={money.currency} />
   const pct = (i.parcelasPagas / i.totalParcelas) * 100
   const ativo = i.status === 'ATIVO'
   return (
-    <li className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface-2/40 p-4">
+    <li className="flex min-w-0 flex-col gap-3 rounded-card border border-border bg-surface-sunken p-4">
       <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-lg" aria-hidden>
-          {i.categoryIcone ?? '🛍️'}
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-card bg-fill text-title" aria-hidden>
+          {i.categoryIcone ?? <IconTag className="size-4" />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{i.descricao}</p>
-          <p className="truncate text-xs text-muted">
+          <p className="truncate text-caption text-text-muted">
             {i.accountNome} · comprado em {formatDate(i.dataCompra)}
           </p>
         </div>
-        <Button variant="ghost" className="h-8 px-2.5 text-xs" onClick={onDelete} aria-label={`Excluir ${i.descricao}`}>
-          Excluir
-        </Button>
+        <IconButton icon={IconTrash} label={`Excluir ${i.descricao}`} variant="danger-quiet" onClick={onDelete} />
       </div>
 
       <div className="space-y-1.5">
-        <div className="flex items-baseline justify-between gap-2 text-sm">
+        <div className="flex items-baseline justify-between gap-2 text-body">
           <span className="font-bold tabular-nums">
             {i.parcelasPagas}/{i.totalParcelas} parcelas
           </span>
-          <span className="text-xs text-muted tabular-nums">
-            {i.totalParcelas}× de {money.format(i.valorParcela)}
+          <span className="text-caption text-text-muted tabular-nums">
+            {i.totalParcelas}× de {m(i.valorParcela)}
           </span>
         </div>
-        <ProgressBar value={pct} tone={ativo ? 'brand' : 'positive'} label={`Parcelas pagas de ${i.descricao}`} />
+        <Progress value={pct} tone={ativo ? 'brand' : 'positive'} label={`${i.parcelasPagas} de ${i.totalParcelas} parcelas pagas de ${i.descricao}`} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-caption">
         {ativo ? (
           <>
-            <span className="text-muted">
-              Falta <strong className="text-ink tabular-nums">{money.format(i.valorRestante)}</strong>
+            <span className="text-text-muted">
+              Falta <strong className="text-text">{m(i.valorRestante)}</strong>
             </span>
-            <span className="text-muted">
+            <span className="text-text-muted">
               {i.proximaParcela ? `próxima ${formatDate(i.proximaParcela)} · ` : ''}termina {monthLabel(i.ultimaParcela.slice(0, 7))}
             </span>
           </>
         ) : (
           <>
-            <Badge tone="positive">✓ Quitado</Badge>
-            <span className="text-muted">
-              {money.format(i.valorTotal)} · última em {formatDate(i.ultimaParcela)}
+            <Badge tone="positive" icon={IconCheck}>
+              Quitado
+            </Badge>
+            <span className="text-text-muted">
+              {m(i.valorTotal)} · última em {formatDate(i.ultimaParcela)}
             </span>
           </>
         )}
@@ -224,7 +290,7 @@ function NewInstallmentForm({ onDone }: { onDone: () => void }) {
         </Field>
       </div>
       {preview && (
-        <p className="rounded-xl bg-brand-soft px-3 py-2 text-sm font-semibold text-brand-strong">
+        <p className="rounded-control bg-brand-soft px-3 py-2 text-body font-semibold text-brand-text">
           {preview}
           <span className="font-normal"> · os centavos que sobram vão na última</span>
         </p>

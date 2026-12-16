@@ -343,46 +343,6 @@
   }
 }
 
-/*
- * Apelidos TEMPORÁRIOS dos nomes antigos (ink, muted, line…), para as telas
- * continuarem funcionando enquanto migram para os semânticos nas fases 2 a 5.
- * Saem na fase 6.
- */
-@theme inline {
-  --color-ink: var(--color-text);
-  --color-muted: var(--color-text-muted);
-  --color-faint: var(--color-text-subtle);
-  --color-line: var(--color-border);
-  --color-surface-2: var(--color-fill);
-  --color-brand-strong: var(--color-brand-hover);
-  --shadow-card: var(--shadow-raised);
-}
-:root {
-  --bg: var(--color-bg);
-  --surface: var(--color-surface);
-  --surface-2: var(--color-fill);
-  --line: var(--color-border);
-  --ink: var(--color-text);
-  --muted: var(--color-text-muted);
-  --faint: var(--color-text-subtle);
-  --brand: var(--color-brand);
-  --brand-strong: var(--color-brand-hover);
-  --brand-soft: var(--color-brand-soft);
-  --on-brand: var(--color-on-brand);
-  --positive: var(--color-positive);
-  --positive-soft: var(--color-positive-soft);
-  --negative: var(--color-negative);
-  --negative-soft: var(--color-negative-soft);
-  --warning: var(--color-warning);
-  --warning-soft: var(--color-warning-soft);
-  --info: var(--color-info);
-  --info-soft: var(--color-info-soft);
-  --glow-1: var(--color-glow-1);
-  --glow-2: var(--color-glow-2);
-  --glow-3: var(--color-glow-3);
-  --glass: var(--color-glass);
-}
-
 @layer base {
   body {
     @apply bg-bg text-text antialiased;

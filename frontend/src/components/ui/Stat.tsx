@@ -32,9 +32,6 @@ export function Progress({ value, tone = 'brand', label }: { value: number; tone
   )
 }
 
-/** Compatibilidade com o nome antigo. */
-export const ProgressBar = Progress
-
 export type StatTone = 'default' | 'positive' | 'negative' | 'warning'
 
 const valueTones: Record<StatTone, string> = {
@@ -100,13 +97,4 @@ export function Stat({
   ) : (
     <div className={base}>{corpo}</div>
   )
-}
-
-/** Compatibilidade: StatTile antigo (tone vinha como classe CSS). */
-export function StatTile({
-  tone = '',
-  ...props
-}: Omit<Parameters<typeof Stat>[0], 'tone'> & { tone?: string }) {
-  const t: StatTone = tone.includes('negative') ? 'negative' : tone.includes('warning') ? 'warning' : tone.includes('positive') ? 'positive' : 'default'
-  return <Stat tone={t} {...props} />
 }

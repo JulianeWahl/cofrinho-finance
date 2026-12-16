@@ -7,9 +7,11 @@ import { useScope } from '../app/scope'
 import { MonthNav } from '../components/MonthNav'
 import { CategorySelect } from '../components/transactions/CategorySelect'
 import { TransactionRow } from '../components/transactions/TransactionRow'
-import { Badge, Button, buttonStyles, Card, ErrorMessage, inputClass, PageHeader, Segmented, Skeleton, Spinner } from '../components/ui'
+import { IconArrowIn, IconArrowOut, IconImport, IconList, IconSearch } from '../components/icons'
+import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, inputClass, Money, PageHeader, Segmented, Skeleton, Stat } from '../components/ui'
 import { useMoney, useRates } from '../lib/fx'
-import { convert, formatMoney } from '../lib/money'
+import { gastoDoDia, groupByDay } from '../lib/extrato'
+import { convert } from '../lib/money'
 import { currentMonth, monthLabel, monthRange, relativeDayLabel, todayIso } from '../lib/month'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
 import { CurrencyNote, NoAccounts, ScopeGate } from './common'
@@ -51,9 +53,9 @@ export function TransactionsPage() {
         title="Transações"
         subtitle="Tudo o que entrou e saiu, dia a dia."
         actions={
-          <a href={href('/config', { secao: 'importar' })} className={buttonStyles('secondary')}>
+          <ButtonLink href={href('/config', { secao: 'importar' })} icon={IconImport}>
             Importar extrato
-          </a>
+          </ButtonLink>
         }
       />
       <ScopeGate empty={<NoAccounts />}>
@@ -104,32 +106,30 @@ function TransactionsContent() {
   const porDia = useMemo(() => groupByDay(items), [items])
   const tot = totals.data?.porMoeda.find((t) => t.moeda === moeda) ?? totals.data?.porMoeda[0]
 
-  function format(valor: number, origem: Transaction['moeda']) {
+  /** valor na moeda de exibição; sem cotação, fica na moeda original */
+  function exibir(valor: number, origem: Transaction['moeda']) {
     const v = convert(valor, origem, money.currency as DisplayCurrency, rates)
-    return v === null ? formatMoney(valor, origem) : formatMoney(v, money.currency)
+    return v === null ? { value: valor, currency: origem } : { value: v, currency: money.currency }
   }
 
   const filtrando = !!(f.q || f.cat || f.tipo !== 'TODOS' || f.ocultas || f.todo)
+  const limpar = () => replaceQuery({ mes: f.mes === currentMonth() ? undefined : f.mes })
 
   return (
     <>
       <CurrencyNote money={money} source={moeda} />
 
-      {/* filtros */}
-      <div className="space-y-3 rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
+      <section aria-label="Filtros" className="space-y-3 rounded-card border border-border bg-surface p-4 shadow-raised sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative min-w-60 flex-1">
-            <span className="sr-only">Buscar</span>
-            <svg viewBox="0 0 24 24" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="m16 16 4.5 4.5" />
-            </svg>
+            <span className="sr-only">Buscar nas transações</span>
+            <IconSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" />
             <input
               type="search"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               placeholder="Buscar (ex.: mercado, uber)"
-              className={`${inputClass} h-10 w-full pl-9`}
+              className={`${inputClass} w-full pl-9`}
             />
           </label>
           <Segmented
@@ -141,7 +141,7 @@ function TransactionsContent() {
               { value: 'tudo', label: 'Tudo' },
             ]}
           />
-          {!f.todo && <MonthNav value={f.mes} onChange={(m) => setF({ mes: m })} />}
+          {!f.todo && <MonthNav value={f.mes} onChange={(mes) => setF({ mes })} />}
         </div>
 
         <div className="flex flex-wrap items-end gap-3">
@@ -161,77 +161,98 @@ function TransactionsContent() {
             value={f.cat}
             onChange={(cat) => setF({ cat })}
           />
-          <label className="flex h-9 items-center gap-2 text-sm font-medium text-muted">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-body font-medium text-text-muted pointer-fine:min-h-9">
             <input
               type="checkbox"
               checked={f.ocultas}
               onChange={(e) => setF({ ocultas: e.target.checked })}
-              className="size-4 accent-[var(--brand)]"
+              className="size-4 accent-brand"
             />
             Mostrar ocultas
           </label>
           {filtrando && (
-            <Button variant="ghost" onClick={() => replaceQuery({ mes: f.mes === currentMonth() ? undefined : f.mes })}>
+            <Button variant="ghost" onClick={limpar}>
               Limpar filtros
             </Button>
           )}
         </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Stat icon={IconList} label="Lançamentos" loading={totals.isPending} value={tot ? tot.quantidade : 0} />
+        <Stat
+          icon={IconArrowIn}
+          label="Entrou"
+          loading={totals.isPending}
+          value={<Money value={money.value(tot?.receitas ?? 0)} currency={money.currency} sign="always" tone />}
+        />
+        <Stat
+          icon={IconArrowOut}
+          label="Saiu"
+          loading={totals.isPending}
+          value={<Money value={-money.value(tot?.despesas ?? 0)} currency={money.currency} sign="always" />}
+        />
       </div>
 
-      {/* totais */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Stat label="Lançamentos" value={tot ? String(tot.quantidade) : totals.isPending ? null : '0'} />
-        <Stat label="Entrou" value={tot ? money.format(tot.receitas) : totals.isPending ? null : money.format(0)} tone="text-positive" />
-        <Stat label="Saiu" value={tot ? money.format(tot.despesas) : totals.isPending ? null : money.format(0)} />
-      </div>
-
-      {/* lista */}
       <Card
+        padding="none"
         title={f.todo ? 'Todo o período' : <span className="first-letter:uppercase">{monthLabel(f.mes)}</span>}
         subtitle={list.data ? `${total} lançamento(s)${f.q ? ` com "${f.q}"` : ''}` : undefined}
-        className="p-0! sm:p-0! [&>header]:px-5 [&>header]:pt-5"
       >
-        {list.error ? (
-          <div className="p-5">
-            <ErrorMessage error={list.error} />
+        {list.error && list.data === undefined ? (
+          <div className="px-5 pb-5">
+            <ErrorState error={list.error} onRetry={() => void list.refetch()} retrying={list.isRefetching} />
           </div>
         ) : list.isPending ? (
-          <Spinner />
+          <ul className="divide-y divide-border" aria-label="Carregando transações">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <li key={i} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                <Skeleton className="size-10 rounded-control" />
+                <span className="flex-1">
+                  <Skeleton className="h-4 w-1/2" />
+                </span>
+                <Skeleton className="h-4 w-20" />
+              </li>
+            ))}
+          </ul>
         ) : items.length === 0 ? (
-          <div className="px-5 pb-10 pt-4 text-center">
-            <p className="text-3xl" aria-hidden>
-              🔍
-            </p>
-            <p className="mt-2 font-semibold">Nada por aqui</p>
-            <p className="mt-1 text-sm text-muted">
-              {filtrando ? 'Nenhuma transação com esses filtros.' : 'Nenhuma transação neste mês ainda.'}
-            </p>
-          </div>
+          <EmptyState
+            title="Nada por aqui"
+            action={
+              filtrando ? (
+                <Button onClick={limpar}>Limpar filtros</Button>
+              ) : (
+                <ButtonLink href={href('/config', { secao: 'importar' })} icon={IconImport}>
+                  Importar extrato
+                </ButtonLink>
+              )
+            }
+          >
+            {filtrando ? 'Nenhuma transação com esses filtros.' : 'Nenhuma transação neste mês ainda.'}
+          </EmptyState>
         ) : (
-          <div className={list.isPlaceholderData ? 'opacity-60 transition-opacity' : ''}>
+          <div className={list.isPlaceholderData ? 'opacity-60 transition-opacity duration-base' : ''}>
             {porDia.map(([dia, ts]) => {
-              const gasto = ts
-                .filter((t) => t.tipo === 'DESPESA' && !t.transferId && !t.oculta)
-                .reduce((s, t) => s + (convert(t.valor, t.moeda, money.currency as DisplayCurrency, rates) ?? t.valor), 0)
+              const gasto = gastoDoDia(ts, (t) => convert(t.valor, t.moeda, money.currency as DisplayCurrency, rates) ?? t.valor)
               return (
                 <section key={dia} aria-label={relativeDayLabel(dia)}>
-                  <header className="flex items-center justify-between border-y border-line bg-surface-2/60 px-4 py-1.5 text-xs font-semibold text-muted sm:px-5">
-                    <span className="flex items-center gap-2">
+                  <h3 className="flex items-center justify-between border-y border-border bg-surface-sunken px-4 py-1.5 text-caption text-text-muted sm:px-5">
+                    <span className="flex items-center gap-2 first-letter:uppercase">
                       {relativeDayLabel(dia)}
                       {dia > hoje && <Badge tone="info">previsto</Badge>}
                     </span>
                     {gasto > 0 && (
-                      <span className="tabular-nums">
-                        {dia > hoje ? 'vai sair' : 'gastou'} {formatMoney(gasto, money.currency)}
+                      <span className="font-normal">
+                        {dia > hoje ? 'vai sair' : 'saiu'} <Money value={gasto} currency={money.currency} />
                       </span>
                     )}
-                  </header>
-                  <ul className="divide-y divide-line">
+                  </h3>
+                  <ul className="divide-y divide-border">
                     {ts.map((t) => (
                       <TransactionRow
                         key={t.id}
                         t={t}
-                        format={format}
+                        exibir={exibir}
                         busy={setOculta.isPending && setOculta.variables?.id === t.id}
                         onToggleOculta={(x) => setOculta.mutate({ id: x.id, oculta: !x.oculta })}
                       />
@@ -240,9 +261,12 @@ function TransactionsContent() {
                 </section>
               )
             })}
+            <p className="sr-only" aria-live="polite">
+              {items.length} de {total} lançamentos carregados
+            </p>
             {list.hasNextPage && (
-              <div className="border-t border-line p-4 text-center">
-                <Button onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+              <div className="border-t border-border p-4 text-center">
+                <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
                   {list.isFetchingNextPage ? 'Carregando…' : `Carregar mais (${total - items.length} restantes)`}
                 </Button>
               </div>
@@ -250,28 +274,7 @@ function TransactionsContent() {
           </div>
         )}
       </Card>
-      {setOculta.error && <ErrorMessage error={setOculta.error} />}
+      {setOculta.error ? <ErrorState error={setOculta.error} /> : null}
     </>
   )
-}
-
-function Stat({ label, value, tone = '' }: { label: string; value: string | null; tone?: string }) {
-  return (
-    <div className="min-w-0 rounded-2xl border border-line bg-surface px-3 py-3 shadow-card sm:px-4">
-      <p className="text-[11px] font-semibold text-muted">{label}</p>
-      <p className={`mt-0.5 text-[13px] font-extrabold tracking-tight tabular-nums break-words sm:text-lg ${tone}`}>
-        {value ?? <Skeleton className="h-5 w-20" />}
-      </p>
-    </div>
-  )
-}
-
-function groupByDay(items: Transaction[]): [string, Transaction[]][] {
-  const map = new Map<string, Transaction[]>()
-  for (const t of items) {
-    const l = map.get(t.data)
-    if (l) l.push(t)
-    else map.set(t.data, [t])
-  }
-  return [...map.entries()]
 }

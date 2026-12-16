@@ -15,7 +15,7 @@ import {
   Card,
   ConfirmDialog,
   Dialog,
-  ErrorMessage,
+  ErrorState,
   Field,
   Money,
   PageHeader,
@@ -105,7 +105,7 @@ function Perfil() {
               <TextInput value={me.data?.email ?? ''} readOnly disabled />
             </Field>
           </div>
-          {salvar.error ? <ErrorMessage error={salvar.error} /> : null}
+          {salvar.error ? <ErrorState error={salvar.error} /> : null}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Button onClick={logout}>
               <IconLogout className="size-4" /> Sair

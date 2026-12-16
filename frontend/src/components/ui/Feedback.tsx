@@ -61,11 +61,6 @@ export function ErrorState({
   )
 }
 
-/** Compatibilidade: erro sem botão de tentar de novo. */
-export function ErrorMessage({ error }: { error: unknown }) {
-  return <ErrorState error={error} />
-}
-
 /** Vazio dentro de um card (uma linha de texto). */
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-10 text-center text-body text-text-muted">{children}</p>
