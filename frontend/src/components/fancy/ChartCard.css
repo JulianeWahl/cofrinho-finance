@@ -3,16 +3,22 @@
  * MIT License, Copyright (c) Cobp (Fabio Cobb)
  *
  * Adaptado ao cofrinho: classes com prefixo cf-chart, tamanho fluido, linhas geradas dos
- * gastos reais (período atual em rosa, período anterior em branco), desenho uma vez só
+ * gastos reais (período atual em rosa, período anterior tracejado), desenho uma vez só
  * (sem apagar em loop, para dar pra ler) e dica ao passar o dedo/mouse.
+ * Cores só dos tokens: o elemento leva data-theme="dark" (ilha escura), então
+ * --color-text, --color-bg… valem os do escuro aqui dentro, nos dois temas do app.
  */
 .cf-chart {
   position: relative;
   width: 100%;
-  border-radius: 32px;
+  border-radius: var(--radius-panel);
   padding: 1.6px;
-  background: linear-gradient(to top, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.06));
-  box-shadow: 0 0 80px -10px color-mix(in srgb, var(--brand) 22%, transparent);
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--color-text) 55%, transparent),
+    color-mix(in oklab, var(--color-text) 6%, transparent)
+  );
+  box-shadow: 0 0 80px -10px color-mix(in oklab, var(--color-chart-brand) 22%, transparent);
   isolation: isolate;
 }
 .cf-chart::before {
@@ -23,7 +29,7 @@
   transform: translateX(-50%);
   width: 80px;
   height: 80px;
-  background-color: var(--brand);
+  background-color: var(--color-chart-brand);
   opacity: 0.55;
   z-index: -10;
   filter: blur(70px);
@@ -32,12 +38,12 @@
   width: 100%;
   height: 100%;
   min-height: 300px;
-  background: radial-gradient(ellipse at center, #1b1b1b, #000000);
-  border-radius: 31px;
+  background: radial-gradient(ellipse at center, var(--color-surface-raised), var(--color-bg));
+  border-radius: calc(var(--radius-panel) - 1px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  color: #fff;
+  color: var(--color-text);
 }
 
 .cf-chart-tags {
@@ -45,7 +51,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  padding: 20px 20px 14px;
+  padding: 16px 16px 10px;
 }
 .cf-chart-radio {
   position: relative;
@@ -53,15 +59,15 @@
   align-items: center;
   justify-content: center;
   flex: 1;
-  max-width: 52px;
-  border-radius: 12px;
-  color: #a7a7a7;
-  font-size: 11px;
+  max-width: 56px;
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
   font-weight: 600;
   cursor: pointer;
 }
 .cf-chart-radio:hover {
-  color: #fff;
+  color: var(--color-text);
 }
 .cf-chart-radio input {
   position: absolute;
@@ -71,30 +77,42 @@
 .cf-chart-radio .cf-chart-name {
   position: relative;
   width: 100%;
+  /* alvo de toque de 44px; com mouse pode ser mais baixo */
+  min-height: 44px;
   padding: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   z-index: 1;
-  transition: transform 0.2s ease;
+  transition: transform var(--motion-base) var(--ease-out);
+}
+@media (pointer: fine) {
+  .cf-chart-radio .cf-chart-name {
+    min-height: 32px;
+  }
 }
 .cf-chart-radio input:focus-visible + .cf-chart-name {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 .cf-chart-radio input:checked + .cf-chart-name {
-  color: #fff;
-  background: linear-gradient(15deg, #898989, #181818, #000000);
+  color: var(--color-text);
+  background: linear-gradient(
+    15deg,
+    color-mix(in oklab, var(--color-text) 50%, var(--color-bg)),
+    var(--color-surface),
+    var(--color-bg)
+  );
   transform: scale(1.1);
 }
 .cf-chart-radio input:checked + .cf-chart-name::before {
   position: absolute;
-  background-color: #212121;
+  background-color: var(--color-surface-raised);
   content: '';
   inset: 1px;
   z-index: -1;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
 }
 
 .cf-chart-texts {
@@ -104,51 +122,80 @@
   font-weight: 500;
 }
 .cf-chart-label {
-  font-size: 12px;
-  color: #a7a7a7;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  color: var(--color-text-muted);
 }
 .cf-chart-title {
-  font-size: 28px;
+  font-size: var(--text-h1);
+  line-height: var(--text-h1--line-height);
   font-weight: 650;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  background-image: linear-gradient(to top left, #9d174d, #ffb3cf, #e5e5e5);
+  /* do rosa ao texto: todas as paradas com contraste alto sobre o fundo escuro */
+  background-image: linear-gradient(
+    to top left,
+    var(--color-chart-brand),
+    color-mix(in oklab, var(--color-chart-brand) 40%, var(--color-text)),
+    var(--color-text)
+  );
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
 }
 .cf-chart-change {
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
-  color: #d4d4d8;
+  color: var(--color-text-muted);
 }
 .cf-chart-change b {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-weight: 650;
 }
+.cf-chart-arrow {
+  width: 14px;
+  height: 14px;
+}
 .cf-chart-change.is-up b {
-  color: #ff7a7a;
+  color: var(--color-negative);
 }
 .cf-chart-change.is-down b {
-  color: #5fe3a1;
+  color: var(--color-positive);
+}
+.cf-chart-note {
+  margin-top: 2px;
+  font-size: var(--text-caption);
+  font-weight: 400;
+  color: var(--color-text-subtle);
 }
 
 .cf-chart-legend {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 4px 14px;
   padding: 8px 20px 0;
-  font-size: 11px;
-  color: #a7a7a7;
+  font-size: var(--text-caption);
+  font-weight: 400;
+  color: var(--color-text-muted);
 }
-.cf-chart-legend span {
+.cf-chart-legend li {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.cf-chart-legend i {
+.cf-chart-sw {
   display: inline-block;
-  width: 14px;
+  width: 16px;
+}
+.cf-chart-sw.is-atual {
   height: 2px;
   border-radius: 2px;
+  background: var(--color-chart-brand);
+}
+.cf-chart-sw.is-prev {
+  border-top: 2px dashed color-mix(in oklab, var(--color-text) 55%, transparent);
 }
 
 .cf-chart-lines {
@@ -177,22 +224,34 @@
   margin: 0 18px;
   background: linear-gradient(
     to top,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.05) 50%,
-    rgba(255, 255, 255, 0) 100%
+    transparent 0%,
+    color-mix(in oklab, var(--color-text) 5%, transparent) 50%,
+    transparent 100%
   );
+}
+
+.cf-stop-brand {
+  stop-color: var(--color-chart-brand);
+}
+.cf-stop-brand-light {
+  stop-color: color-mix(in oklab, var(--color-chart-brand) 35%, var(--color-text));
 }
 
 .cf-chart-path {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 1500;
-  animation: cf-chart-draw 2.4s ease forwards;
 }
+.cf-chart-path.is-atual {
+  stroke-dasharray: 1500;
+  animation: cf-chart-draw 2.4s var(--ease-out) forwards;
+}
+/* anterior: tracejado (a diferença não fica só na cor) e aparece depois */
 .cf-chart-path.is-prev {
-  animation-delay: 0.6s;
-  stroke-dashoffset: 1500;
+  stroke: color-mix(in oklab, var(--color-text) 45%, transparent);
+  stroke-dasharray: 5 5;
+  opacity: 0;
+  animation: cf-chart-fade 0.8s var(--ease-out) 0.6s forwards;
 }
 @keyframes cf-chart-draw {
   0% {
@@ -204,31 +263,58 @@
     opacity: 1;
   }
 }
+@keyframes cf-chart-fade {
+  to {
+    opacity: 1;
+  }
+}
 
 .cf-chart-hover {
   pointer-events: none;
+}
+.cf-chart-cross {
+  stroke: color-mix(in oklab, var(--color-text) 25%, transparent);
+}
+.cf-chart-dot {
+  stroke: var(--color-bg);
+}
+.cf-chart-dot.is-prev {
+  fill: color-mix(in oklab, var(--color-text) 60%, var(--color-bg));
+}
+.cf-chart-dot.is-atual {
+  fill: var(--color-chart-brand);
 }
 .cf-chart-tip {
   position: absolute;
   top: 6px;
   transform: translateX(-50%);
   padding: 6px 9px;
-  border-radius: 10px;
-  background: rgba(24, 24, 27, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 11px;
+  border-radius: var(--radius-field);
+  background: color-mix(in oklab, var(--color-surface-overlay) 94%, transparent);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-caption);
   line-height: 1.35;
   white-space: nowrap;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
 .cf-chart-tip span {
-  color: #a7a7a7;
+  color: var(--color-text-muted);
+}
+
+.cf-chart-error {
+  padding: 16px 20px 20px;
+}
+.cf-chart-table {
+  padding: 0 20px 14px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cf-chart-path {
+  .cf-chart-path.is-atual,
+  .cf-chart-path.is-prev {
     animation: none;
     stroke-dashoffset: 0;
+    opacity: 1;
   }
 }

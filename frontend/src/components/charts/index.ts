@@ -1,0 +1,11 @@
+/** Peças comuns dos gráficos: dica, legenda, tabela, eixos e a listra das saídas. */
+export { useChartAxes } from './axis'
+export { ChartLegend } from './ChartLegend'
+export { ChartTable } from './ChartTable'
+export type { ChartColumn } from './ChartTable'
+export { ChartTooltip } from './ChartTooltip'
+export type { TooltipRow } from './ChartTooltip'
+export { ExpenseHatch } from './patterns'
+export { useSvgId } from './useSvgId'
+export { SwatchMark } from './Swatch'
+export type { Swatch } from './Swatch'

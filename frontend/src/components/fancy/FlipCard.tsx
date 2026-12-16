@@ -19,6 +19,7 @@ function diaMes(iso: string): string {
  * Cartão preto que vira: na frente a fatura aberta e o vencimento, no verso o limite.
  * No computador vira ao passar o mouse; no celular, com um toque.
  * O tamanho todo acompanha `size` (px do font-size; 16 = 240×154).
+ * "Ilha escura" (data-theme="dark"): o cartão é preto nos dois temas do app.
  */
 export function FlipCard({
   card,
@@ -40,6 +41,7 @@ export function FlipCard({
   return (
     <div
       className={`cf-flip ${virado ? 'is-flipped' : ''} ${className}`}
+      data-theme="dark"
       style={{ fontSize: size }}
       role="button"
       tabIndex={0}
@@ -56,10 +58,10 @@ export function FlipCard({
         <div className="cf-flip-front">
           <p className="cf-flip-heading">{(card.instituicao ?? 'cofrinho').toUpperCase()}</p>
           <svg className="cf-flip-logo" viewBox="0 0 48 48" aria-hidden>
-            <path fill="#ff5c93" d="M32 10A14 14 0 1 0 32 38A14 14 0 1 0 32 10Z" />
-            <path fill="#7c3aed" d="M16 10A14 14 0 1 0 16 38A14 14 0 1 0 16 10Z" />
+            <path className="cf-flip-logo-a" d="M32 10A14 14 0 1 0 32 38A14 14 0 1 0 32 10Z" />
+            <path className="cf-flip-logo-b" d="M16 10A14 14 0 1 0 16 38A14 14 0 1 0 16 10Z" />
             <path
-              fill="#c2417f"
+              className="cf-flip-logo-c"
               d="M18,24c0,4.755,2.376,8.95,6,11.48c3.624-2.53,6-6.725,6-11.48s-2.376-8.95-6-11.48 C20.376,15.05,18,19.245,18,24z"
             />
           </svg>

@@ -4,16 +4,34 @@
  *
  * Adaptado ao cofrinho: classes com prefixo cf-flip, medidas em em (o tamanho do cartão
  * inteiro muda pelo font-size), toque vira o cartão no celular e o verso mostra o limite.
+ * Cores só dos tokens: o elemento leva data-theme="dark" (ilha escura).
  */
 .cf-flip {
   background-color: transparent;
   width: 15em;
   height: 9.625em;
   perspective: 1000px;
-  color: white;
+  color: var(--color-text);
   font-size: 16px;
+  border-radius: 1em;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+.cf-flip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+/* logo de dois círculos: rosa da marca, violeta do brilho e a mistura no meio */
+.cf-flip-logo-a {
+  fill: var(--color-mascot-blush);
+}
+.cf-flip-logo-b {
+  fill: var(--color-glow-2);
+}
+.cf-flip-logo-c {
+  fill: color-mix(in oklab, var(--color-mascot-blush) 55%, var(--color-glow-2));
 }
 
 .cf-flip p {
@@ -97,12 +115,18 @@
   width: 15em;
   height: 1.5em;
   top: 2.4em;
-  background: repeating-linear-gradient(45deg, #303030, #303030 10px, #202020 10px, #202020 20px);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-surface-overlay),
+    var(--color-surface-overlay) 10px,
+    var(--color-surface-raised) 10px,
+    var(--color-surface-raised) 20px
+  );
 }
 
 .cf-flip-mstrip {
   position: absolute;
-  background-color: rgb(255, 255, 255);
+  background-color: var(--color-text);
   width: 8em;
   height: 0.8em;
   top: 5em;
@@ -112,7 +136,7 @@
 
 .cf-flip-sstrip {
   position: absolute;
-  background-color: rgb(255, 255, 255);
+  background-color: var(--color-text);
   width: 4.1em;
   height: 0.8em;
   top: 5em;
@@ -125,7 +149,7 @@
   text-align: center;
   font-size: .55em;
   line-height: 1.45em;
-  color: black;
+  color: var(--color-text-inverse);
 }
 
 /* verso: limite e datas, abaixo das faixas */
@@ -174,7 +198,7 @@
 
 .cf-flip-front,
 .cf-flip-back {
-  box-shadow: rgba(0, 0, 0, 0.4) 0px 2px 2px, rgba(0, 0, 0, 0.3) 0px 7px 13px -3px, rgba(0, 0, 0, 0.2) 0px -1px 0px inset;
+  box-shadow: var(--shadow-overlay);
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -184,14 +208,11 @@
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   border-radius: 1em;
-  background-color: #171717;
+  background-color: var(--color-surface);
+  /* contorno fino: destaca o cartão preto no fundo claro e some no escuro */
+  outline: 1px solid var(--color-border);
+  outline-offset: -1px;
   overflow: hidden;
-}
-
-/* no tema claro o cartão continua preto, com um contorno para destacar do fundo */
-:root[data-theme="light"] .cf-flip-front,
-:root[data-theme="light"] .cf-flip-back {
-  outline: 1px solid rgb(0 0 0 / 0.06);
 }
 
 .cf-flip-back {

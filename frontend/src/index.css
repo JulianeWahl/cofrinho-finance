@@ -163,6 +163,20 @@
   --color-chart-5: var(--color-cat-5-light);
   --color-chart-6: var(--color-cat-6-light);
   --color-chart-7: var(--color-cat-7-light);
+  /* listra fina das saídas (pouco contraste com a própria cor) */
+  --color-chart-expense-stripe: color-mix(in oklab, var(--color-red-600) 72%, var(--color-white));
+
+  /* calendário de calor: um tom só (rosa), do mais claro ao mais forte, e o texto em cima */
+  --color-heat-0: var(--color-gray-100);
+  --color-heat-1: var(--color-brand-100);
+  --color-heat-2: var(--color-brand-200);
+  --color-heat-3: var(--color-brand-400);
+  --color-heat-4: var(--color-brand-600);
+  --color-on-heat-0: var(--color-gray-500);
+  --color-on-heat-1: var(--color-gray-950);
+  --color-on-heat-2: var(--color-gray-950);
+  --color-on-heat-3: var(--color-brand-ink);
+  --color-on-heat-4: var(--color-white);
 
   --color-glow-1: var(--color-glow-pink);
   --color-glow-2: var(--color-glow-violet);
@@ -237,7 +251,11 @@
 }
 
 /* escuro em camadas: nada de preto puro; cada nível acima clareia um degrau */
-:root[data-theme="dark"] {
+/*
+ * Vale no <html> e em qualquer "ilha escura" (data-theme="dark" num elemento, como
+ * o ChartCard e o FlipCard, que ficam escuros também no tema claro).
+ */
+[data-theme="dark"] {
   --color-bg: var(--color-gray-950);
   --color-surface: var(--color-gray-900);
   --color-surface-raised: var(--color-gray-850);
@@ -285,6 +303,18 @@
   --color-chart-5: var(--color-cat-5-dark);
   --color-chart-6: var(--color-cat-6-dark);
   --color-chart-7: var(--color-cat-7-dark);
+  --color-chart-expense-stripe: color-mix(in oklab, var(--color-red-500) 70%, var(--color-black));
+
+  --color-heat-0: var(--color-gray-825);
+  --color-heat-1: var(--color-brand-950);
+  --color-heat-2: var(--color-brand-800);
+  --color-heat-3: var(--color-brand-600);
+  --color-heat-4: var(--color-brand-400);
+  --color-on-heat-0: var(--color-gray-400);
+  --color-on-heat-1: var(--color-gray-975);
+  --color-on-heat-2: var(--color-gray-975);
+  --color-on-heat-3: var(--color-white);
+  --color-on-heat-4: var(--color-brand-ink);
 
   --color-glow-1: var(--color-glow-pink-dark);
   --color-glow-2: var(--color-glow-violet-dark);
@@ -395,6 +425,29 @@
     radial-gradient(45% 80% at 55% 0%, color-mix(in oklab, var(--color-glow-2) 50%, transparent), transparent 70%),
     radial-gradient(35% 70% at 88% 25%, color-mix(in oklab, var(--color-glow-3) 45%, transparent), transparent 70%);
   filter: blur(28px);
+}
+
+/*
+ * Listra fina das saídas nas legendas e dicas (HTML). No SVG dos gráficos a mesma
+ * listra vem do <ExpenseHatch> (components/charts/patterns.tsx). Cor nunca sozinha:
+ * a textura separa entradas de saídas também para quem não distingue verde de vermelho.
+ */
+@utility hatch-expense {
+  background-color: var(--color-chart-expense);
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--color-chart-expense-stripe) 0 1.5px,
+    transparent 1.5px 5px
+  );
+}
+
+/* <summary> sem o triângulo padrão (o Safari usa o pseudo-elemento próprio) */
+@utility summary-plain {
+  list-style: none;
+  cursor: pointer;
+  &::-webkit-details-marker {
+    display: none;
+  }
 }
 
 /*

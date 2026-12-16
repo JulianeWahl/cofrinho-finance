@@ -81,7 +81,7 @@ export function Stat({
         )}
         {label}
       </p>
-      <p className={`mt-2 truncate text-h2 tabular-nums sm:text-h1 ${valueTones[tone]}`}>
+      <p className={`mt-2 truncate text-title tabular-nums sm:text-h1 ${valueTones[tone]}`}>
         {loading ? <Skeleton className="h-7 w-28" /> : value}
       </p>
       {progress !== undefined && !loading && (
@@ -89,7 +89,7 @@ export function Stat({
           <Progress value={progress} label={progressLabel ?? label} tone={progress >= 80 ? 'negative' : 'brand'} />
         </span>
       )}
-      {hint && <p className="mt-1 truncate text-caption text-text-subtle">{hint}</p>}
+      {hint && <p className="mt-1 text-caption text-text-subtle">{hint}</p>}
     </>
   )
   const base = `block min-w-0 rounded-card border border-border bg-surface p-4 shadow-raised sm:p-5 ${className}`

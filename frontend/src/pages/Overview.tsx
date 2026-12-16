@@ -17,15 +17,14 @@ import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
 import { ChartCard } from '../components/fancy/ChartCard'
 import { FlipCard } from '../components/fancy/FlipCard'
-import { IconCard, IconInstallments, IconRepeat, IconWallet } from '../components/icons'
 import { MonthlyChart } from '../components/MonthlyChart'
 import { MonthNav } from '../components/MonthNav'
 import { AccountsCard } from '../components/overview/AccountsCard'
 import { CategoryBreakdown } from '../components/overview/CategoryBreakdown'
 import { InsightHero } from '../components/overview/InsightHero'
+import { OverviewKpis } from '../components/overview/OverviewKpis'
 import { PaceChart } from '../components/overview/PaceChart'
 import { SpendingCalendar } from '../components/overview/SpendingCalendar'
-import { Skeleton } from '../components/ui'
 import { useMoney } from '../lib/fx'
 import { currentMonth, monthRange, todayIso } from '../lib/month'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
@@ -51,7 +50,7 @@ export function Overview() {
         <div aria-hidden className="hero-glow pointer-events-none absolute -inset-x-10 -top-16 h-56 opacity-90" />
         <div className="relative flex flex-wrap items-end justify-between gap-3 pt-2 pb-1">
           <div>
-            <h1 className="text-[34px] leading-[1.05] font-extrabold tracking-tight sm:text-[42px]">
+            <h1 className="text-display sm:text-hero">
               {saudacao()}
               {nome ? (
                 <>
@@ -59,7 +58,7 @@ export function Overview() {
                 </>
               ) : null}
             </h1>
-            <p className="mt-2 text-sm text-muted">Veja como o seu dinheiro está se comportando.</p>
+            <p className="mt-2 text-body text-text-muted">Veja como o seu dinheiro está se comportando.</p>
           </div>
           <MonthNav value={mes} onChange={(m) => replaceQuery({ mes: m === atual ? undefined : m })} />
         </div>
@@ -95,8 +94,6 @@ function OverviewContent({ mes }: { mes: string }) {
   )
   const parcelas = installments.data?.resumos.find((r) => r.moeda === moeda)
   const assinaturas = subscriptions.data?.resumos.find((r) => r.moeda === moeda)
-  const limite = cartoes.reduce((t, c) => t + c.limite, 0)
-  const disponivel = cartoes.reduce((t, c) => t + Math.max(0, c.disponivel), 0)
 
   const contas =
     scope.kind === 'account' ? accounts.filter((a) => a.id === scope.id) : accounts.filter((a) => a.moeda === moeda)
@@ -104,60 +101,37 @@ function OverviewContent({ mes }: { mes: string }) {
   return (
     <>
       <CurrencyNote money={money} source={moeda} />
-      <InsightHero data={insights.data} isLoading={insights.isPending} error={insights.error} />
+      <InsightHero query={insights} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Widget
-          icon={IconWallet}
-          label="Saldo"
-          value={summary.data ? money.format(summary.data.saldo) : undefined}
-          note={summary.data ? `${money.format(summary.data.saldoAnterior)} no início do mês` : undefined}
-        />
-        <Widget
-          icon={IconRepeat}
-          label="Fluxo do mês"
-          tone={summary.data && summary.data.resultado < 0 ? 'negative' : 'positive'}
-          value={summary.data ? `${summary.data.resultado > 0 ? '+' : ''}${money.format(summary.data.resultado)}` : undefined}
-          note={
-            summary.data
-              ? `↑ ${money.formatCompact(summary.data.totalEntradas)}  ↓ ${money.formatCompact(summary.data.totalSaidas)}`
-              : undefined
-          }
-        />
-        <Widget
-          icon={IconCard}
-          label="Limite disponível"
-          to={href('/panorama/cartoes')}
-          value={cards.data ? (cartoes.length ? money.format(disponivel) : '—') : undefined}
-          note={cartoes.length ? `de ${money.formatCompact(limite)}` : 'nenhum cartão'}
-          bar={limite > 0 ? 1 - disponivel / limite : undefined}
-        />
-        <Widget
-          icon={IconInstallments}
-          label="Parcelas e assinaturas"
-          to={href('/panorama/parcelas')}
-          value={
-            installments.data && subscriptions.data
-              ? money.format((parcelas?.parcelasDoMes ?? 0) + (assinaturas?.gastoMensal ?? 0))
-              : undefined
-          }
-          note={`${parcelas?.emAndamento ?? 0} parcelamento(s) · ${assinaturas?.ativas ?? 0} assinatura(s)`}
-        />
-      </div>
+      <OverviewKpis
+        summary={summary}
+        cards={cards}
+        installments={installments}
+        subscriptions={subscriptions}
+        cartoes={cartoes}
+        parcelas={parcelas}
+        assinaturas={assinaturas}
+        money={money}
+      />
 
       <div className="grid gap-5 lg:grid-cols-5">
         <div className="lg:col-span-3">
-          <ChartCard params={params} ready={ready} money={money} />
+          <PaceChart query={pace} money={money} />
         </div>
-        <div className="flex flex-col gap-3 lg:col-span-2">
+        <section aria-labelledby="cartoes-titulo" className="flex flex-col gap-3 lg:col-span-2">
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-[15px] font-bold tracking-tight">Cartões</h2>
-            <a href={href('/panorama/cartoes')} className="text-xs font-semibold text-brand">
+            <h2 id="cartoes-titulo" className="text-title">
+              Cartões
+            </h2>
+            <a
+              href={href('/panorama/cartoes')}
+              className="hit-44 text-caption font-semibold text-brand-text underline-offset-2 hover:underline"
+            >
               Ver todos →
             </a>
           </div>
           {cartoes.length === 0 ? (
-            <p className="rounded-card border border-dashed border-line p-6 text-center text-sm text-muted">
+            <p className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted">
               Nenhum cartão {scope.kind === 'account' ? 'nesta conta' : `em ${moeda}`}.{' '}
               <button
                 type="button"
@@ -174,89 +148,28 @@ function OverviewContent({ mes }: { mes: string }) {
               ))}
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <PaceChart data={pace.data} money={money} isLoading={pace.isPending} error={pace.error} />
-        </div>
         <div className="lg:col-span-2">
-          <CategoryBreakdown
-            data={categorias.data}
-            money={money}
-            nivel={nivel}
-            onNivel={setNivel}
-            isLoading={categorias.isPending}
-            error={categorias.error}
-          />
+          <CategoryBreakdown query={categorias} money={money} nivel={nivel} onNivel={setNivel} />
+        </div>
+        <div className="lg:col-span-3">
+          <SpendingCalendar mes={mes} query={heatmap} money={money} />
         </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-5">
         <div className="lg:col-span-3">
-          <SpendingCalendar mes={mes} data={heatmap.data} money={money} isLoading={heatmap.isPending} error={heatmap.error} />
+          <ChartCard params={params} ready={ready} money={money} />
         </div>
         <div className="lg:col-span-2">
           <AccountsCard accounts={contas} money={money} />
         </div>
       </div>
 
-      <MonthlyChart data={monthly.data} money={money} isLoading={monthly.isPending} error={monthly.error} />
+      <MonthlyChart query={monthly} money={money} />
     </>
-  )
-}
-
-function Widget({
-  icon: Icon,
-  label,
-  value,
-  note,
-  tone,
-  to,
-  bar,
-}: {
-  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>
-  label: string
-  value: string | undefined
-  note?: string
-  tone?: 'positive' | 'negative'
-  to?: string
-  bar?: number
-}) {
-  const conteudo = (
-    <>
-      <span className="flex items-center gap-2 text-xs font-semibold text-muted">
-        <span className="flex size-7 items-center justify-center rounded-full bg-surface-2 text-brand">
-          <Icon className="size-4" />
-        </span>
-        {label}
-      </span>
-      {value === undefined ? (
-        <Skeleton className="mt-3 h-7 w-28" />
-      ) : (
-        <span
-          className={`mt-3 block truncate text-xl font-bold tracking-tight tabular-nums sm:text-2xl ${
-            tone === 'negative' ? 'text-negative' : tone === 'positive' ? 'text-positive' : ''
-          }`}
-        >
-          {value}
-        </span>
-      )}
-      {bar !== undefined && (
-        <span className="mt-2 block h-1 overflow-hidden rounded-full bg-surface-2">
-          <span className="block h-full rounded-full bg-brand" style={{ width: `${Math.min(100, Math.max(0, bar * 100))}%` }} />
-        </span>
-      )}
-      {note && <span className="mt-1.5 block truncate text-[11px] text-muted">{note}</span>}
-    </>
-  )
-  const cls = 'block rounded-card border border-line bg-surface/80 p-4 backdrop-blur sm:p-5'
-  return to ? (
-    <a href={to} className={`${cls} transition-colors hover:border-faint`}>
-      {conteudo}
-    </a>
-  ) : (
-    <div className={cls}>{conteudo}</div>
   )
 }

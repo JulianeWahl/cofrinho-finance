@@ -6,11 +6,12 @@ import type { Account, CardInfo, InvoiceSummary, Moeda } from '../api/types'
 import { useScope } from '../app/scope'
 import { FlipCard } from '../components/fancy/FlipCard'
 import { AccountSelect, Dialog, DialogForm, Field, TextInput } from '../components/forms'
-import { Badge, Button, Card, inputClass, Empty, EmptyState, ErrorMessage, PageHeader, ProgressBar, Segmented, Spinner, StatTile } from '../components/ui'
+import { Badge, Button, Card, inputClass, Money as MoneyValue, Empty, EmptyState, ErrorMessage, PageHeader, ProgressBar, Segmented, Spinner, StatTile } from '../components/ui'
+import { ChartTable, ChartTooltip, useChartAxes } from '../components/charts'
 import { useChartTheme } from '../lib/chartTheme'
 import { useMoney } from '../lib/fx'
 import type { Money } from '../lib/fx'
-import { formatDate, formatDayMonth, formatMoneyCompact, formatMonth, parseMoney } from '../lib/money'
+import { formatDate, formatDayMonth, formatMoney, formatMonth, parseMoney } from '../lib/money'
 import { monthLabel, todayIso } from '../lib/month'
 import { replaceQuery, useRouteQuery } from '../lib/router'
 import { CurrencyNote, NoAccounts, ScopeGate } from './common'
@@ -200,71 +201,80 @@ function InvoiceChart({
   money: Money
 }) {
   const theme = useChartTheme()
+  const axes = useChartAxes(theme, money.currency)
   if (faturas.every((f) => f.total === 0)) return <Empty>Nenhuma compra neste cartão ainda.</Empty>
+  const cur = money.currency
   const points = faturas.map((f) => ({ ...f, exib: money.value(f.total) }))
-  const opacity = (f: InvoiceSummary) => (f.mes === selecionada ? 1 : f.mes > aberta ? 0.45 : 0.65)
+  const opacity = (f: InvoiceSummary) => (f.mes === selecionada ? 1 : f.mes > aberta ? 0.45 : 0.7)
+  const estado = (f: InvoiceSummary) => (f.mes === aberta ? 'aberta' : f.mes > aberta ? 'futura' : 'passada')
+  const maior = points.reduce((x, y) => (y.exib > x.exib ? y : x), points[0])
+  const resumo =
+    `Total de cada fatura, de ${monthLabel(points[0].mes)} a ${monthLabel(points[points.length - 1].mes)}. ` +
+    `Maior fatura: ${monthLabel(maior.mes)}, ${formatMoney(maior.exib, cur)}. As futuras já têm as parcelas programadas.`
 
   return (
-    <div className="h-64">
-      <ResponsiveContainer>
-        <BarChart data={points} barCategoryGap="22%" margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke={theme.grid} vertical={false} />
-          <XAxis
-            dataKey="mes"
-            tickFormatter={formatMonth}
-            tick={{ fill: theme.axis, fontSize: 11 }}
-            tickLine={false}
-            axisLine={{ stroke: theme.grid }}
-            interval="preserveStartEnd"
-            minTickGap={8}
-          />
-          <YAxis
-            tickFormatter={(v: number) => formatMoneyCompact(v, money.currency)}
-            tick={{ fill: theme.axis, fontSize: 11 }}
-            tickLine={false}
-            axisLine={false}
-            width={68}
-          />
-          <Tooltip
-            cursor={{ fill: theme.grid, opacity: 0.5 }}
-            content={({ active, payload }) => {
-              if (!active || !payload?.length) return null
-              const f = payload[0].payload as (typeof points)[number]
-              const futura = f.mes > aberta
-              return (
-                <div className="rounded-xl border border-line bg-surface px-3 py-2 text-xs shadow-card">
-                  <p className="mb-1 font-medium">
-                    Fatura de {monthLabel(f.mes)} {f.mes === aberta ? '· aberta' : futura ? '· futura' : ''}
-                  </p>
-                  <p className="tabular-nums">{money.format(f.total)}</p>
-                  <p className="text-muted">
-                    {f.quantidade} {futura ? 'parcelas programadas' : 'lançamentos'} · vence {formatDate(f.vencimento)}
-                  </p>
-                </div>
-              )
-            }}
-          />
-          <Bar
-            dataKey="exib"
-            name="Total da fatura"
-            radius={[4, 4, 0, 0]}
-            isAnimationActive={false}
-            cursor="pointer"
-            onClick={(_, i) => replaceQuery({ fatura: points[i].mes })}
-          >
-            {points.map((p) => (
-              <Cell
-                key={p.mes}
-                fill={theme.series[0]}
-                fillOpacity={opacity(p)}
-                stroke={p.mes === selecionada ? theme.text : 'none'}
-                strokeWidth={p.mes === selecionada ? 1.5 : 0}
-              />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+    <figure>
+      <figcaption className="sr-only">{resumo}</figcaption>
+      <div className="h-64">
+        <ResponsiveContainer>
+          <BarChart data={points} barCategoryGap="22%" margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+            <CartesianGrid stroke={theme.grid} vertical={false} />
+            <XAxis dataKey="mes" tickFormatter={formatMonth} interval="preserveStartEnd" minTickGap={8} {...axes.x} />
+            <YAxis {...axes.y} />
+            <Tooltip
+              cursor={{ fill: theme.grid, opacity: 0.5 }}
+              content={({ active, payload }) => {
+                if (!active || !payload?.length) return null
+                const f = payload[0].payload as (typeof points)[number]
+                const futura = f.mes > aberta
+                return (
+                  <ChartTooltip
+                    title={`Fatura de ${monthLabel(f.mes)}${f.mes === aberta ? ' · aberta' : futura ? ' · futura' : ''}`}
+                    currency={cur}
+                    rows={[{ key: 't', label: 'Total', value: f.exib, swatch: 'brand-bar' }]}
+                    note={`${f.quantidade} ${futura ? 'parcelas programadas' : 'lançamentos'} · vence ${formatDate(f.vencimento)}`}
+                  />
+                )
+              }}
+            />
+            <Bar
+              dataKey="exib"
+              name="Total da fatura"
+              radius={[4, 4, 0, 0]}
+              isAnimationActive={false}
+              cursor="pointer"
+              onClick={(_, i) => replaceQuery({ fatura: points[i].mes })}
+            >
+              {points.map((p) => (
+                <Cell
+                  key={p.mes}
+                  fill={theme.brand}
+                  fillOpacity={opacity(p)}
+                  stroke={p.mes === selecionada ? theme.text : 'none'}
+                  strokeWidth={p.mes === selecionada ? 1.5 : 0}
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <ChartTable
+        caption="Total de cada fatura do cartão"
+        columns={[
+          { key: 'mes', label: 'Fatura' },
+          { key: 'estado', label: 'Situação' },
+          { key: 'total', label: 'Total', numeric: true },
+        ]}
+        rows={points.map((p) => ({
+          key: p.mes,
+          cells: {
+            mes: monthLabel(p.mes),
+            estado: estado(p),
+            total: <MoneyValue value={p.exib} currency={cur} />,
+          },
+        }))}
+      />
+    </figure>
   )
 }
 

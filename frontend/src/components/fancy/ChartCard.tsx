@@ -8,10 +8,13 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useHeatmap } from '../../api/hooks'
 import type { DayAmount, ScopeParams } from '../../api/types'
-import type { Money } from '../../lib/fx'
+import type { Money as MoneyFx } from '../../lib/fx'
 import { formatDayMonth } from '../../lib/money'
 import { todayIso } from '../../lib/month'
 import { usePersistentState } from '../../lib/usePersistentState'
+import { ChartTable } from '../charts'
+import { IconTrendDown, IconTrendUp } from '../icons'
+import { ErrorState, Money } from '../ui'
 
 const PERIODOS = [
   { id: '7D', dias: 7, nome: 'últimos 7 dias' },
@@ -45,8 +48,12 @@ const PAD_X = 14
 const PAD_TOP = 18
 const PAD_BOTTOM = 12
 
-/** Gasto acumulado do período escolhido contra o período anterior de mesmo tamanho. */
-export function ChartCard({ params, ready, money }: { params: ScopeParams; ready: boolean; money: Money }) {
+/**
+ * Gasto acumulado do período escolhido contra o período anterior de mesmo tamanho.
+ * "Ilha escura": data-theme="dark" faz os tokens valerem o escuro aqui dentro,
+ * então o card é igual nos dois temas do app.
+ */
+export function ChartCard({ params, ready, money }: { params: ScopeParams; ready: boolean; money: MoneyFx }) {
   const [periodoId, setPeriodoId] = usePersistentState<PeriodoId>('cf.chart.periodo', '1M')
   const periodo = PERIODOS.find((p) => p.id === periodoId) ?? PERIODOS[1]
   const [hoje] = useState(todayIso)
@@ -65,6 +72,7 @@ export function ChartCard({ params, ready, money }: { params: ScopeParams; ready
   const totalAtual = atual.at(-1)?.valor ?? 0
   const totalAnterior = anterior.at(-1)?.valor ?? 0
   const variacao = totalAnterior > 0 ? ((totalAtual - totalAnterior) / totalAnterior) * 100 : null
+  const falhou = Boolean(heatmap.error) && heatmap.data === undefined
 
   // o SVG usa o tamanho real em px para o traço não deformar
   const boxRef = useRef<HTMLDivElement>(null)
@@ -78,7 +86,7 @@ export function ChartCard({ params, ready, money }: { params: ScopeParams; ready
     })
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [falhou])
 
   const max = Math.max(totalAtual, totalAnterior, 1)
   const x = (i: number) => PAD_X + (i / Math.max(periodo.dias - 1, 1)) * (box.w - PAD_X * 2)
@@ -95,10 +103,17 @@ export function ChartCard({ params, ready, money }: { params: ScopeParams; ready
 
   const animKey = `${periodo.id}-${heatmap.data ? 'ok' : 'vazio'}`
   const subiu = variacao !== null && variacao > 0
+  const Seta = subiu ? IconTrendUp : IconTrendDown
+  const cur = money.currency
+  // tabela: no máximo ~12 linhas (de tantos em tantos dias, sempre com o último)
+  const passo = Math.max(1, Math.ceil(periodo.dias / 12))
+  const linhas = atual
+    .map((p, i) => ({ i, p }))
+    .filter(({ i }) => i % passo === passo - 1 || i === atual.length - 1)
 
   return (
-    <div className="cf-chart">
-      <div className="cf-chart-card">
+    <div className="cf-chart" data-theme="dark">
+      <section className="cf-chart-card" aria-labelledby="cf-chart-titulo" aria-busy={heatmap.isPending}>
         <div className="cf-chart-tags" role="radiogroup" aria-label="Período">
           {PERIODOS.map((p) => (
             <label key={p.id} className="cf-chart-radio">
@@ -107,113 +122,133 @@ export function ChartCard({ params, ready, money }: { params: ScopeParams; ready
                 name="cf-chart-periodo"
                 checked={p.id === periodo.id}
                 onChange={() => setPeriodoId(p.id)}
+                aria-label={p.nome}
               />
-              <span className="cf-chart-name">{p.id}</span>
+              <span className="cf-chart-name" aria-hidden>
+                {p.id}
+              </span>
             </label>
           ))}
         </div>
 
         <div className="cf-chart-texts">
-          <p className="cf-chart-label">Gastos nos {periodo.nome}</p>
+          <h2 id="cf-chart-titulo" className="cf-chart-label">
+            Gastos nos {periodo.nome}
+          </h2>
           <p className="cf-chart-title">{heatmap.data ? money.format(totalAtual) : '—'}</p>
-          <p className={`cf-chart-change ${subiu ? 'is-up' : variacao !== null ? 'is-down' : ''}`}>
-            {variacao === null ? (
-              'sem gastos no período anterior'
-            ) : (
-              <>
-                <b>
-                  {variacao > 0 ? '+' : ''}
-                  {variacao.toFixed(1).replace('.', ',')}%
-                </b>{' '}
-                vs. período anterior ({money.format(totalAnterior)})
-              </>
-            )}
-          </p>
-        </div>
-
-        <div className="cf-chart-legend">
-          <span>
-            <i style={{ background: 'var(--brand)' }} />
-            Este período
-          </span>
-          <span>
-            <i style={{ background: 'rgba(255,255,255,.45)' }} />
-            Anterior
-          </span>
-        </div>
-
-        <div
-          ref={boxRef}
-          className="cf-chart-lines"
-          onPointerMove={onMove}
-          onPointerDown={onMove}
-          onPointerLeave={() => setHover(null)}
-        >
-          <div className="cf-chart-grid" aria-hidden>
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
-          <svg viewBox={`0 0 ${box.w} ${box.h}`} role="img" aria-label={`Gasto acumulado: ${money.format(totalAtual)} nos ${periodo.nome}, contra ${money.format(totalAnterior)} no período anterior.`}>
-            <defs>
-              <linearGradient id="cf-chart-atual" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="var(--brand)" stopOpacity="0.15" />
-                <stop offset="0.55" stopColor="var(--brand)" />
-                <stop offset="1" stopColor="#ffd1e1" />
-              </linearGradient>
-              <linearGradient id="cf-chart-anterior" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="#fff" stopOpacity="0.1" />
-                <stop offset="0.5" stopColor="#fff" stopOpacity="0.45" />
-                <stop offset="1" stopColor="#fff" stopOpacity="0.15" />
-              </linearGradient>
-            </defs>
-            <g key={animKey}>
-              <path
-                className="cf-chart-path is-prev"
-                d={caminho(anterior)}
-                pathLength={1500}
-                stroke="url(#cf-chart-anterior)"
-                strokeWidth={2}
-              />
-              <path
-                className="cf-chart-path"
-                d={caminho(atual)}
-                pathLength={1500}
-                stroke="url(#cf-chart-atual)"
-                strokeWidth={2.5}
-              />
-            </g>
-            {hover !== null && (
-              <g className="cf-chart-hover">
-                <line
-                  x1={x(hover)}
-                  x2={x(hover)}
-                  y1={PAD_TOP - 6}
-                  y2={box.h}
-                  stroke="rgba(255,255,255,.25)"
-                  strokeWidth={1}
-                />
-                <circle cx={x(hover)} cy={y(anterior[hover].valor)} r={4} fill="#9a9aa3" stroke="#000" strokeWidth={2} />
-                <circle cx={x(hover)} cy={y(atual[hover].valor)} r={5} fill="var(--brand)" stroke="#000" strokeWidth={2} />
-              </g>
-            )}
-          </svg>
-          {hover !== null && (
-            <div
-              className="cf-chart-tip"
-              style={{ left: Math.min(Math.max(x(hover), 70), box.w - 70) }}
-            >
-              <div>
-                <span>{formatDayMonth(atual[hover].data)}</span> {money.format(atual[hover].valor)}
-              </div>
-              <div>
-                <span>{formatDayMonth(anterior[hover].data)}</span> {money.format(anterior[hover].valor)}
-              </div>
-            </div>
+          {heatmap.data && (
+            <p className={`cf-chart-change ${subiu ? 'is-up' : variacao !== null ? 'is-down' : ''}`}>
+              {variacao === null ? (
+                'sem gastos no período anterior'
+              ) : (
+                <>
+                  <b>
+                    <Seta className="cf-chart-arrow" />
+                    {variacao > 0 ? '+' : variacao < 0 ? '−' : ''}
+                    {Math.abs(variacao).toFixed(1).replace('.', ',')}%
+                  </b>{' '}
+                  vs. período anterior (<Money value={money.value(totalAnterior)} currency={cur} />)
+                </>
+              )}
+            </p>
           )}
+          <p className="cf-chart-note">Conta até hoje: não muda com o mês escolhido lá em cima.</p>
         </div>
-      </div>
+
+        {falhou ? (
+          <div className="cf-chart-error">
+            <ErrorState error={heatmap.error} onRetry={() => void heatmap.refetch()} retrying={heatmap.isRefetching} />
+          </div>
+        ) : (
+          <>
+            <ul className="cf-chart-legend">
+              <li>
+                <i className="cf-chart-sw is-atual" aria-hidden />
+                Este período
+              </li>
+              <li>
+                <i className="cf-chart-sw is-prev" aria-hidden />
+                Período anterior (tracejado)
+              </li>
+            </ul>
+
+            <div
+              ref={boxRef}
+              className="cf-chart-lines"
+              onPointerMove={onMove}
+              onPointerDown={onMove}
+              onPointerLeave={() => setHover(null)}
+            >
+              <div className="cf-chart-grid" aria-hidden>
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+              <svg
+                viewBox={`0 0 ${box.w} ${box.h}`}
+                role="img"
+                aria-label={`Gasto acumulado: ${money.format(totalAtual)} nos ${periodo.nome}, contra ${money.format(totalAnterior)} no período anterior.`}
+              >
+                <defs>
+                  <linearGradient id="cf-chart-atual" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" className="cf-stop-brand" stopOpacity="0.15" />
+                    <stop offset="0.55" className="cf-stop-brand" />
+                    <stop offset="1" className="cf-stop-brand-light" />
+                  </linearGradient>
+                </defs>
+                <g key={animKey}>
+                  <path className="cf-chart-path is-prev" d={caminho(anterior)} strokeWidth={2} />
+                  <path
+                    className="cf-chart-path is-atual"
+                    d={caminho(atual)}
+                    pathLength={1500}
+                    stroke="url(#cf-chart-atual)"
+                    strokeWidth={2.5}
+                  />
+                </g>
+                {hover !== null && (
+                  <g className="cf-chart-hover">
+                    <line className="cf-chart-cross" x1={x(hover)} x2={x(hover)} y1={PAD_TOP - 6} y2={box.h} strokeWidth={1} />
+                    <circle className="cf-chart-dot is-prev" cx={x(hover)} cy={y(anterior[hover].valor)} r={4} strokeWidth={2} />
+                    <circle className="cf-chart-dot is-atual" cx={x(hover)} cy={y(atual[hover].valor)} r={5} strokeWidth={2} />
+                  </g>
+                )}
+              </svg>
+              {hover !== null && (
+                <div className="cf-chart-tip" style={{ left: Math.min(Math.max(x(hover), 70), box.w - 70) }}>
+                  <div>
+                    <span>{formatDayMonth(atual[hover].data)}</span> {money.format(atual[hover].valor)}
+                  </div>
+                  <div>
+                    <span>{formatDayMonth(anterior[hover].data)}</span> {money.format(anterior[hover].valor)}
+                  </div>
+                </div>
+              )}
+            </div>
+            {heatmap.data && (
+              <div className="cf-chart-table">
+                <ChartTable
+                  caption={`Gasto acumulado nos ${periodo.nome} e no período anterior`}
+                  columns={[
+                    { key: 'dia', label: 'Dia' },
+                    { key: 'a', label: 'Este período', numeric: true },
+                    { key: 'b', label: 'Anterior', numeric: true },
+                  ]}
+                  rows={linhas.map(({ i, p }) => ({
+                    key: p.data,
+                    cells: {
+                      dia: `${formatDayMonth(p.data)} (anterior: ${formatDayMonth(anterior[i].data)})`,
+                      a: <Money value={money.value(p.valor)} currency={cur} />,
+                      b: <Money value={money.value(anterior[i].valor)} currency={cur} />,
+                    },
+                  }))}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </section>
     </div>
   )
 }

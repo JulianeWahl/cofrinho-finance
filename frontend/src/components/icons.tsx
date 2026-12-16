@@ -337,3 +337,35 @@ export const IconBot = (p: P) => (
     <path d="M9 9.5v1.5M15 9.5v1.5M9.5 13.5q2.5 1.6 5 0" />
   </Icon>
 )
+
+/** Subiu (variação para cima). */
+export const IconTrendUp = (p: P) => (
+  <Icon {...p}>
+    <path d="m3.5 16.5 6-6 4 4 7-7" />
+    <path d="M15 7.5h5.5V13" />
+  </Icon>
+)
+
+/** Caiu (variação para baixo). */
+export const IconTrendDown = (p: P) => (
+  <Icon {...p}>
+    <path d="m3.5 7.5 6 6 4-4 7 7" />
+    <path d="M15 16.5h5.5V11" />
+  </Icon>
+)
+
+/** Dica: lâmpada. */
+export const IconBulb = (p: P) => (
+  <Icon {...p}>
+    <path d="M9 17.5h6M10 20.5h4" />
+    <path d="M12 3.5a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2v1h5v-1c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3.5Z" />
+  </Icon>
+)
+
+/** Poupança: cofrinho de traço. */
+export const IconPiggy = (p: P) => (
+  <Icon {...p}>
+    <path d="M5 11.5a6.5 5.5 0 0 1 6.5-5.5h1.5a6.5 5.5 0 0 1 5.6 2.8l1.9.2v4l-1.8.6a6.4 6.4 0 0 1-2.2 2.4v2.5h-2.5v-1.6a7.6 7.6 0 0 1-3 0v1.6H8.5v-2.6A5.3 5.3 0 0 1 5 11.5Z" />
+    <path d="M10 6.2a2.5 2.5 0 1 1 3.8-.2M15.5 10.5v.2M5 11.5H3.5" />
+  </Icon>
+)
