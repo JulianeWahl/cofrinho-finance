@@ -302,3 +302,38 @@ export const IconPause = (p: P) => (
     <path d="M9 5.5v13M15 5.5v13" />
   </Icon>
 )
+
+/** Panorama: barras do mês. */
+export const IconChart = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 20h16" />
+    <path d="M7 16v-5M12 16V6M17 16v-8" />
+  </Icon>
+)
+
+/** Patrimônio: pilha de moedas. */
+export const IconCoins = (p: P) => (
+  <Icon {...p}>
+    <ellipse cx="9" cy="6.5" rx="5" ry="2.5" />
+    <path d="M4 6.5v4c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4" />
+    <path d="M4 10.5v4c0 1.4 2.2 2.5 5 2.5 1 0 1.9-.1 2.7-.4" />
+    <ellipse cx="16" cy="14" rx="4.5" ry="2.2" />
+    <path d="M11.5 14v3.6c0 1.2 2 2.2 4.5 2.2s4.5-1 4.5-2.2V14" />
+  </Icon>
+)
+
+/** Potes: pote com tampa. */
+export const IconJar = (p: P) => (
+  <Icon {...p}>
+    <path d="M8 3.5h8M9 3.5v2.2c-2.4.9-4 3-4 5.5V18a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18v-6.8c0-2.5-1.6-4.6-4-5.5V3.5" />
+    <path d="M5 12h14" />
+  </Icon>
+)
+
+/** Bot: balão com dois olhinhos. */
+export const IconBot = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 18.5V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H7.5Z" />
+    <path d="M9 9.5v1.5M15 9.5v1.5M9.5 13.5q2.5 1.6 5 0" />
+  </Icon>
+)

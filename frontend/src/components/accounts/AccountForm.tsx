@@ -1,0 +1,194 @@
+import { useState } from 'react'
+
+import { useApiMutation } from '../../api/hooks'
+import type { Account, Moeda, TipoConta } from '../../api/types'
+import { parseMoney } from '../../lib/money'
+import { DialogForm, Field, inputClass, Segmented, TextInput } from '../ui'
+
+export const TIPO_NOME: Record<TipoConta, string> = {
+  CORRENTE: 'Conta corrente',
+  POUPANCA: 'Poupança',
+  CARTEIRA: 'Carteira',
+  CARTAO: 'Cartão de crédito',
+}
+
+/** Atalhos de conta manual: preenchem nome, banco, tipo e moeda de uma vez. */
+const ATALHOS: { label: string; nome: string; instituicao: string; tipo: TipoConta; moeda: Moeda }[] = [
+  { label: 'Nubank', nome: 'Nubank', instituicao: 'Nu Pagamentos', tipo: 'CORRENTE', moeda: 'BRL' },
+  { label: 'Wise (EUR)', nome: 'Wise', instituicao: 'Wise', tipo: 'CORRENTE', moeda: 'EUR' },
+  { label: 'Poupança', nome: 'Poupança', instituicao: '', tipo: 'POUPANCA', moeda: 'BRL' },
+  { label: 'Carteira', nome: 'Carteira', instituicao: '', tipo: 'CARTEIRA', moeda: 'BRL' },
+]
+
+/**
+ * Criar ou editar uma conta (corrente, poupança, carteira ou cartão).
+ * Usado no diálogo "Adicionar conta" e em Configurações > Contas (editar).
+ */
+export function AccountForm({
+  conta,
+  onDone,
+  onCancel,
+  cancelLabel,
+}: {
+  conta?: Account
+  onDone: (criada?: Account) => void
+  onCancel: () => void
+  cancelLabel?: string
+}) {
+  const editar = conta !== undefined
+  const [nome, setNome] = useState(conta?.nome ?? '')
+  const [instituicao, setInstituicao] = useState(conta?.instituicao ?? '')
+  const [moeda, setMoeda] = useState<Moeda>(conta?.moeda ?? 'BRL')
+  const [tipo, setTipo] = useState<TipoConta>(conta?.tipo ?? 'CORRENTE')
+  const cartao = tipo === 'CARTAO'
+  const br = (n: number | null | undefined) => (n == null ? '' : String(cartao ? -n : n).replace('.', ','))
+  const [saldo, setSaldo] = useState(br(conta?.saldoInicial))
+  const [limite, setLimite] = useState(conta?.limite != null ? String(conta.limite).replace('.', ',') : '')
+  const [fecha, setFecha] = useState(conta?.diaFechamento ? String(conta.diaFechamento) : '')
+  const [vence, setVence] = useState(conta?.diaVencimento ? String(conta.diaVencimento) : '')
+  const salvar = useApiMutation<object, Account>(editar ? 'PUT' : 'POST', () =>
+    editar ? `/accounts/${conta.id}` : '/accounts',
+  )
+
+  // saldo pode ser negativo (cheque especial); no cartão é "quanto já deve"
+  const negativo = saldo.trim().startsWith('-') || saldo.trim().startsWith('−')
+  const saldoNum = saldo.trim() === '' ? 0 : parseMoney(saldo.replace(/^[-−]/, ''))
+  const lim = parseMoney(limite)
+  const dia = (s: string) => (/^\d{1,2}$/.test(s) && +s >= 1 && +s <= 31 ? +s : null)
+  const invalido = saldoNum === null || (cartao && (lim === null || dia(fecha) === null || dia(vence) === null))
+
+  // trocar entre cartão e conta comum não é permitido depois de criada
+  const tiposPermitidos = (Object.keys(TIPO_NOME) as TipoConta[]).filter(
+    (t) => !editar || (t === 'CARTAO') === (conta.tipo === 'CARTAO'),
+  )
+
+  return (
+    <DialogForm
+      submitLabel={editar ? 'Salvar' : 'Criar conta'}
+      cancelLabel={cancelLabel}
+      pending={salvar.isPending}
+      error={
+        salvar.error ??
+        (invalido && (saldo || limite || fecha || vence)
+          ? new Error(cartao ? 'Confira limite e dias (1 a 31).' : 'Confira o saldo.')
+          : null)
+      }
+      onCancel={onCancel}
+      onSubmit={() => {
+        if (invalido || saldoNum === null) return
+        const valorSaldo = cartao || negativo ? -saldoNum : saldoNum
+        salvar.mutate(
+          {
+            nome: nome.trim(),
+            instituicao: instituicao.trim() || null,
+            moeda,
+            tipo,
+            saldoInicial: valorSaldo,
+            limite: cartao ? lim : null,
+            diaFechamento: cartao ? dia(fecha) : null,
+            diaVencimento: cartao ? dia(vence) : null,
+          },
+          { onSuccess: (criada) => onDone(criada) },
+        )
+      }}
+    >
+      {!editar && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-caption font-semibold text-text-muted" id="atalhos-conta">
+            Atalhos
+          </span>
+          <div role="group" aria-labelledby="atalhos-conta" className="flex flex-wrap gap-2">
+            {ATALHOS.map((a) => {
+              const ativo = nome === a.nome && tipo === a.tipo && moeda === a.moeda
+              return (
+                <button
+                  key={a.label}
+                  type="button"
+                  aria-pressed={ativo}
+                  onClick={() => {
+                    setNome(a.nome)
+                    setInstituicao(a.instituicao)
+                    setTipo(a.tipo)
+                    setMoeda(a.moeda)
+                  }}
+                  className={`hit-44 h-8 rounded-full border px-3 text-caption font-semibold transition-colors duration-fast ${
+                    ativo ? 'border-brand bg-brand-soft text-brand-text' : 'border-border text-text-muted hover:bg-fill hover:text-text'
+                  }`}
+                >
+                  {a.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Nome">
+          <TextInput
+            required
+            autoFocus
+            maxLength={60}
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            placeholder="Nubank"
+          />
+        </Field>
+        <Field label="Banco (opcional)">
+          <TextInput
+            maxLength={60}
+            value={instituicao}
+            onChange={(e) => setInstituicao(e.target.value)}
+            placeholder="Nu Pagamentos"
+          />
+        </Field>
+        <Field label="Tipo">
+          <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoConta)} className={`${inputClass} w-full`}>
+            {tiposPermitidos.map((t) => (
+              <option key={t} value={t}>
+                {TIPO_NOME[t]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-caption font-semibold text-text-muted">Moeda</span>
+          {editar ? (
+            <span className="flex h-11 items-center text-body text-text pointer-fine:h-10">
+              {moeda} <span className="ml-2 text-caption text-text-subtle">não muda depois de criada</span>
+            </span>
+          ) : (
+            <Segmented<Moeda>
+              label="Moeda"
+              value={moeda}
+              onChange={setMoeda}
+              options={[
+                { value: 'BRL', label: 'Real (BRL)' },
+                { value: 'EUR', label: 'Euro (EUR)' },
+              ]}
+            />
+          )}
+        </div>
+      </div>
+      <Field
+        label={cartao ? 'Quanto já devia ao começar' : 'Saldo inicial'}
+        hint={cartao ? 'Fatura em aberto antes de usar o cofrinho.' : 'Saldo antes do primeiro lançamento (use − se negativo).'}
+      >
+        <TextInput inputMode="decimal" value={saldo} onChange={(e) => setSaldo(e.target.value)} placeholder="0,00" />
+      </Field>
+      {cartao && (
+        <div className="grid grid-cols-3 gap-3">
+          <Field label="Limite">
+            <TextInput required inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="5.000,00" />
+          </Field>
+          <Field label="Fecha dia">
+            <TextInput required inputMode="numeric" value={fecha} onChange={(e) => setFecha(e.target.value)} placeholder="3" />
+          </Field>
+          <Field label="Vence dia">
+            <TextInput required inputMode="numeric" value={vence} onChange={(e) => setVence(e.target.value)} placeholder="10" />
+          </Field>
+        </div>
+      )}
+    </DialogForm>
+  )
+}

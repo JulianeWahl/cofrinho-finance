@@ -90,7 +90,7 @@ export function CategoriesPage() {
                   </button>
                 </li>
               </ul>
-              <a href={href('/transacoes', { cat: g.id, todo: 1 })} className="mt-4 inline-block text-xs font-semibold text-brand-strong hover:underline">
+              <a href={href('/panorama/extrato', { cat: g.id, todo: 1 })} className="mt-4 inline-block text-xs font-semibold text-brand-strong hover:underline">
                 Ver transações →
               </a>
             </Card>

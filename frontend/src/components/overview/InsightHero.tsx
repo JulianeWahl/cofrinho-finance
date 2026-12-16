@@ -1,6 +1,7 @@
 import type { Insight, Insights, Tom } from '../../api/types'
 import { IconSparkle } from '../icons'
 import { ErrorMessage, Skeleton } from '../ui'
+import { maskMoneyInText } from '../../lib/money'
 
 const TOM: Record<Tom, { card: string; chip: string; label: string }> = {
   ALERTA: { card: 'bg-warning-soft', chip: 'bg-surface text-warning', label: 'Atenção' },
@@ -37,8 +38,8 @@ export function InsightHero({ data, isLoading, error }: { data?: Insights; isLoa
               <IconSparkle className="size-3.5" /> O cofrinho notou
               <span className={`ml-1 rounded-full px-2 py-0.5 normal-case tracking-normal ${t.chip}`}>{t.label}</span>
             </p>
-            <h2 className="mt-1 text-lg font-extrabold tracking-tight sm:text-xl">{destaque.titulo}</h2>
-            <p className="mt-1 text-sm text-ink/80">{destaque.mensagem}</p>
+            <h2 className="mt-1 text-lg font-extrabold tracking-tight sm:text-xl">{maskMoneyInText(destaque.titulo)}</h2>
+            <p className="mt-1 text-sm text-ink/80">{maskMoneyInText(destaque.mensagem)}</p>
           </div>
         </div>
       </div>
@@ -62,8 +63,8 @@ function InsightItem({ insight }: { insight: Insight }) {
         {insight.emoji}
       </span>
       <div className="min-w-0">
-        <p className="text-sm font-bold leading-snug">{insight.titulo}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted">{insight.mensagem}</p>
+        <p className="text-sm font-bold leading-snug">{maskMoneyInText(insight.titulo)}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-muted">{maskMoneyInText(insight.mensagem)}</p>
       </div>
     </li>
   )

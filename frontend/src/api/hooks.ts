@@ -19,6 +19,7 @@ import type {
   Page,
   PreviaImportacao,
   ScopeParams,
+  Sincronizacao,
   SpendingPace,
   SubscriptionList,
   Summary,
@@ -229,6 +230,20 @@ function stripRouting<T>(body: T): unknown {
 
 export function useOpenFinance() {
   return useQuery({ queryKey: ['open-finance'], queryFn: () => api<OpenFinanceStatus>('/open-finance') })
+}
+
+/** Chave das sincronizações: o rodapé do menu sabe que tem uma rodando (useIsMutating). */
+export const SYNC_KEY = ['sync'] as const
+
+/** Sincroniza uma conexão agora (busca os lançamentos novos no banco). */
+export function useSyncConnection() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationKey: SYNC_KEY,
+    mutationFn: ({ id }: { id: number }) =>
+      api<Sincronizacao>(`/open-finance/conexoes/${id}/sincronizar`, { method: 'POST' }),
+    onSettled: () => qc.invalidateQueries(),
+  })
 }
 
 /** Envia o .ofx e recebe a prévia (nada é gravado). */

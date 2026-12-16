@@ -1,49 +1,13 @@
 import { useState } from 'react'
 
-import { api } from '../api/client'
-import { useApiMutation, useOpenFinance } from '../api/hooks'
+import { useApiMutation, useOpenFinance, useSyncConnection } from '../api/hooks'
 import type { Account, ConexaoBancaria, ContaBanco, Sincronizacao } from '../api/types'
+import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
 import { ConfirmDialog } from '../components/forms'
+import { IconPlus } from '../components/icons'
 import { Badge, Button, Card, EmptyState, ErrorMessage, inputClass, Spinner } from '../components/ui'
 import { formatMoney } from '../lib/money'
-
-/** Versão do widget indicada na documentação da Pluggy. */
-const PLUGGY_CONNECT_URL = 'https://cdn.pluggy.ai/pluggy-connect/v2.3.1/pluggy-connect.js'
-
-interface PluggyConnectOptions {
-  connectToken: string
-  includeSandbox?: boolean
-  updateItem?: string
-  onSuccess?: (data: { item: { id: string } }) => void
-  onError?: (error: { message: string }) => void
-  onClose?: () => void
-}
-
-declare global {
-  interface Window {
-    PluggyConnect?: new (options: PluggyConnectOptions) => { init: () => void }
-  }
-}
-
-let carregando: Promise<void> | null = null
-
-/** Carrega o script do widget só quando alguém clica em "Conectar banco". */
-function carregarWidget(): Promise<void> {
-  if (window.PluggyConnect) return Promise.resolve()
-  carregando ??= new Promise<void>((resolve, reject) => {
-    const s = document.createElement('script')
-    s.src = PLUGGY_CONNECT_URL
-    s.async = true
-    s.onload = () => resolve()
-    s.onerror = () => {
-      carregando = null
-      reject(new Error('Não consegui carregar o widget da Pluggy. Verifique a conexão e tente de novo.'))
-    }
-    document.head.appendChild(s)
-  })
-  return carregando
-}
 
 const STATUS: Record<string, { label: string; tone: 'positive' | 'warning' | 'negative' | 'info' | 'neutral' }> = {
   UPDATED: { label: 'Em dia', tone: 'positive' },
@@ -55,9 +19,7 @@ const STATUS: Record<string, { label: string; tone: 'positive' | 'warning' | 'ne
 
 export function OpenFinancePanel() {
   const status = useOpenFinance()
-  const registrar = useApiMutation<{ itemId: string }, ConexaoBancaria>('POST', () => '/open-finance/conexoes')
-  const [abrindo, setAbrindo] = useState(false)
-  const [erro, setErro] = useState<unknown>(null)
+  const connect = useConnectAccount()
 
   if (status.error) return <ErrorMessage error={status.error} />
   if (status.isPending) return <Spinner />
@@ -93,41 +55,14 @@ export function OpenFinancePanel() {
     )
   }
 
-  const abrir = async (conexao?: ConexaoBancaria) => {
-    setErro(null)
-    setAbrindo(true)
-    try {
-      const [{ accessToken }] = await Promise.all([
-        api<{ accessToken: string }>('/open-finance/connect-token', {
-          method: 'POST',
-          body: conexao ? { conexaoId: conexao.id } : {},
-        }),
-        carregarWidget(),
-      ])
-      const Widget = window.PluggyConnect
-      if (!Widget) throw new Error('O widget da Pluggy não carregou.')
-      new Widget({
-        connectToken: accessToken,
-        includeSandbox: s.includeSandbox,
-        updateItem: conexao?.itemId,
-        onSuccess: ({ item }) => registrar.mutate({ itemId: item.id }),
-        onError: (e) => setErro(new Error(e.message || 'A conexão com o banco falhou.')),
-        onClose: () => setAbrindo(false),
-      }).init()
-    } catch (e) {
-      setErro(e)
-      setAbrindo(false)
-    }
-  }
-
   return (
     <>
       <Card
         title="Conectar banco"
         subtitle="Os lançamentos chegam sozinhos, com categoria sugerida e sem duplicar o que você já lançou pelo bot."
         action={
-          <Button variant="primary" onClick={() => abrir()} disabled={abrindo || registrar.isPending}>
-            {registrar.isPending ? 'Salvando conexão…' : abrindo ? 'Abrindo…' : '+ Conectar banco'}
+          <Button variant="primary" icon={IconPlus} onClick={() => connect.open('banco')}>
+            Conectar banco
           </Button>
         }
       >
@@ -142,11 +77,10 @@ export function OpenFinancePanel() {
             <code>password-ok</code>.
           </p>
         )}
-        {erro || registrar.error ? <div className="mt-3"><ErrorMessage error={erro ?? registrar.error} /></div> : null}
       </Card>
 
       {s.conexoes.map((c) => (
-        <ConexaoCard key={c.id} conexao={c} onReconectar={() => abrir(c)} />
+        <ConexaoCard key={c.id} conexao={c} onReconectar={() => connect.reconnect(c)} />
       ))}
     </>
   )
@@ -154,7 +88,7 @@ export function OpenFinancePanel() {
 
 function ConexaoCard({ conexao: c, onReconectar }: { conexao: ConexaoBancaria; onReconectar: () => void }) {
   const { accounts } = useScope()
-  const sincronizar = useApiMutation<{ id: number }, Sincronizacao>('POST', (b) => `/open-finance/conexoes/${b.id}/sincronizar`)
+  const sincronizar = useSyncConnection()
   const excluir = useApiMutation<{ id: number }>('DELETE', (b) => `/open-finance/conexoes/${b.id}`)
   const ligar = useApiMutation<{ id: number; accountId: number | null }, ConexaoBancaria>('PUT', (b) => `/open-finance/contas/${b.id}`)
   const [apagar, setApagar] = useState(false)

@@ -206,6 +206,14 @@
   --radius-card: 20px;
   --radius-panel: 28px;
 
+  /* moldura: largura do menu lateral aberto e da faixa de ícones (w-sidebar, w-rail) */
+  --spacing-sidebar: 15.5rem;
+  --spacing-rail: 4.75rem;
+
+  /* gatinho-cofrinho: moeda e bochechas (iguais nos dois temas) */
+  --color-mascot-coin: var(--color-amber-400);
+  --color-mascot-blush: var(--color-brand-400);
+
   /* elevação (no escuro a profundidade vem da superfície; a sombra só reforça) */
   --shadow-raised: 0 1px 2px rgb(16 16 24 / 0.05), 0 4px 16px rgb(16 16 24 / 0.05);
   --shadow-overlay: 0 4px 12px rgb(16 16 24 / 0.08), 0 16px 40px rgb(16 16 24 / 0.12);
@@ -440,4 +448,31 @@
 }
 @utility animate-toast {
   animation: cf-toast-in var(--motion-slow) var(--ease-out);
+}
+
+/* menu lateral: anima só a largura (zera com prefers-reduced-motion) */
+@utility transition-width {
+  transition-property: width;
+  transition-duration: var(--motion-base);
+  transition-timing-function: var(--ease-out);
+}
+
+/* folha de baixo (popover no celular): no máximo 85% da altura visível */
+@utility max-h-sheet {
+  max-height: 85dvh;
+}
+
+/* respiro para a barra de gestos do celular */
+@utility pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@keyframes cf-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@utility animate-popover {
+  animation: cf-pop-in var(--motion-base) var(--ease-out);
 }

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 
 import type { Moeda } from '../api/types'
+import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
-import { EmptyState, ErrorMessage, Spinner } from '../components/ui'
+import { IconPlus } from '../components/icons'
+import { Button, EmptyState, ErrorMessage, Spinner } from '../components/ui'
 import type { Money } from '../lib/fx'
 
 /** Só mostra o conteúdo quando as contas carregaram e há pelo menos uma. */
@@ -15,10 +17,17 @@ export function ScopeGate({ children, empty }: { children: ReactNode; empty: Rea
 }
 
 export function NoAccounts() {
+  const connect = useConnectAccount()
   return (
-    <EmptyState title="Seu cofrinho ainda está vazio">
-      Crie a primeira conta pelo bot do Telegram, por exemplo <code className="font-semibold">/add-conta Nubank BRL</code>,
-      e os números aparecem aqui.
+    <EmptyState
+      title="Seu cofrinho ainda está vazio"
+      action={
+        <Button variant="primary" icon={IconPlus} onClick={() => connect.open()}>
+          Adicionar conta
+        </Button>
+      }
+    >
+      Conecte um banco ou crie uma conta manual. Pelo bot também dá: <code className="font-semibold">/add_conta Nubank BRL</code>.
     </EmptyState>
   )
 }
@@ -26,11 +35,11 @@ export function NoAccounts() {
 /** Aviso de conversão de moeda (só visual) ou de cotação indisponível. */
 export function CurrencyNote({ money, source }: { money: Money; source: Moeda | undefined }) {
   if (money.unavailable) {
-    return <p className="text-xs text-warning">⚠ Cotação indisponível no momento: exibindo valores em {source}.</p>
+    return <p className="text-caption text-warning">⚠ Cotação indisponível no momento: exibindo valores em {source}.</p>
   }
   if (!money.converted) return null
   return (
-    <p className="text-xs text-muted">
+    <p className="text-caption text-text-muted">
       Valores convertidos de {source} para {money.currency} pela cotação de referência do BCE
       {money.rateDate ? ` de ${money.rateDate.split('-').reverse().join('/')}` : ''} — apenas para exibição.
     </p>

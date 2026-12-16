@@ -80,7 +80,7 @@ export function CategoryBreakdown({
                   <div>{content}</div>
                 ) : (
                   <a
-                    href={href('/transacoes', { cat: r.categoryId, mes: data.mes, tipo: 'DESPESA' })}
+                    href={href('/panorama/extrato', { cat: r.categoryId, mes: data.mes, tipo: 'DESPESA' })}
                     className="-m-1.5 block rounded-xl p-1.5 hover:bg-surface-2/60"
                     title={`Ver as transações de ${r.nome}`}
                   >

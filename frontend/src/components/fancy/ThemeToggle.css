@@ -13,6 +13,19 @@
   flex-shrink: 0;
 }
 
+/* área de toque de 44px de altura (o desenho continua 60×34) */
+.cf-theme-switch::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+
+/* anel de foco do teclado no desenho (o input real é invisível) */
+.cf-theme-switch:has(.cf-theme-input:focus-visible) .cf-theme-slider {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .cf-theme-switch .cf-theme-input {
   opacity: 0;
   width: 0;
@@ -40,7 +53,7 @@
   width: 26px;
   left: 4px;
   bottom: 4px;
-  background-color: #f2bd55;
+  background-color: var(--color-mascot-coin);
   transition: 0.4s;
   border-radius: 50%;
 }
@@ -81,7 +94,7 @@
 
 .cf-theme-cloud-light {
   position: absolute;
-  fill: #eee;
+  fill: var(--color-gray-100);
   animation-name: cf-theme-cloud-move;
   animation-duration: 6s;
   animation-iteration-count: infinite;
@@ -89,7 +102,7 @@
 
 .cf-theme-cloud-dark {
   position: absolute;
-  fill: #ccc;
+  fill: var(--color-gray-300);
   animation-name: cf-theme-cloud-move;
   animation-duration: 6s;
   animation-iteration-count: infinite;

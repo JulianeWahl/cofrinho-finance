@@ -38,7 +38,7 @@ export function AccountsCard({ accounts, money }: { accounts: Account[]; money: 
                 </div>
               </div>
               {cartao && (
-                <a href={href('/cartoes')} className="mt-2 ml-12 block" title="Ver o cartão">
+                <a href={href('/panorama/cartoes')} className="mt-2 ml-12 block" title="Ver o cartão">
                   <span className="block h-1.5 overflow-hidden rounded-full bg-surface-2">
                     <span
                       className={`block h-full rounded-full ${pct >= 80 ? 'bg-negative' : pct >= 50 ? 'bg-warning' : 'bg-positive'}`}

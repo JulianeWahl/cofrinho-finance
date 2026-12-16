@@ -62,7 +62,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-4 bottom-28 z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-96">
+      <div className="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:w-96 lg:bottom-6">
         <div role="status" aria-live="polite" aria-atomic="false" className={regiao}>
           {items.filter((t) => t.tone !== 'error').map((t) => (
             <Toast key={t.id} item={t} onDismiss={dismiss} />

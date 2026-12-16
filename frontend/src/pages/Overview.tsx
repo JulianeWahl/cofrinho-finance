@@ -13,6 +13,7 @@ import {
   useSummary,
 } from '../api/hooks'
 import type { Nivel } from '../api/types'
+import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
 import { ChartCard } from '../components/fancy/ChartCard'
 import { FlipCard } from '../components/fancy/FlipCard'
@@ -71,6 +72,7 @@ export function Overview() {
 }
 
 function OverviewContent({ mes }: { mes: string }) {
+  const connect = useConnectAccount()
   const { params, ready, moeda, display, accounts, scope } = useScope()
   const [nivel, setNivel] = usePersistentState<Nivel>('cf.overview.nivel', 'CATEGORIA')
   const { from, to: fimDoMes } = monthRange(mes)
@@ -125,7 +127,7 @@ function OverviewContent({ mes }: { mes: string }) {
         <Widget
           icon={IconCard}
           label="Limite disponível"
-          to={href('/cartoes')}
+          to={href('/panorama/cartoes')}
           value={cards.data ? (cartoes.length ? money.format(disponivel) : '—') : undefined}
           note={cartoes.length ? `de ${money.formatCompact(limite)}` : 'nenhum cartão'}
           bar={limite > 0 ? 1 - disponivel / limite : undefined}
@@ -133,7 +135,7 @@ function OverviewContent({ mes }: { mes: string }) {
         <Widget
           icon={IconInstallments}
           label="Parcelas e assinaturas"
-          to={href('/parcelas')}
+          to={href('/panorama/parcelas')}
           value={
             installments.data && subscriptions.data
               ? money.format((parcelas?.parcelasDoMes ?? 0) + (assinaturas?.gastoMensal ?? 0))
@@ -150,16 +152,20 @@ function OverviewContent({ mes }: { mes: string }) {
         <div className="flex flex-col gap-3 lg:col-span-2">
           <div className="flex items-center justify-between px-1">
             <h2 className="text-[15px] font-bold tracking-tight">Cartões</h2>
-            <a href={href('/cartoes')} className="text-xs font-semibold text-brand">
+            <a href={href('/panorama/cartoes')} className="text-xs font-semibold text-brand">
               Ver todos →
             </a>
           </div>
           {cartoes.length === 0 ? (
             <p className="rounded-card border border-dashed border-line p-6 text-center text-sm text-muted">
               Nenhum cartão {scope.kind === 'account' ? 'nesta conta' : `em ${moeda}`}.{' '}
-              <a href={href('/config', { secao: 'contas', nova: 1 })} className="font-semibold text-brand">
+              <button
+                type="button"
+                onClick={() => connect.open()}
+                className="hit-44 font-semibold text-brand-text underline-offset-2 hover:underline"
+              >
                 Adicionar
-              </a>
+              </button>
             </p>
           ) : (
             <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:items-center lg:overflow-visible lg:px-0">

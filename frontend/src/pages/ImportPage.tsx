@@ -18,7 +18,7 @@ export function ImportPage() {
   const aba: Aba = q.get('aba') === 'banco' ? 'banco' : 'ofx'
   return (
     <>
-      <PageHeader title="Importar" subtitle="Traga os lançamentos do banco sem digitar um por um." />
+      <PageHeader as="h2" title="Importar e bancos" subtitle="Traga os lançamentos do banco sem digitar um por um." />
       <Segmented<Aba>
         label="Como importar"
         value={aba}
@@ -66,7 +66,7 @@ function OfxImport() {
             {resultado.assinaturasLigadas > 0 && `${resultado.assinaturasLigadas} cobranças foram ligadas às suas assinaturas.`}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
-            <a className={buttonStyles('primary')} href={href('/transacoes', { todo: 1 })}>
+            <a className={buttonStyles('primary')} href={href('/panorama/extrato', { todo: 1 })}>
               Ver no extrato
             </a>
             <Button

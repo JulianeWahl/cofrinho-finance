@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 
 import { useAuth } from '../auth/AuthContext'
 import { CatMark } from '../components/Logo'
-import { Button, inputClass } from '../components/ui'
+import { Button, ErrorState, Field, TextInput } from '../components/ui'
 
 const FRASES = [
   'Cada real registrado é um real que você entende.',
@@ -37,46 +37,38 @@ export function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
           <CatMark className="size-16" />
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight">cofrinho</h1>
-          <p className="mt-1 text-sm text-muted">{frase}</p>
+          <h1 className="mt-4 text-display">cofrinho</h1>
+          <p className="mt-1 text-body text-text-muted">{frase}</p>
         </div>
 
-        <form onSubmit={onSubmit} className="space-y-4 rounded-card border border-line bg-surface p-6 shadow-card">
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            E-mail
-            <input
+        <form onSubmit={onSubmit} className="space-y-4 rounded-panel border border-border bg-surface p-6 shadow-raised">
+          <Field label="E-mail">
+            <TextInput
               type="email"
               autoComplete="username"
               required
               autoFocus
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={`${inputClass} h-11`}
             />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            Senha
-            <input
+          </Field>
+          <Field label="Senha">
+            <TextInput
               type="password"
               autoComplete="current-password"
               required
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              className={`${inputClass} h-11`}
             />
-          </label>
+          </Field>
 
-          {error && (
-            <p role="alert" className="rounded-xl bg-negative-soft px-3 py-2 text-sm text-negative">
-              {error}
-            </p>
-          )}
+          {error && <ErrorState error={new Error(error)} />}
 
-          <Button type="submit" variant="primary" disabled={loading} className="h-11 w-full">
+          <Button type="submit" variant="primary" size="lg" loading={loading} className="w-full">
             {loading ? 'Abrindo o cofrinho…' : 'Entrar'}
           </Button>
         </form>
-        <p className="mt-6 text-center text-xs text-muted">BRL e EUR · seus dados ficam no seu servidor</p>
+        <p className="mt-6 text-center text-caption text-text-muted">BRL e EUR · seus dados ficam no seu servidor</p>
       </div>
     </main>
   )

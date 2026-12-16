@@ -45,7 +45,7 @@ export function PageHeader({
   actions,
   as: Heading = 'h1',
 }: {
-  title: string
+  title: ReactNode
   subtitle?: ReactNode
   actions?: ReactNode
   as?: 'h1' | 'h2'

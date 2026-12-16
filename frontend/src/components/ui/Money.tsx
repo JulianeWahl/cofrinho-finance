@@ -1,5 +1,6 @@
-import { formatMoney, formatMoneyCompact, withSign } from '../../lib/money'
+import { formatMoney, formatMoneyCompact, maskedMoney, withSign } from '../../lib/money'
 import type { SignMode } from '../../lib/money'
+import { useValuesHidden } from '../../lib/privacy'
 
 /**
  * Valor em dinheiro, sempre do mesmo jeito: Intl pt-BR, algarismos tabulares,
@@ -8,6 +9,7 @@ import type { SignMode } from '../../lib/money'
  * - `sign`: "auto" (só negativo leva sinal), "always" (+/−: entradas e saídas) ou "never".
  * - `tone`: pinta entrada de verde e saída de vermelho. Cor nunca vem sozinha: com
  *   tone ligado o sinal é sempre mostrado.
+ * - Com "esconder valores" ligado, mostra "R$ ••••" (e o leitor de tela ouve "valor oculto").
  * - `format`: para valores convertidos (ex.: money.format do useMoney); recebe o
  *   valor SEM sinal. Sem ele, usa `currency`.
  */
@@ -28,6 +30,15 @@ export function Money({
   tone?: boolean
   className?: string
 }) {
+  const [ocultos] = useValuesHidden()
+  if (ocultos) {
+    return (
+      <span className={`whitespace-nowrap tabular-nums ${className}`}>
+        <span aria-hidden>{format ? format(0) : maskedMoney(currency ?? 'BRL')}</span>
+        <span className="sr-only">valor oculto</span>
+      </span>
+    )
+  }
   const abs = Math.abs(value)
   const texto = format
     ? format(abs)

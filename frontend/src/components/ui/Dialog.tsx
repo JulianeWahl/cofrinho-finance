@@ -16,6 +16,7 @@ export function Dialog({
   description,
   onClose,
   size = 'md',
+  suspended = false,
   children,
 }: {
   open: boolean
@@ -23,34 +24,53 @@ export function Dialog({
   description?: ReactNode
   onClose: () => void
   size?: 'md' | 'lg'
+  /**
+   * Sai da frente sem perder o estado (ex.: enquanto a janela da Pluggy, que tem a
+   * própria camada, está aberta). Quando volta a false, reaparece no mesmo passo.
+   */
+  suspended?: boolean
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const voltar = useRef<HTMLElement | null>(null)
+  const ignorarFechar = useRef(false)
   const titleId = useId()
   const descId = useId()
 
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (open && !d.open) {
-      voltar.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const visivel = open && !suspended
+    if (visivel && !d.open) {
+      if (!voltar.current) {
+        voltar.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      }
       d.showModal()
     }
-    if (!open && d.open) d.close()
+    if (!visivel && d.open) {
+      // suspenso: o evento "close" do <dialog> não pode virar onClose
+      ignorarFechar.current = open
+      d.close()
+    }
     if (!open && voltar.current) {
       const alvo = voltar.current
       voltar.current = null
       if (alvo.isConnected) alvo.focus()
     }
-  }, [open])
+  }, [open, suspended])
 
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      onClose={onClose}
+      onClose={() => {
+        if (ignorarFechar.current) {
+          ignorarFechar.current = false
+          return
+        }
+        onClose()
+      }}
       onCancel={(e) => {
         e.preventDefault()
         onClose()
@@ -93,6 +113,7 @@ export function DialogForm({
   onSubmit,
   onCancel,
   submitLabel,
+  cancelLabel = 'Cancelar',
   pending,
   error,
   children,
@@ -100,6 +121,7 @@ export function DialogForm({
   onSubmit: () => void
   onCancel: () => void
   submitLabel: string
+  cancelLabel?: string
   pending: boolean
   error: unknown
   children: ReactNode
@@ -115,7 +137,7 @@ export function DialogForm({
       {children}
       {error ? <ErrorState error={error} /> : null}
       <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-        <Button onClick={onCancel}>Cancelar</Button>
+        <Button onClick={onCancel}>{cancelLabel}</Button>
         <Button type="submit" variant="primary" loading={pending}>
           {pending ? 'Salvando…' : submitLabel}
         </Button>
