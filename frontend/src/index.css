@@ -357,6 +357,35 @@
   }
 }
 
+/*
+ * Contraste do Windows (cores forçadas): o navegador troca nossas cores pelas do
+ * sistema e apaga fundos. O que só se via pelo fundo ganha cor de sistema aqui:
+ * item escolhido (aba, segmento, menu, botão ligado) e o preenchimento da barra
+ * de progresso. Bordas transparentes de botões e selos viram contorno sozinhas.
+ */
+@media (forced-colors: active) {
+  [role='tab'][aria-selected='true'],
+  [role='radio'][aria-checked='true'],
+  [aria-current='page'],
+  [aria-current='true'],
+  [aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  /* ícones e textos de dentro acompanham (senão o ícone rosa some no realce) */
+  :is([role='tab'][aria-selected='true'], [role='radio'][aria-checked='true'], [aria-current='page'], [aria-current='true'], [aria-pressed='true']) * {
+    color: inherit;
+  }
+  [role='progressbar'] {
+    border: 1px solid CanvasText;
+  }
+  [role='progressbar'] > * {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
 /* durações nomeadas (respeitam prefers-reduced-motion) */
 @utility duration-fast {
   transition-duration: var(--motion-fast);

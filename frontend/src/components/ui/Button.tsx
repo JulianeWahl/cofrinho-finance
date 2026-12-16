@@ -6,11 +6,11 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dang
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-brand text-on-brand hover:bg-brand-hover',
+  primary: 'border border-transparent bg-brand text-on-brand hover:bg-brand-hover',
   secondary: 'border border-border bg-surface text-text hover:bg-fill',
-  ghost: 'text-text-muted hover:bg-fill hover:text-text',
-  danger: 'bg-negative text-text-inverse hover:opacity-90',
-  'danger-quiet': 'text-negative hover:bg-negative-soft',
+  ghost: 'border border-transparent text-text-muted hover:bg-fill hover:text-text',
+  danger: 'border border-transparent bg-negative text-text-inverse hover:opacity-90',
+  'danger-quiet': 'border border-transparent text-negative hover:bg-negative-soft',
 }
 
 /*

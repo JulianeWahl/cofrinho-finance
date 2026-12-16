@@ -50,7 +50,7 @@ export function AccountsCard({ accounts, money }: { accounts: Account[]; money: 
               {limite && (
                 <a
                   href={href('/panorama/cartoes')}
-                  className="mt-2 ml-12 block rounded-badge"
+                  className="hit-44 mt-2 ml-12 block rounded-badge"
                   aria-label={`Ver o cartão ${a.nome}: ${Math.round(pct)}% do limite usado`}
                 >
                   <Progress

@@ -23,7 +23,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-badge px-2 py-0.5 text-caption font-semibold ${tones[tone]}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-badge border border-transparent px-2 py-0.5 text-caption font-semibold ${tones[tone]}`}
     >
       {Icon && <Icon className="size-3.5 shrink-0" />}
       {children}

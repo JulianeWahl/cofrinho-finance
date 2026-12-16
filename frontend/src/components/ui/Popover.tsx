@@ -29,7 +29,8 @@ export function Popover({
   /** Recebe as props de acessibilidade para espalhar no botão que abre. */
   trigger: (props: {
     'aria-expanded': boolean
-    'aria-controls': string
+    /** só existe com o painel aberto (antes disso o id não está na página) */
+    'aria-controls': string | undefined
     'aria-haspopup': 'dialog'
     onClick: () => void
     ref: React.Ref<HTMLButtonElement>
@@ -85,7 +86,7 @@ export function Popover({
     <div ref={raiz} className="relative">
       {trigger({
         'aria-expanded': open,
-        'aria-controls': panelId,
+        'aria-controls': open ? panelId : undefined,
         'aria-haspopup': 'dialog',
         onClick: () => onOpenChange(!open),
         ref: botao,

@@ -40,7 +40,7 @@
   right: 0;
   bottom: 0;
   background-color: var(--color-brand);
-  transition: 0.4s;
+  transition: all var(--motion-emphasized);
   z-index: 0;
   overflow: hidden;
   border-radius: 34px;
@@ -54,7 +54,7 @@
   left: 4px;
   bottom: 4px;
   background-color: var(--color-mascot-coin);
-  transition: 0.4s;
+  transition: all var(--motion-emphasized);
   border-radius: 50%;
 }
 
@@ -76,7 +76,7 @@
 
 .cf-theme-moon-dot {
   opacity: 0;
-  transition: 0.4s;
+  transition: all var(--motion-emphasized);
   fill: gray;
 }
 
@@ -131,13 +131,13 @@
 .cf-theme-stars {
   transform: translateY(-32px);
   opacity: 0;
-  transition: 0.4s;
+  transition: all var(--motion-emphasized);
 }
 
 .cf-theme-star {
   fill: white;
   position: absolute;
-  transition: 0.4s;
+  transition: all var(--motion-emphasized);
   animation-name: cf-theme-star-twinkle;
   animation-duration: 2s;
   animation-iteration-count: infinite;
@@ -160,6 +160,26 @@
   100% { transform: scale(1); }
 }
 
+/* menos movimento: as transições já zeram pelo token (--motion-emphasized); as animações param */
 @media (prefers-reduced-motion: reduce) {
-  .cf-theme-slider *, .cf-theme-sun-moon { animation: none !important; transition: none !important; }
+  .cf-theme-slider *,
+  .cf-theme-sun-moon {
+    animation-play-state: paused;
+  }
+}
+
+/* Contraste do Windows: o trilho e a bolinha eram só fundo; ganham borda e cor do sistema */
+@media (forced-colors: active) {
+  .cf-theme-slider {
+    border: 1px solid CanvasText;
+  }
+  .cf-theme-sun-moon {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  /* nuvens, estrelas e crateras são enfeite e viram borrão: somem */
+  .cf-theme-slider > :not(.cf-theme-sun-moon),
+  .cf-theme-sun-moon * {
+    display: none;
+  }
 }
