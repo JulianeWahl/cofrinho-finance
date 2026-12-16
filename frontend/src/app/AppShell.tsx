@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 
 import { useMe } from '../api/hooks'
+import { Tabs } from '../components/ui'
 import { href, useRoute } from '../lib/router'
 import { AccountsPopover } from './AccountsPopover'
 import { BottomBar } from './BottomBar'
-import { routeTitle } from './nav'
+import { PANORAMA_PANEL, PANORAMA_TABS, routeTitle } from './nav'
 import { Avatar, HideValuesButton, Sidebar } from './Sidebar'
 import { useSidebar } from './useSidebar'
 
@@ -16,6 +17,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const route = useRoute()
   const [fechado, alternar] = useSidebar()
   const me = useMe(true)
+  const aba = PANORAMA_TABS.find((t) => t.route === route)?.id
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -34,7 +36,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="min-w-0 flex-1 overflow-x-clip pb-24 lg:pb-0">
         <header className="sticky top-0 z-30 border-b border-border bg-bg">
-          <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6 lg:px-8">
+          {/* no computador: abas no centro e contas à direita; no celular as abas descem para uma 2ª linha */}
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2.5 sm:px-6 lg:h-16 lg:flex-nowrap lg:px-8 lg:py-0">
             <a
               href={href('/config', { secao: 'perfil' })}
               aria-label={`Perfil e configurações${me.data?.nome ? ` de ${me.data.nome}` : ''}`}
@@ -42,8 +45,22 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Avatar nome={me.data?.nome} />
             </a>
-            {/* no celular a barra inferior já diz a seção: o espaço fica para as contas */}
-            <p className="min-w-0 flex-1 truncate text-title max-sm:invisible">{routeTitle(route)}</p>
+            {aba ? (
+              <>
+                <span className="flex-1 lg:hidden" />
+                <div className="order-last flex min-w-0 basis-full lg:order-none lg:flex-1 lg:basis-auto lg:justify-center">
+                  <Tabs
+                    label="Panorama"
+                    panelId={PANORAMA_PANEL}
+                    active={aba}
+                    items={PANORAMA_TABS.map((t) => ({ id: t.id, label: t.label, href: href(t.route) }))}
+                  />
+                </div>
+              </>
+            ) : (
+              // no celular a barra inferior já diz a seção: o espaço fica para as contas
+              <p className="min-w-0 flex-1 truncate text-title max-sm:invisible">{routeTitle(route)}</p>
+            )}
             <span className="lg:hidden">
               <HideValuesButton compact />
             </span>

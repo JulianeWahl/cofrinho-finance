@@ -21,6 +21,11 @@ export function polyfillDom() {
     this.dispatchEvent(new Event('close'))
   }
   Element.prototype.scrollIntoView ??= () => {}
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
   window.scrollTo = () => {}
 }
 

@@ -45,7 +45,7 @@ export function InsightHero({ data, isLoading, error }: { data?: Insights; isLoa
       </div>
 
       {outros.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className={`grid gap-3 ${gradeDosAvisos(Math.min(outros.length, 6))}`}>
           {outros.slice(0, 6).map((i) => (
             <InsightItem key={`${i.codigo}-${i.titulo}`} insight={i} />
           ))}
@@ -53,6 +53,19 @@ export function InsightHero({ data, isLoading, error }: { data?: Insights; isLoa
       )}
     </section>
   )
+}
+
+/**
+ * Colunas conforme a quantidade, para não sobrar card sozinho na última linha:
+ * 2 → 2 colunas; 3 → 3 colunas; 4 → 2×2 e 4 lado a lado em telas largas; 6 → 2×3 ou 3×2.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function gradeDosAvisos(n: number): string {
+  if (n <= 1) return ''
+  if (n === 2) return 'sm:grid-cols-2'
+  if (n === 3) return 'md:grid-cols-3'
+  if (n === 4) return 'sm:grid-cols-2 xl:grid-cols-4'
+  return 'sm:grid-cols-2 lg:grid-cols-3'
 }
 
 function InsightItem({ insight }: { insight: Insight }) {

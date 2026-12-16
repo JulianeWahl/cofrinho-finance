@@ -22,6 +22,9 @@ export const SECTIONS: Section[] = [
 
 export type PanoramaTab = 'visao-geral' | 'extrato' | 'parcelas' | 'assinaturas' | 'categorias' | 'cartoes'
 
+/** id da área das abas do Panorama (as abas ficam no topo, a área na página). */
+export const PANORAMA_PANEL = 'panorama-painel'
+
 /** Abas do Panorama, cada uma com endereço próprio. */
 export const PANORAMA_TABS: { id: PanoramaTab; label: string; route: Route }[] = [
   { id: 'visao-geral', label: 'Visão geral', route: '/panorama' },

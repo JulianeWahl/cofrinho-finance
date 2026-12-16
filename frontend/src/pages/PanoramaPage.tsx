@@ -1,9 +1,8 @@
 import type { JSX } from 'react'
 
-import { PANORAMA_TABS } from '../app/nav'
+import { PANORAMA_PANEL } from '../app/nav'
 import type { PanoramaTab } from '../app/nav'
-import { TabPanel, Tabs } from '../components/ui'
-import { href } from '../lib/router'
+import { TabPanel } from '../components/ui'
 import { CardsPage } from './CardsPage'
 import { CategoriesPage } from './CategoriesPage'
 import { InstallmentsPage } from './InstallmentsPage'
@@ -20,22 +19,15 @@ const CONTEUDO: Record<PanoramaTab, () => JSX.Element> = {
   cartoes: CardsPage,
 }
 
-const PAINEL = 'panorama-painel'
-
-/** Panorama: o mês em abas, cada uma com endereço próprio (#/panorama/extrato…). */
+/**
+ * Panorama: o mês em abas, cada uma com endereço próprio (#/panorama/extrato…).
+ * As abas ficam fixas na barra do topo (AppShell); aqui só a área da aba ativa.
+ */
 export function PanoramaPage({ aba }: { aba: PanoramaTab }) {
   const Conteudo = CONTEUDO[aba]
   return (
-    <>
-      <Tabs
-        label="Panorama"
-        panelId={PAINEL}
-        active={aba}
-        items={PANORAMA_TABS.map((t) => ({ id: t.id, label: t.label, href: href(t.route) }))}
-      />
-      <TabPanel panelId={PAINEL} active={aba}>
-        <Conteudo />
-      </TabPanel>
-    </>
+    <TabPanel panelId={PANORAMA_PANEL} active={aba}>
+      <Conteudo />
+    </TabPanel>
   )
 }
