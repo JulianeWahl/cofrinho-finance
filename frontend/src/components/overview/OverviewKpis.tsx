@@ -24,8 +24,8 @@ export function OverviewKpis({
   installments: QueryLike<unknown>
   subscriptions: QueryLike<unknown>
   cartoes: CardInfo[]
-  parcelas: InstallmentSummary | undefined
-  assinaturas: SubscriptionSummary | undefined
+  parcelas: Pick<InstallmentSummary, 'emAndamento' | 'parcelasDoMes'> | undefined
+  assinaturas: Pick<SubscriptionSummary, 'ativas' | 'gastoMensal'> | undefined
   money: MoneyFx
 }) {
   const cur = money.currency
@@ -47,14 +47,14 @@ export function OverviewKpis({
           icon={IconWallet}
           label="Saldo"
           loading={summary.isPending}
-          value={s ? m(s.saldo) : '—'}
+          value={s ? m(s.saldo) : <span className="text-text-muted">Sem dados ainda</span>}
           hint={s && <>{m(s.saldoAnterior)} no início do mês</>}
         />
         <Stat
           icon={IconRepeat}
           label="Fluxo do mês"
           loading={summary.isPending}
-          value={s ? m(s.resultado, { sign: 'always', tone: true }) : '—'}
+          value={s ? m(s.resultado, { sign: 'always', tone: true }) : <span className="text-text-muted">Sem dados ainda</span>}
           hint={
             s && (
               <span className="inline-flex items-center gap-2">
@@ -77,8 +77,8 @@ export function OverviewKpis({
           label="Limite disponível"
           href={href('/panorama/cartoes')}
           loading={cards.isPending}
-          value={cartoes.length ? m(disponivel) : '—'}
-          hint={cartoes.length ? <>de {m(limite)}</> : 'nenhum cartão'}
+          value={cartoes.length ? m(disponivel) : <span className="text-text-muted">Sem cartão</span>}
+          hint={cartoes.length ? <>de {m(limite)}</> : 'Nenhum cartão neste filtro'}
           progress={usadoPct}
           progressLabel="Limite usado"
         />

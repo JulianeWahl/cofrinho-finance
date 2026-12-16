@@ -385,3 +385,18 @@ export const IconLink = (p: P) => (
     <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
   </Icon>
 )
+
+export const IconCopy = (p: P) => (
+  <Icon {...p}>
+    <rect x="9" y="9" width="11" height="11" rx="2" />
+    <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+  </Icon>
+)
+
+/** Avião de papel: mandar mensagem / abrir no Telegram. */
+export const IconSend = (p: P) => (
+  <Icon {...p}>
+    <path d="M21 3 10 14" />
+    <path d="m21 3-6.5 18-4.5-7-7-4.5z" />
+  </Icon>
+)

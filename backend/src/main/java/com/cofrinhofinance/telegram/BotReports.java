@@ -87,12 +87,12 @@ class BotReports {
         InvoiceSummary fechada = c.faturaFechada();
         if (fechada != null) {
             sb.append("\n• Fatura fechada: ").append(MoneyFormat.format(fechada.total(), c.moeda()))
-                    .append(" — ").append(DailyNotices.quando(fechada.diasAteVencer(), fechada.vencimento()));
+                    .append(", ").append(DailyNotices.quando(fechada.diasAteVencer(), fechada.vencimento()));
         }
         InvoiceSummary aberta = c.faturaAtual();
         if (aberta != null) {
             sb.append("\n• Fatura aberta: ").append(MoneyFormat.format(aberta.total(), c.moeda()))
-                    .append(" — fecha em ").append(aberta.fechamento().format(DIA))
+                    .append(", fecha em ").append(aberta.fechamento().format(DIA))
                     .append(", vence em ").append(aberta.vencimento().format(DIA));
         }
         if (c.limite() != null) {
@@ -116,7 +116,7 @@ class BotReports {
         int qtd = r.resumos().stream().mapToInt(SubscriptionSummary::ativas).sum();
         StringBuilder sb = new StringBuilder("🔁 ").append(qtd).append(qtd == 1 ? " assinatura ativa" : " assinaturas ativas")
                 .append(" · ").append(totais);
-        ativas.stream().limit(MAX_ASSINATURAS).forEach(s -> sb.append("\n• ").append(s.descricao()).append(" — ")
+        ativas.stream().limit(MAX_ASSINATURAS).forEach(s -> sb.append("\n• ").append(s.descricao()).append(": ")
                 .append(MoneyFormat.format(s.valor(), s.moeda())).append(" ").append(proxima(s)));
         if (ativas.size() > MAX_ASSINATURAS) {
             sb.append("\n… e mais ").append(ativas.size() - MAX_ASSINATURAS);

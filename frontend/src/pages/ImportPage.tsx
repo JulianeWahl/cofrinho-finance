@@ -265,7 +265,7 @@ function PreviewCard({ previa, onDone }: { previa: PreviaImportacao; onDone: (r:
             Saldo no banco em {formatDate(a.saldoEm)}: <strong>{fmt(a.saldoBanco!)}</strong>. No cofrinho, depois de importar os
             novos: <strong>{fmt(previa.saldoCofrinho!)}</strong>
             {Math.abs(diferenca) < 0.005
-              ? ' — bateu!'
+              ? '. Bateu!'
               : `. A diferença de ${fmt(Math.abs(diferenca))} costuma ser o saldo inicial da conta ou lançamentos de antes deste extrato.`}
             </span>
           </p>

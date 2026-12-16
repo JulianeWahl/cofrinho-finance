@@ -77,8 +77,22 @@ describe('menu lateral recolhível', () => {
     expect(within(menu()).getByRole('button', { name: 'Menu lateral' })).toHaveProperty('ariaExpanded', 'true')
   })
 
-  it('rodapé mostra o status da sincronização em texto', async () => {
+  it('recolhido, o gatinho abre o menu', () => {
     renderShell()
-    await waitFor(() => expect(within(menu()).getByRole('status').textContent).toContain('Nenhum banco conectado'))
+    fireEvent.click(within(menu()).getByRole('button', { name: 'Menu lateral' }))
+    const gato = within(menu()).getByRole('button', { name: 'Abrir menu' })
+    expect(gato.getAttribute('aria-controls')).toBe(within(menu()).getByRole('button', { name: 'Menu lateral' }).getAttribute('aria-controls'))
+    fireEvent.click(gato)
+    expect(within(menu()).getByRole('button', { name: 'Menu lateral' })).toHaveProperty('ariaExpanded', 'true')
+    expect(within(menu()).queryByRole('button', { name: 'Abrir menu' })).toBeNull()
+  })
+
+  it('rodapé enxuto: sem patrimônio, sem "esconder valores" e sem status quando não há o que fazer', async () => {
+    renderShell()
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Esconder valores' })).toHaveLength(1))
+    // o olhinho mora na barra do topo, não no menu
+    expect(within(menu()).queryByRole('button', { name: 'Esconder valores' })).toBeNull()
+    expect(within(menu()).queryByText(/Nenhum banco conectado|Soma das contas/)).toBeNull()
+    expect(within(menu()).queryByText(/precisa reconectar/)).toBeNull()
   })
 })

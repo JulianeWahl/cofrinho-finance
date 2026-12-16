@@ -86,6 +86,19 @@ describe('guarda do design system', () => {
     expect(estaticos).toEqual([])
   })
 
+  it('sem travessão "—" em texto de tela (comentários podem)', () => {
+    const achados: string[] = []
+    for (const { arquivo, texto } of codigo) {
+      if (!arquivo.endsWith('.tsx') && !arquivo.endsWith('.ts')) continue
+      texto.split('\n').forEach((linha, i) => {
+        const semComentario = linha.replace(/\/\/.*$/, '').replace(/\{?\/\*.*?\*\/\}?/g, '')
+        if (/^\s*(\*|\/\*)/.test(linha)) return
+        if (semComentario.includes('—')) achados.push(`${arquivo}:${i + 1}`)
+      })
+    }
+    expect(achados).toEqual([])
+  })
+
   it('a própria guarda pega os casos ruins', () => {
     const ruim = 'className="w-[13px] text-sm bg-[#fff] text-ink" style={{ color: "red" }}'
     expect(ruim.match(/(?<![\w$])[a-z][\w:-]*-\[[^\]\s]+\]/g)).toEqual(['w-[13px]', 'bg-[#fff]'])

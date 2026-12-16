@@ -135,7 +135,7 @@ export function ChartCard({ params, ready, money }: { params: ScopeParams; ready
           <h2 id="cf-chart-titulo" className="cf-chart-label">
             Gastos nos {periodo.nome}
           </h2>
-          <p className="cf-chart-title">{heatmap.data ? money.format(totalAtual) : '—'}</p>
+          <p className="cf-chart-title">{heatmap.data ? money.format(totalAtual) : 'Sem dados ainda'}</p>
           {heatmap.data && (
             <p className={`cf-chart-change ${subiu ? 'is-up' : variacao !== null ? 'is-down' : ''}`}>
               {variacao === null ? (

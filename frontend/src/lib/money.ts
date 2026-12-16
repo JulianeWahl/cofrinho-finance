@@ -82,7 +82,7 @@ export function formatMoneyCompact(value: number, currency: string): string {
 /**
  * Como o sinal aparece num valor:
  * - "auto": só o negativo leva "−" (saldos, totais);
- * - "always": entrada "+", saída "−" (lançamentos, variações) — o sinal carrega o
+ * - "always": entrada "+", saída "−" (lançamentos, variações); o sinal carrega o
  *   significado, então a cor nunca fica sozinha;
  * - "never": sem sinal (quando o contexto já diz, ex.: coluna "Saiu").
  */

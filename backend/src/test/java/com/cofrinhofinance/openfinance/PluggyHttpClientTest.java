@@ -150,12 +150,13 @@ class PluggyHttpClientTest {
                 new AppProperties.Pluggy("client-id", "senha-errada", "http://127.0.0.1:" + server.getAddress().getPort(), true));
         assertThatThrownBy(() -> new PluggyHttpClient(errado).connectToken(null))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("recusou as credenciais")
-                .hasMessageNotContaining("senha-errada");
+                .hasMessage(PluggyHttpClient.INDISPONIVEL)
+                .hasMessageNotContaining("senha-errada")
+                .hasMessageNotContaining("PLUGGY_");
         AppProperties semConfig = new AppProperties(ZoneId.of("UTC"), null, null, null, null,
                 new AppProperties.Pluggy(null, null, "http://127.0.0.1:1", true));
         assertThatThrownBy(() -> new PluggyHttpClient(semConfig).connectToken(null))
-                .isInstanceOf(BusinessException.class).hasMessageContaining("não está configurada");
+                .isInstanceOf(BusinessException.class).hasMessage(PluggyHttpClient.INDISPONIVEL);
     }
 
     @Test

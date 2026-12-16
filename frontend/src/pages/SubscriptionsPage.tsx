@@ -4,18 +4,30 @@ import { useApiMutation, useCategoryTree, useSubscriptions } from '../api/hooks'
 import type { DetectResult, Periodicidade, Subscription } from '../api/types'
 import { useScope } from '../app/scope'
 import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field, TextInput } from '../components/forms'
-import { IconCheck, IconClose, IconPlus, IconRepeat, IconSearch, IconSparkle, IconCalendar, IconCoins } from '../components/icons'
-import { Badge, Button, Card, EmptyState, ErrorState, IconButton, Money, PageHeader, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
+import { IconCheck, IconPlus, IconRepeat, IconSearch, IconCalendar, IconCoins } from '../components/icons'
+import { Badge, Button, Card, EmptyState, ErrorState, Money, PageHeader, QueryState, Segmented, Skeleton, Stat, useToast } from '../components/ui'
 import { useMoney } from '../lib/fx'
 import type { Money as MoneyFx } from '../lib/fx'
-import { quandoCobra } from '../lib/assinaturas'
+import { quandoCobra, resultadoDaBusca } from '../lib/assinaturas'
 import { formatDayMonth, formatMoney, parseMoney } from '../lib/money'
 import { todayIso } from '../lib/month'
 import { CurrencyNote, NoAccounts, ScopeGate, useScopeMatch } from './common'
 
 export function SubscriptionsPage() {
   const [novo, setNovo] = useState(false)
+  const toast = useToast()
   const detectar = useApiMutation<void, DetectResult>('POST', () => '/subscriptions/detect')
+  // o resultado vai num aviso que se anuncia sozinho (aria-live) e some, em vez de um banner parado
+  const procurar = () =>
+    detectar.mutate(undefined, {
+      onSuccess: (r) => toast(resultadoDaBusca(r)),
+      onError: (e) =>
+        toast({
+          tone: 'error',
+          title: 'Não deu para procurar agora',
+          description: e instanceof Error && e.message ? e.message : 'Tente de novo em instantes.',
+        }),
+    })
   return (
     <>
       <PageHeader
@@ -23,7 +35,7 @@ export function SubscriptionsPage() {
         subtitle="Serviços que cobram todo mês (ou todo ano)."
         actions={
           <>
-            <Button icon={IconSearch} onClick={() => detectar.mutate()} loading={detectar.isPending}>
+            <Button icon={IconSearch} onClick={procurar} loading={detectar.isPending}>
               {detectar.isPending ? 'Procurando…' : 'Procurar assinaturas'}
             </Button>
             <Button variant="primary" icon={IconPlus} onClick={() => setNovo(true)}>
@@ -32,39 +44,13 @@ export function SubscriptionsPage() {
           </>
         }
       />
-      {detectar.error ? <ErrorState error={detectar.error} onRetry={() => detectar.mutate()} /> : null}
-      {detectar.data && <DetectBanner result={detectar.data} onClose={() => detectar.reset()} />}
       <ScopeGate empty={<NoAccounts />}>
-        <SubscriptionsContent onProcurar={() => detectar.mutate()} procurando={detectar.isPending} />
+        <SubscriptionsContent onProcurar={procurar} procurando={detectar.isPending} />
       </ScopeGate>
       <Dialog open={novo} title="Nova assinatura" onClose={() => setNovo(false)}>
         <NewSubscriptionForm onDone={() => setNovo(false)} />
       </Dialog>
     </>
-  )
-}
-
-function DetectBanner({ result, onClose }: { result: DetectResult; onClose: () => void }) {
-  const n = result.criadas.length
-  return (
-    <div role="status" className="flex items-start gap-3 rounded-card border border-border bg-brand-soft px-4 py-3 text-body">
-      <span aria-hidden className="mt-0.5 text-brand-text">
-        {n > 0 ? <IconSparkle className="size-5" /> : <IconCheck className="size-5" />}
-      </span>
-      <p className="flex-1 text-text">
-        {n > 0 ? (
-          <>
-            Achei {n === 1 ? 'uma assinatura nova' : `${n} assinaturas novas`}:{' '}
-            <strong>{result.criadas.map((s) => s.descricao).join(', ')}</strong>.
-          </>
-        ) : (
-          'Nenhuma assinatura nova por aqui — está tudo cadastrado.'
-        )}
-        {result.vinculadas > 0 && ` ${result.vinculadas} cobranças antigas foram ligadas às assinaturas.`} Se alguma não for
-        assinatura (aluguel, por exemplo), marque como "Não é assinatura".
-      </p>
-      <IconButton icon={IconClose} label="Fechar aviso" size="sm" onClick={onClose} />
-    </div>
   )
 }
 
@@ -148,7 +134,7 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
         <Stat icon={IconRepeat} label="Por mês" value={m(mensal)} hint="anuais contam ÷ 12" />
         <Stat icon={IconCalendar} label="Por ano" value={m(mensal * 12)} hint="se nada mudar" />
         <Stat icon={IconCheck} label="Ativas" value={ativas.length} hint={pausadas.length ? `${pausadas.length} pausadas` : 'nenhuma pausada'} />
-        <Stat icon={IconCoins} label="Média por serviço" value={ativas.length ? m(mensal / ativas.length) : '—'} hint="por mês" />
+        <Stat icon={IconCoins} label="Média por serviço" value={ativas.length ? m(mensal / ativas.length) : <span className="text-text-muted">Sem assinaturas</span>} hint="por mês" />
       </div>
 
       {erro ? <ErrorState error={erro} /> : null}

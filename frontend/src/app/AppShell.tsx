@@ -6,7 +6,8 @@ import { href, useRoute } from '../lib/router'
 import { AccountsPopover } from './AccountsPopover'
 import { BottomBar } from './BottomBar'
 import { PANORAMA_PANEL, PANORAMA_TABS, routeTitle } from './nav'
-import { Avatar, HideValuesButton, Sidebar } from './Sidebar'
+import { HideValuesButton } from '../components/HideValuesButton'
+import { Avatar, Sidebar } from './Sidebar'
 import { useSidebar } from './useSidebar'
 
 /**
@@ -61,9 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               // no celular a barra inferior já diz a seção: o espaço fica para as contas
               <p className="min-w-0 flex-1 truncate text-title max-sm:invisible">{routeTitle(route)}</p>
             )}
-            <span className="lg:hidden">
-              <HideValuesButton compact />
-            </span>
+            <HideValuesButton />
             <AccountsPopover />
           </div>
         </header>

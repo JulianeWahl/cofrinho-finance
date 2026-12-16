@@ -147,8 +147,8 @@ function Pace({ data, money, anterior }: { data: SpendingPace; money: MoneyFx; a
           key: String(p.dia),
           cells: {
             dia: p.dia,
-            a: p.atual === null ? '—' : <Money value={p.atual} currency={cur} />,
-            b: p.anterior === null ? '—' : <Money value={p.anterior} currency={cur} />,
+            a: p.atual === null ? 'sem dado' : <Money value={p.atual} currency={cur} />,
+            b: p.anterior === null ? 'sem dado' : <Money value={p.anterior} currency={cur} />,
           },
         }))}
       />

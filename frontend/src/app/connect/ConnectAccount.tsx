@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { api } from '../../api/client'
@@ -26,6 +26,8 @@ interface ConnectApi {
 }
 
 const ConnectContext = createContext<ConnectApi | null>(null)
+
+const AVISO_SEM_PLUGGY = 'Conexão com banco indisponível no momento.'
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useConnectAccount(): ConnectApi {
@@ -284,6 +286,12 @@ function Escolher({
   onEscolher: (p: Passo) => void
 }) {
   const semPluggy = !carregando && !status?.configurado
+  // para quem usa, uma frase simples; o detalhe de configuração fica só no console em modo dev
+  useEffect(() => {
+    if (semPluggy && import.meta.env.DEV) {
+      console.info('[cofrinho] Conexão com banco desligada: preencha PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET no .env do servidor.')
+    }
+  }, [semPluggy])
   return (
     <ul className="grid gap-3">
       <li>
@@ -295,7 +303,7 @@ function Escolher({
             carregando
               ? 'Verificando se a conexão com bancos está ativa…'
               : semPluggy
-                ? 'Ainda não ativada neste servidor: falta PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET no .env.'
+                ? AVISO_SEM_PLUGGY
                 : undefined
           }
           disabled={carregando || semPluggy}

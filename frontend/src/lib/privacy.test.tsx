@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { HideValuesButton } from '../app/Sidebar'
+import { HideValuesButton } from '../components/HideValuesButton'
 import { Money } from '../components/ui'
 import { formatMoney, formatMoneyCompact, formatSigned, maskMoneyInText, withSign } from './money'
 import { resetValuesHiddenForTests, setValuesHidden, valuesHidden } from './privacy'

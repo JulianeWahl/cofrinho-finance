@@ -49,7 +49,7 @@ export function CurrencyNote({ money, source }: { money: Money; source: Moeda | 
   return (
     <p className="text-caption text-text-muted">
       Valores convertidos de {source} para {money.currency} pela cotação de referência do BCE
-      {money.rateDate ? ` de ${money.rateDate.split('-').reverse().join('/')}` : ''} — apenas para exibição.
+      {money.rateDate ? ` de ${money.rateDate.split('-').reverse().join('/')}` : ''}. Só para exibição.
     </p>
   )
 }

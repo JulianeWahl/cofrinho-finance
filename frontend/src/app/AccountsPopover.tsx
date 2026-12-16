@@ -57,7 +57,7 @@ export function AccountsPopover() {
           {comErro && (
             <>
               <IconAlert className="size-4 shrink-0 text-negative" />
-              <span className="sr-only">(uma conexão precisa de atenção)</span>
+              <span className="sr-only">(um banco precisa reconectar)</span>
             </>
           )}
           <IconChevronDown className="size-4 shrink-0 text-text-muted" />

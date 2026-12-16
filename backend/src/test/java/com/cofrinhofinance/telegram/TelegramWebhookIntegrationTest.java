@@ -251,7 +251,7 @@ class TelegramWebhookIntegrationTest {
         send(CHAT, "/gasto 10 Mercado pão");
         send(CHAT, "/gasto 25,90 Mercado feira");
         send(CHAT, "/desfazer").andExpect(jsonPath("$.text").value(
-                "↩️ Desfeito: gasto de R$ 25,90 em Mercado — feira"));
+                "↩️ Desfeito: gasto de R$ 25,90 em Mercado (feira)"));
         assertThat(transacoes()).extracting(Transaction::getDescricao).containsExactly("pão");
     }
 
@@ -283,7 +283,7 @@ class TelegramWebhookIntegrationTest {
 
         send(CHAT, "/assinaturas").andExpect(jsonPath("$.text").value("""
                 🔁 1 assinatura ativa · R$ 39,90/mês
-                • Streaming — R$ 39,90 amanhã"""));
+                • Streaming: R$ 39,90 amanhã"""));
     }
 
     @Test

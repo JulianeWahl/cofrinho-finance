@@ -23,8 +23,10 @@ import { AccountsCard } from '../components/overview/AccountsCard'
 import { CategoryBreakdown } from '../components/overview/CategoryBreakdown'
 import { InsightHero } from '../components/overview/InsightHero'
 import { OverviewKpis } from '../components/overview/OverviewKpis'
+import { PatrimonioHero } from '../components/overview/PatrimonioHero'
 import { PaceChart } from '../components/overview/PaceChart'
 import { SpendingCalendar } from '../components/overview/SpendingCalendar'
+import { resumoDaConta } from '../lib/compromissos'
 import { useMoney } from '../lib/fx'
 import { currentMonth, monthRange, todayIso } from '../lib/month'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
@@ -72,7 +74,7 @@ export function Overview() {
 
 function OverviewContent({ mes }: { mes: string }) {
   const connect = useConnectAccount()
-  const { params, ready, moeda, display, accounts, scope } = useScope()
+  const { params, ready, moeda, display, accounts, scope, setScope } = useScope()
   const [nivel, setNivel] = usePersistentState<Nivel>('cf.overview.nivel', 'CATEGORIA')
   const { from, to: fimDoMes } = monthRange(mes)
   // mês corrente: só até hoje (parcelas com data futura ainda não aconteceram)
@@ -92,14 +94,23 @@ function OverviewContent({ mes }: { mes: string }) {
   const cartoes = (cards.data ?? []).filter((c) =>
     scope.kind === 'account' ? c.id === scope.id : c.moeda === moeda,
   )
-  const parcelas = installments.data?.resumos.find((r) => r.moeda === moeda)
-  const assinaturas = subscriptions.data?.resumos.find((r) => r.moeda === moeda)
+  // uma conta escolhida no topo: conta só o que é dela (igual às páginas de Parcelas e Assinaturas)
+  const daConta =
+    scope.kind === 'account' && installments.data && subscriptions.data
+      ? resumoDaConta(installments.data.itens, subscriptions.data.itens, scope.id, currentMonth())
+      : undefined
+  const parcelas = daConta?.parcelas ?? installments.data?.resumos.find((r) => r.moeda === moeda)
+  const assinaturas = daConta?.assinaturas ?? subscriptions.data?.resumos.find((r) => r.moeda === moeda)
+
+  // com uma conta só escolhida no topo, os cartões seguem o filtro: a tela avisa
+  const contaFiltrada = scope.kind === 'account' ? accounts.find((a) => a.id === scope.id) : undefined
 
   const contas =
     scope.kind === 'account' ? accounts.filter((a) => a.id === scope.id) : accounts.filter((a) => a.moeda === moeda)
 
   return (
     <>
+      <PatrimonioHero accounts={accounts} />
       <CurrencyNote money={money} source={moeda} />
       <InsightHero query={insights} />
 
@@ -130,19 +141,35 @@ function OverviewContent({ mes }: { mes: string }) {
               Ver todos →
             </a>
           </div>
-          {cartoes.length === 0 ? (
-            <p className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted">
-              Nenhum cartão {scope.kind === 'account' ? 'nesta conta' : `em ${moeda}`}.{' '}
+          {contaFiltrada && (
+            <p className="px-1 text-caption text-text-muted">
+              Mostrando só {contaFiltrada.nome} ·{' '}
               <button
                 type="button"
-                onClick={() => connect.open()}
+                onClick={() => setScope({ kind: 'moeda', moeda: contaFiltrada.moeda })}
                 className="hit-44 font-semibold text-brand-text underline-offset-2 hover:underline"
               >
-                Adicionar
+                ver todas
               </button>
             </p>
+          )}
+          {cartoes.length === 0 ? (
+            <p className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted">
+              {contaFiltrada
+                ? `${contaFiltrada.nome} não é um cartão.`
+                : `Nenhum cartão em ${moeda}.`}{' '}
+              {!contaFiltrada && (
+                <button
+                  type="button"
+                  onClick={() => connect.open()}
+                  className="hit-44 font-semibold text-brand-text underline-offset-2 hover:underline"
+                >
+                  Adicionar
+                </button>
+              )}
+            </p>
           ) : (
-            <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:items-center lg:overflow-visible lg:px-0">
+            <div className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2 scrollbar-none lg:mx-0 lg:flex-col lg:items-center lg:overflow-visible lg:px-0">
               {cartoes.map((c) => (
                 <FlipCard key={c.id} card={c} money={money} className="shrink-0 snap-center" />
               ))}

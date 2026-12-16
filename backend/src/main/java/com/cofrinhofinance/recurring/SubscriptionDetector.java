@@ -23,12 +23,18 @@ import com.cofrinhofinance.common.Texto;
  *       (gastos frequentes como Uber ou mercado ficam de fora);</li>
  *   <li>o intervalo entre cobranças seguidas fica entre 25 e 35 dias;</li>
  *   <li>todos os valores ficam a ±15% da mediana (reajustes pequenos passam);</li>
- *   <li>a última cobrança foi há no máximo 45 dias (ainda está ativa).</li>
+ *   <li>a última cobrança foi há no máximo 45 dias (ainda está ativa);</li>
+ *   <li>a descrição não é de conta fixa da casa ou dívida (aluguel, condomínio,
+ *       financiamento…): isso se repete todo mês, mas não é assinatura.</li>
  * </ul>
  */
 final class SubscriptionDetector {
 
     static final int MIN_MESES = 3;
+    /** Palavras (já normalizadas) de cobranças mensais que não são assinatura. */
+    private static final java.util.Set<String> NAO_E_ASSINATURA = java.util.Set.of(
+            "aluguel", "condominio", "iptu", "ipva", "financiamento", "emprestimo", "prestacao", "consorcio",
+            "mensalidade escolar", "escola", "faculdade", "pensao");
     private static final BigDecimal TOLERANCIA = new BigDecimal("0.15");
 
     private SubscriptionDetector() {
@@ -46,7 +52,7 @@ final class SubscriptionDetector {
 
     static List<Found> detect(List<Candidate> candidates, LocalDate hoje) {
         Map<String, List<Candidate>> grupos = candidates.stream()
-                .filter(c -> Texto.chave(c.descricao()).length() >= 3)
+                .filter(c -> Texto.chave(c.descricao()).length() >= 3 && !contaFixa(c.descricao()))
                 .collect(Collectors.groupingBy(c -> c.accountId() + "|" + Texto.chave(c.descricao()),
                         LinkedHashMap::new, Collectors.toList()));
         List<Found> out = new ArrayList<>();
@@ -59,6 +65,12 @@ final class SubscriptionDetector {
             }
         }
         return out;
+    }
+
+    /** "ALUGUEL DEZEMBRO", "Cond. Ed. Flores - condominio"…: conta fixa, não assinatura. */
+    static boolean contaFixa(String descricao) {
+        String chave = " " + Texto.chave(descricao) + " ";
+        return NAO_E_ASSINATURA.stream().anyMatch(p -> chave.contains(" " + p + " "));
     }
 
     private static boolean ehMensal(List<Candidate> s, LocalDate hoje) {

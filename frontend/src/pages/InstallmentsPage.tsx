@@ -136,7 +136,7 @@ function Conteudo({
         <Stat
           icon={IconCheck}
           label="Já pago"
-          value={total > 0 ? `${Math.round((pago / total) * 100)}%` : '—'}
+          value={total > 0 ? `${Math.round((pago / total) * 100)}%` : <span className="text-text-muted">Nada a pagar</span>}
           hint={total > 0 ? <>{m(pago)} de {m(total)}</> : 'nada em andamento'}
           progress={total > 0 ? (pago / total) * 100 : undefined}
           progressLabel="Parte já paga das compras em andamento"
@@ -144,7 +144,7 @@ function Conteudo({
         <Stat
           icon={IconCalendar}
           label="Livre de parcelas em"
-          value={fim ? <span className="first-letter:uppercase">{monthLabel(fim.slice(0, 7))}</span> : '—'}
+          value={fim ? <span className="first-letter:uppercase">{monthLabel(fim.slice(0, 7))}</span> : <span className="text-text-muted">Já está livre</span>}
           hint={fim ? 'última parcela' : 'sem parcelas'}
         />
       </div>
@@ -172,7 +172,7 @@ function Conteudo({
               </Button>
             }
           >
-            Registre aqui a geladeira em 10× e o cofrinho lança cada parcela no mês certo — e avisa quando acaba.
+            Registre aqui a geladeira em 10× e o cofrinho lança cada parcela no mês certo. E avisa quando acaba.
           </EmptyState>
         ) : mostrados.length === 0 ? (
           <Empty>{aba === 'ATIVO' ? 'Nenhum parcelamento em andamento: tudo quitado.' : 'Nenhum parcelamento terminou ainda.'}</Empty>

@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 
 import { api } from './client'
 import type {
+  BotInfo,
   Account,
   CardInfo,
   Category,
@@ -227,6 +228,10 @@ function stripRouting<T>(body: T): unknown {
 }
 
 // ------------------------------------------------------------- importação
+
+export function useBotInfo() {
+  return useQuery({ queryKey: ['bot-info'], queryFn: () => api<BotInfo>('/bot'), staleTime: Infinity })
+}
 
 export function useOpenFinance() {
   return useQuery({ queryKey: ['open-finance'], queryFn: () => api<OpenFinanceStatus>('/open-finance') })

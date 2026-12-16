@@ -90,7 +90,7 @@ describe('diálogo "Adicionar conta"', () => {
   it('sem Pluggy no servidor, o banco fica desabilitado com o motivo', async () => {
     configurado = false
     renderDialog()
-    const banco = await within(dialogo()).findByRole('button', { name: /Ainda não ativada/ })
+    const banco = await within(dialogo()).findByRole('button', { name: /Conexão com banco indisponível no momento/ })
     expect(banco).toHaveProperty('disabled', true)
   })
 

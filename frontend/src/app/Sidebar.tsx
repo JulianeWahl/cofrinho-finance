@@ -1,27 +1,13 @@
 import { useMe } from '../api/hooks'
-import type { Moeda } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { ThemeToggle } from '../components/fancy/ThemeToggle'
-import {
-  IconAlert,
-  IconCheck,
-  IconEye,
-  IconEyeOff,
-  IconInfo,
-  IconLogout,
-  IconPanel,
-  IconSettings,
-  IconSync,
-} from '../components/icons'
+import { IconAlert, IconLogout, IconPanel, IconSettings } from '../components/icons'
 import { CatMark, Logo } from '../components/Logo'
-import { Badge, Money, Tooltip } from '../components/ui'
-import { useValuesHidden } from '../lib/privacy'
+import { Badge, Tooltip } from '../components/ui'
 import { href } from '../lib/router'
 import type { Route } from '../lib/router'
 import { useSyncStatus } from '../lib/sync'
-import type { SyncState } from '../lib/sync'
 import { SECTIONS, sectionOf } from './nav'
-import { useScope } from './scope'
 
 export const MENU_ID = 'menu-lateral'
 
@@ -41,9 +27,25 @@ export function Sidebar({ route, fechado, onToggle }: { route: Route; fechado: b
       }`}
     >
       <div className={`flex items-center ${fechado ? 'flex-col gap-3' : 'justify-between pl-2'}`}>
-        <a href={href('/panorama')} aria-label="cofrinho: ir para o Panorama" className="rounded-control">
-          {fechado ? <CatMark className="size-9" /> : <Logo />}
-        </a>
+        {fechado ? (
+          // recolhido, o gatinho é o jeito mais óbvio de abrir o menu de novo
+          <Tooltip label={dica}>
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-label="Abrir menu"
+              aria-expanded={false}
+              aria-controls={MENU_ID}
+              className="flex size-11 items-center justify-center rounded-control transition-colors duration-fast hover:bg-fill"
+            >
+              <CatMark className="size-9" />
+            </button>
+          </Tooltip>
+        ) : (
+          <a href={href('/panorama')} aria-label="cofrinho: ir para o Panorama" className="rounded-control">
+            <Logo />
+          </a>
+        )}
         <Tooltip label={dica} side={fechado ? 'right' : 'top'}>
           <button
             type="button"
@@ -97,9 +99,7 @@ function SidebarFooter({ route, fechado }: { route: Route; fechado: boolean }) {
 
   return (
     <div className="mt-auto flex flex-col gap-3">
-      {!fechado && <Patrimonio />}
-      <SyncLine fechado={fechado} />
-      <HideValuesButton fechado={fechado} />
+      <ReconnectNotice fechado={fechado} />
       {!fechado && (
         <div className="flex items-center justify-between px-3">
           <span className="text-caption font-semibold text-text-muted">Tema</span>
@@ -161,104 +161,35 @@ export function Avatar({ nome, className = 'size-9 text-body' }: { nome?: string
   )
 }
 
-/** Soma do saldo das contas por moeda (sem cartões, que são dívida). */
-// eslint-disable-next-line react-refresh/only-export-components
-export function totalsByCurrency(accounts: { moeda: Moeda; tipo: string; saldoAtual: number }[]): [Moeda, number][] {
-  const m = new Map<Moeda, number>()
-  for (const a of accounts) if (a.tipo !== 'CARTAO') m.set(a.moeda, (m.get(a.moeda) ?? 0) + a.saldoAtual)
-  return [...m.entries()].sort(([a], [b]) => (a === 'BRL' ? -1 : b === 'BRL' ? 1 : a.localeCompare(b)))
-}
-
-function Patrimonio() {
-  const { accounts } = useScope()
-  const totais = totalsByCurrency(accounts)
-  if (totais.length === 0) return null
-  return (
-    <div className="rounded-card bg-fill px-3 py-2.5">
-      <p className="text-caption font-semibold text-text-muted">Patrimônio</p>
-      <ul className="mt-0.5">
-        {totais.map(([moeda, total]) => (
-          <li key={moeda}>
-            <Money value={total} currency={moeda} className="text-title" />
-          </li>
-        ))}
-      </ul>
-      <p className="mt-1 text-caption text-text-subtle">Soma das contas, sem cartões</p>
-    </div>
-  )
-}
-
-const SYNC_ICON: Record<SyncState, typeof IconCheck> = {
-  none: IconInfo,
-  ok: IconCheck,
-  syncing: IconSync,
-  error: IconAlert,
-}
-const SYNC_COR: Record<SyncState, string> = {
-  none: 'text-text-subtle',
-  ok: 'text-positive',
-  syncing: 'text-info',
-  error: 'text-negative',
-}
-
-/** Situação das conexões com bancos: ícone + texto (nunca só a cor). */
-function SyncLine({ fechado }: { fechado: boolean }) {
+/**
+ * Conexão com banco só aparece aqui quando pede ação (entrar de novo no banco).
+ * Sincronizado ou sem banco não ocupa espaço: o detalhe fica em Configurações.
+ */
+function ReconnectNotice({ fechado }: { fechado: boolean }) {
   const s = useSyncStatus()
-  const Icone = SYNC_ICON[s.state]
-  const icone = (
-    <Icone className={`size-4 shrink-0 ${SYNC_COR[s.state]} ${s.state === 'syncing' ? 'animate-spin' : ''}`} />
-  )
+  if (s.state !== 'error') return null
+  const destino = href('/config', { secao: 'importar' })
   if (fechado) {
     return (
       <Tooltip label={s.label}>
-        <span role="status" className="flex h-9 w-full items-center justify-center">
-          {icone}
-          <span className="sr-only">{s.label}</span>
-        </span>
-      </Tooltip>
-    )
-  }
-  return (
-    <p role="status" className="flex items-start gap-2 px-3 text-caption text-text-muted" title={s.detail}>
-      <span className="mt-px">{icone}</span>
-      <span className="min-w-0">
-        <span className="block">{s.label}</span>
-        {s.detail && <span className="block truncate text-text-subtle">{s.detail}</span>}
-      </span>
-    </p>
-  )
-}
-
-/** "Esconder valores": troca todo dinheiro do app por "R$ ••••". */
-export function HideValuesButton({ fechado = false, compact = false }: { fechado?: boolean; compact?: boolean }) {
-  const [ocultos, setOcultos] = useValuesHidden()
-  const Icone = ocultos ? IconEyeOff : IconEye
-  if (fechado || compact) {
-    return (
-      <Tooltip label={ocultos ? 'Mostrar valores' : 'Esconder valores'} side={compact ? 'top' : 'right'}>
-        <button
-          type="button"
-          aria-pressed={ocultos}
-          aria-label="Esconder valores"
-          onClick={() => setOcultos(!ocultos)}
-          className={`flex size-11 items-center justify-center rounded-control transition-colors duration-fast hover:bg-fill hover:text-text pointer-fine:size-9 ${
-            fechado ? 'mx-auto' : ''
-          } ${ocultos ? 'bg-fill text-brand-text' : 'text-text-muted'}`}
+        <a
+          href={destino}
+          aria-label={s.label}
+          className="mx-auto flex size-11 items-center justify-center rounded-control text-negative transition-colors duration-fast hover:bg-fill pointer-fine:size-9"
         >
-          <Icone className="size-5" />
-        </button>
+          <IconAlert className="size-5" />
+        </a>
       </Tooltip>
     )
   }
   return (
-    <button
-      type="button"
-      aria-pressed={ocultos}
-      onClick={() => setOcultos(!ocultos)}
-      className={`${navItem} ${ocultos ? 'bg-fill text-text' : 'text-text-muted hover:bg-fill hover:text-text'}`}
+    <a
+      href={destino}
+      title={s.detail}
+      className="flex items-start gap-2 rounded-control bg-negative-soft px-3 py-2.5 text-caption font-semibold text-negative transition-colors duration-fast hover:bg-fill"
     >
-      <Icone className={`size-5 shrink-0 ${ocultos ? 'text-brand-text' : ''}`} />
-      <span className="flex-1 truncate text-left">Esconder valores</span>
-    </button>
+      <IconAlert className="mt-px size-4 shrink-0" />
+      <span className="min-w-0">{s.label}</span>
+    </a>
   )
 }

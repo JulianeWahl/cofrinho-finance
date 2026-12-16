@@ -32,6 +32,8 @@ import com.cofrinhofinance.config.AppProperties;
 class PluggyHttpClient implements PluggyApi {
 
     private static final Logger log = LoggerFactory.getLogger(PluggyHttpClient.class);
+    /** O que quem usa vê quando a conexão com bancos não está disponível (sem detalhe de configuração). */
+    static final String INDISPONIVEL = "Conexão com banco indisponível no momento.";
     private static final Duration VALIDADE_CHAVE = Duration.ofMinutes(110);
     /** Proteção contra paginação sem fim. */
     private static final int MAX_PAGINAS = 100;
@@ -148,7 +150,9 @@ class PluggyHttpClient implements PluggyApi {
 
     private synchronized String chave() {
         if (!config.configurado()) {
-            throw new BusinessException("A conexão com bancos não está configurada (PLUGGY_CLIENT_ID / PLUGGY_CLIENT_SECRET).");
+            // o detalhe técnico fica no log; quem usa o app só precisa saber que não dá agora
+            log.warn("Conexão com bancos desligada: faltam PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET no ambiente.");
+            throw new BusinessException(INDISPONIVEL);
         }
         if (apiKey == null || Instant.now().isAfter(apiKeyExpira)) {
             AuthResponse r = http.post().uri("/auth").contentType(MediaType.APPLICATION_JSON)
@@ -180,10 +184,13 @@ class PluggyHttpClient implements PluggyApi {
             if (e.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
                 throw new NotFoundException("A Pluggy não encontrou este recurso.");
             }
+            boolean credenciais = e.getStatusCode().value() == 401 || e.getStatusCode().value() == 403;
+            if (credenciais) {
+                log.warn("A Pluggy recusou as credenciais: confira PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET.");
+                throw new BusinessException(INDISPONIVEL);
+            }
             log.warn("Pluggy respondeu {}", e.getStatusCode().value());
-            throw new BusinessException(e.getStatusCode().value() == 401 || e.getStatusCode().value() == 403
-                    ? "A Pluggy recusou as credenciais (PLUGGY_CLIENT_ID / PLUGGY_CLIENT_SECRET)."
-                    : "A Pluggy respondeu com erro " + e.getStatusCode().value() + ". Tente de novo em instantes.");
+            throw new BusinessException("A Pluggy respondeu com erro " + e.getStatusCode().value() + ". Tente de novo em instantes.");
         } catch (RestClientException e) {
             log.warn("Pluggy indisponível: {}", e.getClass().getSimpleName());
             throw new BusinessException("Não consegui falar com a Pluggy agora. Tente de novo em instantes.");

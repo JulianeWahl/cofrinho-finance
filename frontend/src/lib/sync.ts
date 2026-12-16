@@ -35,7 +35,7 @@ export function syncStatus(of: OpenFinanceStatus | undefined, rodando: boolean, 
   if (comErro.length > 0) {
     return {
       state: 'error',
-      label: comErro.length === 1 ? `${comErro[0].banco} precisa de atenção` : `${comErro.length} bancos precisam de atenção`,
+      label: comErro.length === 1 ? `${comErro[0].banco}: precisa reconectar` : `${comErro.length} bancos precisam reconectar`,
       detail: comErro[0].erro ?? 'Entre de novo no banco para continuar recebendo os lançamentos.',
     }
   }

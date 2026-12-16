@@ -88,12 +88,14 @@ export function Segmented<T extends string>({
   }
 
   return (
+    // rola de lado se não couber, sem barra e sem rolagem vertical: a área de toque de 44px
+    // (hit-44) passava da altura da cápsula e o Windows desenhava as setinhas ▲▼
     <div
       ref={ref}
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-fill p-1"
+      className="inline-flex max-w-full gap-0.5 overflow-x-auto overflow-y-hidden rounded-full bg-fill p-1 scrollbar-none"
     >
       {options.map((o, i) => {
         const ativo = o.value === value

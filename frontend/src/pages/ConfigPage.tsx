@@ -45,7 +45,7 @@ export function ConfigPage() {
         <h1 className="text-h1">Configurações</h1>
         <nav
           aria-label="Seções das configurações"
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0"
+          className="-mx-4 flex gap-2 overflow-x-auto overflow-y-hidden px-4 pb-1 scrollbar-none lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0"
         >
           {SECOES.map((s) => {
             const ativa = s.id === secao

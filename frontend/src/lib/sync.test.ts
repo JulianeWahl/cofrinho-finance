@@ -33,7 +33,7 @@ describe('status de sincronização (sempre com texto)', () => {
   it('erro diz qual banco e o que fazer', () => {
     const s = syncStatus(status([conexao({ banco: 'Inter', status: 'LOGIN_ERROR' })]), false, agora)
     expect(s.state).toBe('error')
-    expect(s.label).toBe('Inter precisa de atenção')
+    expect(s.label).toBe('Inter: precisa reconectar')
     expect(s.detail).toMatch(/Entre de novo/)
   })
 

@@ -11,12 +11,17 @@ export function Tooltip({
   children,
 }: {
   label: ReactNode
-  side?: 'right' | 'top'
+  side?: 'right' | 'top' | 'bottom'
   disabled?: boolean
   children: ReactNode
 }) {
   if (disabled) return <>{children}</>
-  const pos = side === 'right' ? 'left-full top-1/2 ml-3 -translate-y-1/2' : 'bottom-full left-1/2 mb-2 -translate-x-1/2'
+  const pos =
+    side === 'right'
+      ? 'left-full top-1/2 ml-3 -translate-y-1/2'
+      : side === 'bottom'
+        ? 'top-full left-1/2 mt-2 -translate-x-1/2'
+        : 'bottom-full left-1/2 mb-2 -translate-x-1/2'
   return (
     <span className="group/tip relative flex">
       {children}

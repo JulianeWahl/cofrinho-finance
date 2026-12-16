@@ -437,3 +437,11 @@ export interface Sincronizacao {
   contas: { nome: string; accountNome: string; importadas: number; parecidas: number; jaExistiam: number }[]
   avisos: string[]
 }
+
+// --------------------------------------------------------------------- bot
+
+/** Usuário do bot do Telegram (vem do TELEGRAM_BOT_USERNAME); null quando não configurado. */
+export interface BotInfo {
+  usuario: string | null
+  link: string | null
+}
