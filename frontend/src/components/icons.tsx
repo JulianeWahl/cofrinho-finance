@@ -190,3 +190,115 @@ export const IconPalette = (p: P) => (
     <circle cx="15" cy="8" r="1" />
   </Icon>
 )
+
+export const IconSearch = (p: P) => (
+  <Icon {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m20 20-4.2-4.2" />
+  </Icon>
+)
+
+export const IconFile = (p: P) => (
+  <Icon {...p}>
+    <path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8Z" />
+    <path d="M14 3.5V8h4.5M9 13h6M9 16.5h4" />
+  </Icon>
+)
+
+export const IconUpload = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5" />
+    <path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3" />
+  </Icon>
+)
+
+/** Entrada de dinheiro (seta para baixo, entrando). */
+export const IconArrowIn = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 4.5v15M6 13.5l6 6 6-6" />
+  </Icon>
+)
+
+/** Saída de dinheiro (seta para cima, saindo). */
+export const IconArrowOut = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 19.5v-15M6 10.5l6-6 6 6" />
+  </Icon>
+)
+
+export const IconTransfer = (p: P) => (
+  <Icon {...p}>
+    <path d="M4.5 8.5h15M15.5 4.5l4 4-4 4" />
+    <path d="M19.5 15.5h-15M8.5 11.5l-4 4 4 4" />
+  </Icon>
+)
+
+export const IconEye = (p: P) => (
+  <Icon {...p}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </Icon>
+)
+
+export const IconEyeOff = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 4l16 16M10.6 6a9.6 9.6 0 0 1 1.4-.1c6 0 9.5 6.1 9.5 6.1a17 17 0 0 1-3 3.6M6.6 7.3A16.6 16.6 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.2-1" />
+  </Icon>
+)
+
+export const IconCheck = (p: P) => (
+  <Icon {...p}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Icon>
+)
+
+export const IconClose = (p: P) => (
+  <Icon {...p}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Icon>
+)
+
+export const IconAlert = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 4 2.8 19.5h18.4Z" />
+    <path d="M12 10v4M12 16.8v.2" />
+  </Icon>
+)
+
+export const IconInfo = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 11v5M12 8v.2" />
+  </Icon>
+)
+
+export const IconPencil = (p: P) => (
+  <Icon {...p}>
+    <path d="M14.5 5.5l4 4M4.5 19.5l1-4.5L16 4.5a1.4 1.4 0 0 1 2 0l1.5 1.5a1.4 1.4 0 0 1 0 2L9 18.5Z" />
+  </Icon>
+)
+
+export const IconTrash = (p: P) => (
+  <Icon {...p}>
+    <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />
+  </Icon>
+)
+
+export const IconCalendar = (p: P) => (
+  <Icon {...p}>
+    <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+  </Icon>
+)
+
+export const IconChevronDown = (p: P) => (
+  <Icon {...p}>
+    <path d="m6 9.5 6 6 6-6" />
+  </Icon>
+)
+
+export const IconPause = (p: P) => (
+  <Icon {...p}>
+    <path d="M9 5.5v13M15 5.5v13" />
+  </Icon>
+)

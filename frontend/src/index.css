@@ -388,3 +388,56 @@
     radial-gradient(35% 70% at 88% 25%, color-mix(in oklab, var(--color-glow-3) 45%, transparent), transparent 70%);
   filter: blur(28px);
 }
+
+/*
+ * Área de toque de no mínimo 44×44px sem mudar o tamanho visual: um pseudo-elemento
+ * invisível centrado no controle. Para botões compactos, ícones e chips.
+ */
+@utility hit-44 {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* diálogo: aparece no centro (computador) ou sobe de baixo como folha (celular) */
+@keyframes cf-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes cf-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes cf-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@utility animate-dialog {
+  animation: cf-dialog-in var(--motion-slow) var(--ease-out);
+}
+@utility animate-sheet {
+  animation: cf-sheet-in var(--motion-slow) var(--ease-out);
+}
+@utility animate-fade {
+  animation: cf-fade-in var(--motion-base) var(--ease-out);
+}
+@utility animate-toast {
+  animation: cf-toast-in var(--motion-slow) var(--ease-out);
+}
