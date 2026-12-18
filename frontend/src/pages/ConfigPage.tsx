@@ -8,7 +8,7 @@ import { useScope } from '../app/scope'
 import { useAuth } from '../auth/AuthContext'
 import { AccountForm, TIPO_NOME } from '../components/accounts/AccountForm'
 import { ThemeToggle } from '../components/fancy/ThemeToggle'
-import { IconBank, IconCheck, IconLogout, IconPalette, IconPlus, IconSync, IconUser, IconWallet } from '../components/icons'
+import { IconBank, IconLogout, IconPalette, IconPlus, IconSync, IconUser, IconWallet } from '../components/icons'
 import {
   Badge,
   Button,
@@ -82,7 +82,9 @@ function Perfil() {
   const me = useMe(true)
   const { logout } = useAuth()
   const [nome, setNome] = useState<string | null>(null)
-  const salvar = useApiMutation<{ nome: string }>('PATCH', () => '/auth/me')
+  const salvar = useApiMutation<{ nome: string }, { nome: string }>('PATCH', () => '/auth/me', {
+    salvo: (r) => `O cofrinho agora te chama de ${r.nome}.`,
+  })
   const valor = nome ?? me.data?.nome ?? ''
   const mudou = nome !== null && nome.trim() !== '' && nome.trim() !== me.data?.nome
 
@@ -111,7 +113,6 @@ function Perfil() {
               <IconLogout className="size-4" /> Sair
             </Button>
             <div className="flex items-center gap-3">
-              {salvar.isSuccess && !mudou && <span role="status" className="flex items-center gap-1 text-caption text-positive"><IconCheck className="size-4" /> Salvo</span>}
               <Button type="submit" variant="primary" disabled={!mudou || salvar.isPending}>
                 {salvar.isPending ? 'Salvando…' : 'Salvar'}
               </Button>
@@ -151,7 +152,9 @@ function Contas({ abrirNova }: { abrirNova: boolean }) {
   const connect = useConnectAccount()
   const [editando, setEditando] = useState<Account | null>(null)
   const [apagando, setApagando] = useState<Account | null>(null)
-  const apagar = useApiMutation<{ id: number }>('DELETE', (b) => `/accounts/${b.id}`)
+  const apagar = useApiMutation<{ id: number; nome: string }>('DELETE', (b) => `/accounts/${b.id}`, {
+    salvo: (_, b) => `${b.nome} foi excluída.`,
+  })
 
   // endereço antigo "?nova=1": abre o diálogo de adicionar uma vez e limpa o endereço
   useEffect(() => {
@@ -246,7 +249,7 @@ function Contas({ abrirNova }: { abrirNova: boolean }) {
           setApagando(null)
           apagar.reset()
         }}
-        onConfirm={() => apagando && apagar.mutate({ id: apagando.id }, { onSuccess: () => setApagando(null) })}
+        onConfirm={() => apagando && apagar.mutate({ id: apagando.id, nome: apagando.nome }, { onSuccess: () => setApagando(null) })}
       >
         Isso apaga a conta <b className="text-text">e todos os lançamentos, parcelamentos e assinaturas dela</b>. As
         transferências com outras contas também somem dos dois lados. Não dá para desfazer.

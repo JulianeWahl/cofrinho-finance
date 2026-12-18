@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useToastSeHouver } from '../components/ui/Toast'
 import { api } from './client'
 import type {
   BotInfo,
@@ -208,12 +209,27 @@ export function useSubscriptions() {
  * Mutação genérica: qualquer escrita (cartão, parcela, assinatura, categoria,
  * transferência) mexe em saldos, relatórios e insights, então tudo é recarregado.
  */
-export function useApiMutation<TBody, TResult = unknown>(method: string, path: (body: TBody) => string) {
+/**
+ * Grava no backend e, ao dar certo, recarrega tudo o que está na tela (invalida as queries).
+ * Com `salvo`, mostra o aviso "Salvo" (com a descrição dada) quando a gravação termina.
+ */
+export function useApiMutation<TBody, TResult = unknown>(
+  method: string,
+  path: (body: TBody) => string,
+  opcoes: { salvo?: string | ((r: TResult, body: TBody) => string) } = {},
+) {
   const qc = useQueryClient()
+  const toast = useToastSeHouver()
   return useMutation({
     mutationFn: (body: TBody) =>
       api<TResult>(path(body), { method, body: method === 'DELETE' ? undefined : stripRouting(body) }),
-    onSuccess: () => qc.invalidateQueries(),
+    onSuccess: async (r, body) => {
+      await qc.invalidateQueries()
+      const { salvo } = opcoes
+      if (salvo !== undefined && toast) {
+        toast({ title: 'Salvo', description: typeof salvo === 'function' ? salvo(r, body) : salvo || undefined, tone: 'success' })
+      }
+    },
   })
 }
 

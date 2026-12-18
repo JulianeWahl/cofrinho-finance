@@ -46,8 +46,11 @@ export function AccountForm({
   const [limite, setLimite] = useState(conta?.limite != null ? String(conta.limite).replace('.', ',') : '')
   const [fecha, setFecha] = useState(conta?.diaFechamento ? String(conta.diaFechamento) : '')
   const [vence, setVence] = useState(conta?.diaVencimento ? String(conta.diaVencimento) : '')
-  const salvar = useApiMutation<object, Account>(editar ? 'PUT' : 'POST', () =>
-    editar ? `/accounts/${conta.id}` : '/accounts',
+  // criar conta só acontece no fluxo de conectar, que já avisa sozinho; aqui só avisamos a edição
+  const salvar = useApiMutation<object, Account>(
+    editar ? 'PUT' : 'POST',
+    () => (editar ? `/accounts/${conta.id}` : '/accounts'),
+    editar ? { salvo: (r) => (r.tipo === 'CARTAO' ? `Cartão ${r.nome} atualizado.` : `Conta ${r.nome} atualizada.`) } : {},
   )
 
   // saldo pode ser negativo (cheque especial); no cartão é "quanto já deve"

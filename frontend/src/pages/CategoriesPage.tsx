@@ -21,7 +21,9 @@ export function CategoriesPage() {
   const tree = useCategoryTree()
   const [edicao, setEdicao] = useState<Edicao | null>(null)
   const [apagar, setApagar] = useState<Category | CategoryTreeNode | null>(null)
-  const excluir = useApiMutation<{ id: number }>('DELETE', (b) => `/categories/${b.id}`)
+  const excluir = useApiMutation<{ id: number; nome: string }>('DELETE', (b) => `/categories/${b.id}`, {
+    salvo: (_, b) => `Categoria ${b.nome} excluída.`,
+  })
 
   const grupos = (tree.data ?? []).filter((g) => g.tipo === tipo)
 
@@ -141,7 +143,7 @@ export function CategoriesPage() {
           setApagar(null)
           excluir.reset()
         }}
-        onConfirm={() => apagar && excluir.mutate({ id: apagar.id }, { onSuccess: () => setApagar(null) })}
+        onConfirm={() => apagar && excluir.mutate({ id: apagar.id, nome: apagar.nome }, { onSuccess: () => setApagar(null) })}
       >
         {apagar && (
           <>
@@ -177,8 +179,10 @@ function CategoryForm({
   const [cor, setCor] = useState<CorTile | null>((atual?.cor as CorTile | null) ?? null)
   const corDoGrupo = edicao.modo === 'sub' ? edicao.grupo.cor : null
   const corVista = corDoTile(icone, cor ?? corDoGrupo)
-  const criar = useApiMutation<object>('POST', () => '/categories')
-  const editar = useApiMutation<{ id: number; nome: string; icone: string; cor: string }>('PATCH', (b) => `/categories/${b.id}`)
+  const criar = useApiMutation<{ nome: string } & Record<string, unknown>>('POST', () => '/categories', { salvo: (_, b) => `Categoria ${b.nome} criada.` })
+  const editar = useApiMutation<{ id: number; nome: string; icone: string; cor: string }>('PATCH', (b) => `/categories/${b.id}`, {
+    salvo: (_, b) => `Categoria ${b.nome} atualizada.`,
+  })
   const m = atual ? editar : criar
 
   return (
