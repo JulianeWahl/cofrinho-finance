@@ -4,12 +4,15 @@ import type { KeyboardEvent } from 'react'
 import type { DayAmount, Heatmap } from '../../api/types'
 import type { Money as MoneyFx } from '../../lib/fx'
 import { dayLabel, daysInMonth, isoWeekday, todayIso } from '../../lib/month'
-import { Card, Empty, Money, QueryState, Skeleton } from '../ui'
+import { Card, Empty, Money, QueryState, Skeleton, Tooltip } from '../ui'
 import type { QueryLike } from '../ui'
 import { COL_START, HEAT_CLASS, heatLevel, moverDia } from './heat'
 
 const SEMANA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
 const SEMANA_NOME = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
+
+/** tooltip das colunas das pontas preso na borda, para não sair do cartão (nem da tela no celular) */
+const alinhar = (diaDaSemana: number) => (diaDaSemana <= 2 ? 'start' : diaDaSemana >= 6 ? 'end' : 'center')
 
 export function SpendingCalendar({ mes, query, money }: { mes: string; query: QueryLike<Heatmap>; money: MoneyFx }) {
   const data = query.data
@@ -38,9 +41,17 @@ export function SpendingCalendar({ mes, query, money }: { mes: string; query: Qu
   )
 }
 
+/** "1 gasto", "2 gastos". */
+const gastos = (n: number) => `${n} ${n === 1 ? 'gasto' : 'gastos'}`
+
+/**
+ * Selecionar é escolher (clique, Enter ou Espaço): o anel e o painel ficam no dia até
+ * escolher outro, e Esc volta para o "dia mais caro". Passar o mouse NÃO muda nada: só
+ * realça o quadrado e mostra a dica com data e valor. Assim o painel não pisca ao
+ * atravessar o espaço entre os dias.
+ */
 function Calendario({ mes, data, money }: { mes: string; data: Heatmap; money: MoneyFx }) {
   const [hoje] = useState(todayIso)
-  const [hover, setHover] = useState<DayAmount | null>(null)
   const [sel, setSel] = useState<DayAmount | null>(null)
   const lista = useRef<HTMLOListElement>(null)
   const fmt = (v: number) => <Money value={money.value(v)} currency={money.currency} />
@@ -55,23 +66,30 @@ function Calendario({ mes, data, money }: { mes: string; data: Heatmap; money: M
   const ultimo = Math.max(0, dias.filter((d) => d.data <= hoje).length - 1)
   const topo = [...data.diasDaSemana].sort((a, b) => b.total - a.total)[0]
   const maxSemana = Math.max(0, ...data.diasDaSemana.map((w) => w.total))
-  const detalhe = hover ?? sel ?? data.maiorGasto
-  // só um dia entra no Tab; as setas andam entre eles
-  const focoIso = sel?.data ?? data.maiorGasto?.data ?? dias[ultimo].data
+  const maisCaro = data.maiorGasto?.data
+  const detalhe = sel ?? data.maiorGasto
+  // só um dia entra no Tab; as setas andam entre eles (andar não seleciona: Enter ou Espaço selecionam)
+  const [foco, setFoco] = useState<string>(() => maisCaro ?? dias[ultimo].data)
 
   const onKeyDown = (e: KeyboardEvent<HTMLOListElement>) => {
-    const i = dias.findIndex((d) => d.data === focoIso)
+    if (e.key === 'Escape') {
+      if (sel) {
+        e.preventDefault()
+        setSel(null)
+      }
+      return
+    }
+    const i = dias.findIndex((d) => d.data === foco)
     const destino = moverDia(i, e.key, ultimo)
     if (destino === null) return
     e.preventDefault()
-    setSel(dias[destino])
+    setFoco(dias[destino].data)
     lista.current?.querySelector<HTMLButtonElement>(`[data-dia="${dias[destino].data}"]`)?.focus()
   }
 
+  const resumo = (d: DayAmount) => (d.total > 0 ? `${money.format(d.total)} em ${gastos(d.quantidade)}` : 'sem gastos')
   const rotulo = (d: DayAmount) =>
-    `${d.data === hoje ? 'Hoje, ' : ''}${dayLabel(d.data)}: ${
-      d.total > 0 ? `${money.format(d.total)} em ${d.quantidade} gasto(s)` : 'sem gastos'
-    }`
+    `${d.data === hoje ? 'Hoje, ' : ''}${dayLabel(d.data)}: ${resumo(d)}${d.data === maisCaro ? ' (dia mais caro)' : ''}`
 
   return (
     <div className="flex flex-col gap-6 sm:flex-row">
@@ -83,41 +101,53 @@ function Calendario({ mes, data, money }: { mes: string; data: Heatmap; money: M
         </div>
         <ol
           ref={lista}
-          aria-label="Gastos por dia (use as setas para andar entre os dias)"
+          aria-label="Gastos por dia (setas andam entre os dias, Enter escolhe, Esc volta para o dia mais caro)"
           onKeyDown={onKeyDown}
           className="grid grid-cols-7 gap-0.5 sm:gap-1"
         >
           {dias.map((d, i) => {
             const futuro = d.data > hoje
             const lvl = futuro ? 0 : heatLevel(d.total, max)
-            const ativo = detalhe?.data === d.data
+            const escolhido = sel?.data === d.data
+            const botao = (
+              <button
+                type="button"
+                data-dia={d.data}
+                aria-label={rotulo(d)}
+                aria-current={d.data === hoje ? 'date' : undefined}
+                aria-pressed={escolhido}
+                tabIndex={d.data === foco ? 0 : -1}
+                disabled={futuro}
+                onFocus={() => setFoco(d.data)}
+                onClick={() => setSel(d)}
+                className={`relative flex h-11 w-full items-center justify-center rounded-badge text-caption tabular-nums transition-shadow duration-fast ${
+                  futuro ? 'border border-dashed border-border-strong text-text-subtle' : HEAT_CLASS[lvl]
+                } ${d.data === hoje ? 'font-bold underline decoration-2 underline-offset-2' : ''} ${
+                  futuro ? '' : escolhido ? 'ring-2 ring-text ring-offset-1 ring-offset-surface' : 'hover:ring-2 hover:ring-border-strong'
+                }`}
+              >
+                {Number(d.data.slice(8))}
+                {/* dia mais caro: pontinho no canto, na cor do número (não confunde com o anel da seleção) */}
+                {d.data === maisCaro && <span aria-hidden className="absolute top-1 right-1 size-1.5 rounded-full bg-current" />}
+              </button>
+            )
             return (
               <li key={d.data} className={i === 0 ? COL_START[isoWeekday(d.data) - 1] : undefined}>
-                <button
-                  type="button"
-                  data-dia={d.data}
-                  aria-label={rotulo(d)}
-                  aria-current={d.data === hoje ? 'date' : undefined}
-                  aria-pressed={sel?.data === d.data}
-                  tabIndex={d.data === focoIso ? 0 : -1}
-                  disabled={futuro}
-                  onMouseEnter={() => setHover(d)}
-                  onMouseLeave={() => setHover(null)}
-                  onFocus={() => setSel(d)}
-                  onClick={() => setSel(d)}
-                  className={`flex h-11 w-full items-center justify-center rounded-badge text-caption tabular-nums transition-shadow duration-fast ${
-                    futuro ? 'border border-dashed border-border-strong text-text-subtle' : HEAT_CLASS[lvl]
-                  } ${d.data === hoje ? 'font-bold underline decoration-2 underline-offset-2' : ''} ${
-                    ativo && !futuro ? 'ring-2 ring-text ring-offset-1 ring-offset-surface' : ''
-                  }`}
-                >
-                  {Number(d.data.slice(8))}
-                </button>
+                {futuro ? (
+                  botao
+                ) : (
+                  <Tooltip side="top" align={alinhar(isoWeekday(d.data))} label={`${dayLabel(d.data)} · ${resumo(d)}`}>
+                    {botao}
+                  </Tooltip>
+                )}
               </li>
             )
           })}
         </ol>
-        <p className="mt-3 flex items-center justify-end gap-1 text-caption font-normal text-text-muted">
+        <p className="mt-3 flex flex-wrap items-center justify-end gap-1 text-caption font-normal text-text-muted">
+          <span className="mr-auto inline-flex items-center gap-1.5">
+            <span aria-hidden className="size-1.5 rounded-full bg-text-muted" /> dia mais caro
+          </span>
           <span>menos</span>
           {HEAT_CLASS.map((c, i) => (
             <span key={i} aria-hidden className={`size-3 rounded-sm ${c}`} />
@@ -128,15 +158,17 @@ function Calendario({ mes, data, money }: { mes: string; data: Heatmap; money: M
 
       <div className="space-y-4 sm:w-52 sm:shrink-0">
         {detalhe && (
-          <div className="rounded-control bg-fill p-3" aria-live="polite">
-            <p className="text-caption text-text-muted">
-              {hover || sel ? 'Dia selecionado' : 'Dia mais caro'}
+          // altura fixa: trocar de dia não empurra nada (o nome do dia não quebra linha)
+          <div className="h-28 overflow-hidden rounded-control bg-fill p-3" aria-live="polite">
+            <p className="truncate text-caption text-text-muted">
+              {sel ? 'Dia selecionado' : 'Dia mais caro'}
               {detalhe.data === hoje ? ' · hoje' : ''}
+              {sel && sel.data === maisCaro ? ' · o mais caro' : ''}
             </p>
-            <p className="mt-0.5 text-body font-semibold first-letter:uppercase">{dayLabel(detalhe.data)}</p>
-            <p className="text-title tabular-nums">{fmt(detalhe.total)}</p>
-            <p className="text-caption font-normal text-text-muted">
-              {detalhe.quantidade === 0 ? 'sem gastos' : `${detalhe.quantidade} gasto(s)`}
+            <p className="mt-0.5 truncate text-body font-semibold first-letter:uppercase">{dayLabel(detalhe.data)}</p>
+            <p className="truncate text-title tabular-nums">{fmt(detalhe.total)}</p>
+            <p className="truncate text-caption font-normal text-text-muted">
+              {detalhe.quantidade === 0 ? 'sem gastos' : gastos(detalhe.quantidade)}
             </p>
           </div>
         )}
