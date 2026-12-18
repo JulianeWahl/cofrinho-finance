@@ -1,0 +1,224 @@
+/*
+ * From Uiverse.io by Praashoo7 - https://uiverse.io/Praashoo7/black-lizard-62
+ * MIT License, Copyright (c) Praashoo7 (Prashant)
+ *
+ * Adaptado ao cofrinho: classes com prefixo cf-flip, medidas em em (o tamanho do cartão
+ * inteiro muda pelo font-size), toque vira o cartão no celular e o verso mostra o limite.
+ * Cores só dos tokens: o elemento leva data-theme="dark" (ilha escura).
+ */
+.cf-flip {
+  background-color: transparent;
+  width: 15em;
+  height: 9.625em;
+  perspective: 1000px;
+  color: var(--color-text);
+  font-size: 16px;
+  border-radius: 1em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cf-flip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+/* logo de dois círculos: rosa da marca, violeta do brilho e a mistura no meio */
+.cf-flip-logo-a {
+  fill: var(--color-mascot-blush);
+}
+.cf-flip-logo-b {
+  fill: var(--color-glow-2);
+}
+.cf-flip-logo-c {
+  fill: color-mix(in oklab, var(--color-mascot-blush) 55%, var(--color-glow-2));
+}
+
+.cf-flip p {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.cf-flip-heading {
+  position: absolute;
+  letter-spacing: .2em;
+  font-size: 0.5em;
+  top: 2em;
+  right: 2.4em;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cf-flip-logo {
+  position: absolute;
+  top: 6.8em;
+  left: 11.7em;
+  width: 2.25em;
+  height: 2.25em;
+}
+
+.cf-flip-chip {
+  position: absolute;
+  top: 2.3em;
+  left: 1.5em;
+  width: 1.875em;
+  height: 1.875em;
+}
+
+.cf-flip-contactless {
+  position: absolute;
+  top: 3.5em;
+  left: 12.4em;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.cf-flip-number {
+  position: absolute;
+  font-weight: bold;
+  font-size: .6em;
+  top: 8.3em;
+  left: 1.6em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-flip-valid {
+  font-size: .62em;
+  letter-spacing: .12em;
+  margin-right: .6em;
+  opacity: .7;
+}
+
+.cf-flip-date {
+  position: absolute;
+  font-weight: bold;
+  font-size: 0.5em;
+  top: 13.6em;
+  left: 2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-flip-name {
+  position: absolute;
+  font-weight: bold;
+  font-size: 0.5em;
+  top: 16.1em;
+  left: 2em;
+  max-width: 19em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cf-flip-strip {
+  position: absolute;
+  width: 15em;
+  height: 1.5em;
+  top: 2.4em;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-surface-overlay),
+    var(--color-surface-overlay) 10px,
+    var(--color-surface-raised) 10px,
+    var(--color-surface-raised) 20px
+  );
+}
+
+.cf-flip-mstrip {
+  position: absolute;
+  background-color: var(--color-text);
+  width: 8em;
+  height: 0.8em;
+  top: 5em;
+  left: .8em;
+  border-radius: 2.5px;
+}
+
+.cf-flip-sstrip {
+  position: absolute;
+  background-color: var(--color-text);
+  width: 4.1em;
+  height: 0.8em;
+  top: 5em;
+  left: 10em;
+  border-radius: 2.5px;
+}
+
+.cf-flip-code {
+  font-weight: bold;
+  text-align: center;
+  font-size: .55em;
+  line-height: 1.45em;
+  color: var(--color-text-inverse);
+}
+
+/* verso: limite e datas, abaixo das faixas */
+.cf-flip-back-info {
+  position: absolute;
+  left: 1.6em;
+  right: 1.6em;
+  top: 13.6em;
+  font-size: .5em;
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  text-align: left;
+}
+
+.cf-flip-back-info span {
+  display: block;
+  opacity: .7;
+  font-size: .8em;
+  letter-spacing: .1em;
+}
+
+.cf-flip-back-info strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  transition: transform 0.8s;
+  transform-style: preserve-3d;
+}
+
+@media (hover: hover) {
+  .cf-flip:hover .cf-flip-inner {
+    transform: rotateY(180deg);
+  }
+}
+
+.cf-flip.is-flipped .cf-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.cf-flip-front,
+.cf-flip-back {
+  box-shadow: var(--shadow-overlay);
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  border-radius: 1em;
+  background-color: var(--color-surface);
+  /* contorno fino: destaca o cartão preto no fundo claro e some no escuro */
+  outline: 1px solid var(--color-border);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+
+.cf-flip-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-flip-inner { transition: none; }
+}

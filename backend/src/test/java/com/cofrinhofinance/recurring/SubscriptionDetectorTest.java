@@ -36,6 +36,20 @@ class SubscriptionDetectorTest {
     }
 
     @Test
+    void aluguelECondominioSeRepetemMasNaoSaoAssinatura() {
+        List<Candidate> l = new ArrayList<>();
+        for (int m = 1; m <= 4; m++) {
+            l.add(c("Aluguel", "1800.00", LocalDate.of(2026, m, 5)));
+            l.add(c("CONDOMÍNIO ED. FLORES", "650.00", LocalDate.of(2026, m, 10)));
+            l.add(c("Spotify", "21.90", LocalDate.of(2026, m, 12)));
+        }
+        assertThat(SubscriptionDetector.detect(l, HOJE)).extracting(Found::descricao).containsExactly("Spotify");
+        assertThat(SubscriptionDetector.contaFixa("ALUGUEL DEZEMBRO")).isTrue();
+        assertThat(SubscriptionDetector.contaFixa("Aluguel de filme Prime")).isTrue();   // na dúvida, fica de fora
+        assertThat(SubscriptionDetector.contaFixa("Netflix")).isFalse();
+    }
+
+    @Test
     void gastoFrequenteNaoEhAssinatura() {
         List<Candidate> l = new ArrayList<>();
         for (int m = 1; m <= 4; m++) {

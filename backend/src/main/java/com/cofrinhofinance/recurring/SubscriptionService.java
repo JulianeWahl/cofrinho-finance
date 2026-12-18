@@ -119,6 +119,8 @@ public class SubscriptionService {
      * Procura cobranças mensais repetidas ainda sem assinatura. Se já existe uma
      * assinatura com a mesma descrição na conta, só liga as cobranças a ela;
      * senão cria uma assinatura nova marcada como "detectada".
+     * Também tira da lista o que a busca criou antes de saber que conta fixa não é
+     * assinatura (ex.: "Aluguel"): vai para "Não são assinaturas". As criadas à mão ficam.
      */
     @Transactional
     public DetectResponse detect(Long ownerId) {
@@ -131,6 +133,13 @@ public class SubscriptionService {
                 .toList(), hoje);
 
         List<RecurringPayment> existentes = subscriptions.findByAccountOwnerIdOrderByProximaCobrancaAscIdAsc(ownerId);
+        List<String> retiradas = new ArrayList<>();
+        for (RecurringPayment s : existentes) {
+            if (s.isDetectada() && !s.isIgnorada() && SubscriptionDetector.contaFixa(s.getDescricao())) {
+                s.ignorar(true);
+                retiradas.add(s.getDescricao());
+            }
+        }
         List<RecurringPayment> criadas = new ArrayList<>();
         int vinculadas = 0;
         for (Found f : found) {
@@ -156,7 +165,8 @@ public class SubscriptionService {
         }
         Map<Long, List<Transaction>> pagamentos = pagamentos(criadas);
         return new DetectResponse(criadas.stream()
-                .map(s -> toResponse(s, pagamentos.getOrDefault(s.getId(), List.of()), hoje)).toList(), vinculadas);
+                .map(s -> toResponse(s, pagamentos.getOrDefault(s.getId(), List.of()), hoje)).toList(), vinculadas,
+                retiradas);
     }
 
     /**

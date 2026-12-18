@@ -13,5 +13,6 @@ public record CategoryRequest(
         @NotBlank @Size(max = 60) String nome,
         Tipo tipo,
         Long parentId,
-        @Size(max = 16) String icone) {
+        @Size(max = 16) String icone,
+        @Size(max = 16) String cor) {
 }

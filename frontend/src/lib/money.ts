@@ -1,4 +1,5 @@
 import type { DisplayCurrency, Moeda } from '../api/types'
+import { valuesHidden } from './privacy'
 
 /** Cotações com base EUR (formato do Frankfurter/BCE). rates.EUR é sempre 1. */
 export interface Rates {
@@ -40,14 +41,65 @@ function formatter(currency: string, compact: boolean): Intl.NumberFormat {
   return f
 }
 
-/** 1234.5 → "R$ 1.234,50" (ou "€ 1.234,50", "US$ 1.234,50"). */
+/** Sinal de menos tipográfico (U+2212): mesma largura do "+", lido como "menos". */
+export const MINUS = '−'
+
+/** Troca o hífen do Intl pelo sinal de menos de verdade. */
+function minus(s: string): string {
+  return s.replace('-', MINUS)
+}
+
+/** Pontinhos no lugar do número (o símbolo da moeda continua). */
+export const MASK = '••••'
+
+/** "R$ ••••" / "€ ••••": o valor escondido pelo botão "esconder valores". */
+export function maskedMoney(currency: string): string {
+  const simbolo = formatter(currency, false).formatToParts(0).find((p) => p.type === 'currency')?.value ?? ''
+  return `${simbolo}\u00a0${MASK}`
+}
+
+/**
+ * Textos que já chegam prontos do servidor (ex.: "o cofrinho notou") com valores
+ * dentro: com "esconder valores" ligado, troca cada valor por "R$ ••••".
+ */
+export function maskMoneyInText(texto: string): string {
+  if (!valuesHidden()) return texto
+  return texto.replace(/(?:[-−]\s?)?(R\$|US\$|€)\s?\d[\d.,]*(\s?mil)?/g, (_, simbolo: string) => `${simbolo}\u00a0${MASK}`)
+}
+
+/** 1234.5 → "R$ 1.234,50"; -25.9 → "−R$ 25,90" (ou "€ 1.234,50", "US$ 1.234,50"). */
 export function formatMoney(value: number, currency: string): string {
-  return formatter(currency, false).format(value)
+  if (valuesHidden()) return maskedMoney(currency)
+  return minus(formatter(currency, false).format(value))
 }
 
 /** Para eixos: 12500 → "R$ 12,5 mil". */
 export function formatMoneyCompact(value: number, currency: string): string {
-  return formatter(currency, true).format(value)
+  if (valuesHidden()) return maskedMoney(currency)
+  return minus(formatter(currency, true).format(value))
+}
+
+/**
+ * Como o sinal aparece num valor:
+ * - "auto": só o negativo leva "−" (saldos, totais);
+ * - "always": entrada "+", saída "−" (lançamentos, variações); o sinal carrega o
+ *   significado, então a cor nunca fica sozinha;
+ * - "never": sem sinal (quando o contexto já diz, ex.: coluna "Saiu").
+ */
+export type SignMode = 'auto' | 'always' | 'never'
+
+/** Aplica o sinal a um valor já formatado SEM sinal (ex.: money.format(Math.abs(v))). */
+export function withSign(formattedAbs: string, value: number, mode: SignMode = 'auto'): string {
+  // valor escondido: o sinal também entregaria a informação
+  if (mode === 'never' || value === 0 || valuesHidden()) return formattedAbs
+  if (value < 0) return `${MINUS}${formattedAbs}`
+  return mode === 'always' ? `+${formattedAbs}` : formattedAbs
+}
+
+/** formatMoney com controle de sinal: formatSigned(-25.9, 'BRL', 'always') → "−R$ 25,90". */
+export function formatSigned(value: number, currency: string, mode: SignMode = 'auto'): string {
+  if (valuesHidden()) return maskedMoney(currency)
+  return withSign(formatter(currency, false).format(Math.abs(value)), value, mode)
 }
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']

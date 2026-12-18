@@ -86,6 +86,43 @@ public class AccountService {
         return AccountResponse.of(accounts.save(a), saldoInicial, saldoInicial);
     }
 
+    @Transactional
+    public AccountResponse update(Long ownerId, Long accountId, AccountRequest req) {
+        Account a = require(ownerId, accountId);
+        String nome = req.nome().trim();
+        if (!a.getNome().equalsIgnoreCase(nome) && accounts.existsByOwnerIdAndNomeIgnoreCase(ownerId, nome)) {
+            throw new ConflictException("Já existe uma conta chamada \"" + nome + "\".");
+        }
+        if (req.moeda() != a.getMoeda()) {
+            throw new BusinessException("A moeda de uma conta não pode mudar; crie outra conta.");
+        }
+        if (req.tipo() != null && req.tipo() != a.getTipo()
+                && (req.tipo() == TipoConta.CARTAO || a.getTipo() == TipoConta.CARTAO)) {
+            throw new BusinessException("Uma conta não pode virar cartão (nem o contrário); crie outra.");
+        }
+        if (a.isCartao() && (req.limite() == null || req.diaFechamento() == null || req.diaVencimento() == null)) {
+            throw new BusinessException("Cartão precisa de limite, diaFechamento e diaVencimento.");
+        }
+        BigDecimal saldoInicial = req.saldoInicial() == null ? BigDecimal.ZERO : req.saldoInicial();
+        String instituicao = StringUtils.hasText(req.instituicao()) ? req.instituicao().trim() : null;
+        a.atualizar(nome, saldoInicial, instituicao, req.limite(), req.diaFechamento(), req.diaVencimento());
+        return get(ownerId, accountId);
+    }
+
+    /**
+     * Exclui a conta com tudo o que é dela (lançamentos, parcelamentos, assinaturas).
+     * Transferências com outras contas somem dos dois lados, senão o dinheiro "apareceria" do nada.
+     */
+    @Transactional
+    public void delete(Long ownerId, Long accountId) {
+        Account a = require(ownerId, accountId);
+        List<java.util.UUID> transferencias = transactions.transferIdsDaConta(a.getId());
+        if (!transferencias.isEmpty()) {
+            transactions.apagarTransferencias(transferencias);
+        }
+        accounts.apagar(a.getId());
+    }
+
     /** Busca uma conta garantindo que pertence ao owner (senão, 404). */
     @Transactional(readOnly = true)
     public Account require(Long ownerId, Long accountId) {

@@ -107,7 +107,7 @@ class ModelV2IntegrationTest {
         mvc.perform(get("/api/categories").param("tipo", "DESPESA"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.nome == 'Mercado')].parentId").value(alimentacao.getId().intValue()))
-                .andExpect(jsonPath("$[?(@.nome == 'Mercado')].icone").value("🛒"))
+                .andExpect(jsonPath("$[?(@.nome == 'Mercado')].icone").value("carrinho"))
                 .andExpect(jsonPath("$[?(@.nome == 'Alimentação')].parentId").value((Object) null));
     }
 

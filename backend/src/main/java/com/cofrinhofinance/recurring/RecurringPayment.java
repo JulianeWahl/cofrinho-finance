@@ -101,10 +101,16 @@ public class RecurringPayment {
         }
     }
 
-    /** Marca (ou desmarca) como "não é assinatura". Ignorada fica inativa; ao desfazer, volta a ativa. */
+    /**
+     * Marca (ou desmarca) como "não é assinatura". Ignorada fica inativa; ao desfazer, volta a ativa
+     * e deixa de ser "detectada": o usuário confirmou, então a busca não mexe mais nela.
+     */
     public void ignorar(boolean ignorar) {
         this.ignorada = ignorar;
         this.ativo = !ignorar;
+        if (!ignorar) {
+            this.detectada = false;
+        }
     }
 
     /** Valor equivalente por mês (anual ÷ 12). */

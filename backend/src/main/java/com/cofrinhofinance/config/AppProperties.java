@@ -38,8 +38,10 @@ public record AppProperties(
     /**
      * Bot do Telegram. Sem webhookSecret o webhook recusa tudo.
      * Com botToken + webhookUrl, o webhook e o menu de comandos são registrados no boot.
+     *
+     * @param botUsername usuário do bot (sem @), para o botão "Abrir no Telegram" (t.me/usuario)
      */
-    public record Telegram(String botToken, String webhookSecret, String webhookUrl) {
+    public record Telegram(String botToken, String webhookSecret, String webhookUrl, String botUsername) {
     }
 
     /** Usuário inicial, criado/atualizado no boot a partir do ambiente. */

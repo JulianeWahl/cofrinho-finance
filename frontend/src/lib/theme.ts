@@ -1,47 +1,38 @@
 import { useSyncExternalStore } from 'react'
 
-/** Preferência do usuário: seguir o sistema, ou fixar claro/escuro. */
-export type ThemePreference = 'system' | 'light' | 'dark'
+/** Só dois temas: claro e escuro (all black). O escuro é o padrão. */
 export type ResolvedTheme = 'light' | 'dark'
 
 const KEY = 'cf.theme'
-const media = () => window.matchMedia('(prefers-color-scheme: dark)')
 const listeners = new Set<() => void>()
 
-function readPreference(): ThemePreference {
+function read(): ResolvedTheme {
   try {
-    const v = localStorage.getItem(KEY)
-    return v === 'light' || v === 'dark' ? v : 'system'
+    return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark'
   } catch {
-    return 'system'
+    return 'dark'
   }
 }
 
-let preference: ThemePreference = readPreference()
-
-function resolve(p: ThemePreference): ResolvedTheme {
-  if (p !== 'system') return p
-  return media().matches ? 'dark' : 'light'
-}
+let theme: ResolvedTheme = read()
 
 function apply() {
-  document.documentElement.dataset.theme = resolve(preference)
+  document.documentElement.dataset.theme = theme
+  // a barra do navegador no celular acompanha o fundo do tema (token --color-bg)
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim()
+  if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
   listeners.forEach((l) => l())
 }
 
-/** Chamado uma vez no main.tsx; o index.html já aplica antes do React (sem "piscar"). */
+/** Chamado uma vez no main.tsx; o theme-init.js já aplica antes do React (sem "piscar"). */
 export function initTheme() {
   apply()
-  media().addEventListener('change', () => {
-    if (preference === 'system') apply()
-  })
 }
 
-export function setThemePreference(p: ThemePreference) {
-  preference = p
+export function setTheme(t: ResolvedTheme) {
+  theme = t
   try {
-    if (p === 'system') localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, p)
+    localStorage.setItem(KEY, t)
   } catch {
     /* sem armazenamento: vale só nesta aba */
   }
@@ -53,8 +44,6 @@ function subscribe(cb: () => void) {
   return () => listeners.delete(cb)
 }
 
-export function useTheme(): { preference: ThemePreference; resolved: ResolvedTheme } {
-  const pref = useSyncExternalStore(subscribe, () => preference)
-  const resolved = useSyncExternalStore(subscribe, () => resolve(preference))
-  return { preference: pref, resolved }
+export function useTheme(): { resolved: ResolvedTheme } {
+  return { resolved: useSyncExternalStore(subscribe, () => theme) }
 }

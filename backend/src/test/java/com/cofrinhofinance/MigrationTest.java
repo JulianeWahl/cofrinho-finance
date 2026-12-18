@@ -73,7 +73,10 @@ class MigrationTest {
                 """)).containsExactly("Mercado>Alimentação 42.00 MANUAL false");
         assertThat(query(db, "SELECT tipo FROM account")).containsExactly("CORRENTE");
         assertThat(query(db, "SELECT count(*)::text FROM category WHERE LOWER(nome) = 'compras'")).containsExactly("1");
-        assertThat(query(db, "SELECT icone FROM category WHERE nome = 'Mercado'")).containsExactly("🛒");
+        // V6: o emoji vira a chave do ícone, e o emoji de antes fica guardado
+        assertThat(query(db, "SELECT icone || ' ' || icone_antigo FROM category WHERE nome = 'Mercado'"))
+                .containsExactly("carrinho 🛒");
+        assertThat(query(db, "SELECT icone FROM category WHERE nome = 'Restaurante'")).containsExactly("prato");
 
         // Próxima cobrança calculada a partir do dia âncora.
         LocalDate proxima = LocalDate.parse(query(db, "SELECT proxima_cobranca::text FROM recurring_payment").getFirst());
@@ -93,6 +96,21 @@ class MigrationTest {
                 GROUP BY g.nome ORDER BY g.nome
                 """)).containsExactly("Alimentação:Mercado,Restaurante", "Casa:Contas,Moradia");
         assertThat(query(db, "SELECT count(*)::text FROM category WHERE icone IS NULL")).containsExactly("0");
+        // toda categoria semeada ganha um ícone conhecido (nenhuma cai na etiqueta)
+        assertThat(query(db, "SELECT count(*)::text FROM category WHERE icone = 'etiqueta'")).containsExactly("0");
+    }
+
+    @Test
+    void emojiForaDaListaViraEtiquetaEGuardaOOriginal() throws Exception {
+        String db = novoBanco();
+        flyway(db, "5").migrate();
+        exec(db, """
+                INSERT INTO category (nome, tipo, icone) VALUES ('Dança', 'DESPESA', '💃');
+                INSERT INTO category (nome, tipo, icone) VALUES ('Viagem', 'DESPESA', '✈');
+                """);
+        flyway(db).migrate();
+        assertThat(query(db, "SELECT nome || ' ' || icone || ' ' || icone_antigo FROM category WHERE nome IN ('Dança', 'Viagem') ORDER BY nome"))
+                .containsExactly("Dança etiqueta 💃", "Viagem aviao ✈");
     }
 
     @Test
@@ -160,7 +178,13 @@ class MigrationTest {
 
     /** Mesma configuração do application.yml. */
     private static Flyway flyway(String db) {
+        return flyway(db, "latest");
+    }
+
+    /** Só até a versão {@code alvo} (para pôr dados "de antes" de uma migração). */
+    private static Flyway flyway(String db, String alvo) {
         return Flyway.configure()
+                .target(alvo)
                 .dataSource(url(db), PG.getUsername(), PG.getPassword())
                 .locations("classpath:db/migration")
                 .baselineOnMigrate(true)

@@ -1,0 +1,185 @@
+/*
+ * From Uiverse.io by RiccardoRapelli - https://uiverse.io/RiccardoRapelli/jolly-chicken-91
+ * MIT License, Copyright (c) RiccardoRapelli (Riccardo Rapelli)
+ *
+ * Adaptado ao cofrinho: classes com prefixo cf-theme (os ids viraram classes, para poder
+ * ter mais de um na tela) e o "céu" do modo claro usa o rosa do cofrinho.
+ */
+.cf-theme-switch {
+  position: relative;
+  display: inline-block;
+  width: 60px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+/* área de toque de 44px de altura (o desenho continua 60×34) */
+.cf-theme-switch::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+
+/* anel de foco do teclado no desenho (o input real é invisível) */
+.cf-theme-switch:has(.cf-theme-input:focus-visible) .cf-theme-slider {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.cf-theme-switch .cf-theme-input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.cf-theme-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--color-brand);
+  transition: all var(--motion-emphasized);
+  z-index: 0;
+  overflow: hidden;
+  border-radius: 34px;
+}
+
+.cf-theme-sun-moon {
+  position: absolute;
+  content: "";
+  height: 26px;
+  width: 26px;
+  left: 4px;
+  bottom: 4px;
+  background-color: var(--color-mascot-coin);
+  transition: all var(--motion-emphasized);
+  border-radius: 50%;
+}
+
+.cf-theme-input:checked + .cf-theme-slider {
+  background-color: black;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.cf-theme-input:focus-visible + .cf-theme-slider {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.cf-theme-input:checked + .cf-theme-slider .cf-theme-sun-moon {
+  transform: translateX(26px);
+  background-color: white;
+  animation: cf-theme-rotate-center 0.6s ease-in-out both;
+}
+
+.cf-theme-moon-dot {
+  opacity: 0;
+  transition: all var(--motion-emphasized);
+  fill: gray;
+}
+
+.cf-theme-input:checked + .cf-theme-slider .cf-theme-sun-moon .cf-theme-moon-dot {
+  opacity: 1;
+}
+
+.cf-theme-moon-dot-1 { left: 10px; top: 3px; position: absolute; width: 6px; height: 6px; z-index: 4; }
+.cf-theme-moon-dot-2 { left: 2px; top: 10px; position: absolute; width: 10px; height: 10px; z-index: 4; }
+.cf-theme-moon-dot-3 { left: 16px; top: 18px; position: absolute; width: 3px; height: 3px; z-index: 4; }
+
+.cf-theme-light-ray-1 { left: -8px; top: -8px; position: absolute; width: 43px; height: 43px; z-index: -1; fill: white; opacity: 10%; }
+.cf-theme-light-ray-2 { left: -50%; top: -50%; position: absolute; width: 55px; height: 55px; z-index: -1; fill: white; opacity: 10%; }
+.cf-theme-light-ray-3 { left: -18px; top: -18px; position: absolute; width: 60px; height: 60px; z-index: -1; fill: white; opacity: 10%; }
+
+.cf-theme-cloud-light {
+  position: absolute;
+  fill: var(--color-gray-100);
+  animation-name: cf-theme-cloud-move;
+  animation-duration: 6s;
+  animation-iteration-count: infinite;
+}
+
+.cf-theme-cloud-dark {
+  position: absolute;
+  fill: var(--color-gray-300);
+  animation-name: cf-theme-cloud-move;
+  animation-duration: 6s;
+  animation-iteration-count: infinite;
+  animation-delay: 1s;
+}
+
+.cf-theme-cloud-1 { left: 30px; top: 15px; width: 40px; }
+.cf-theme-cloud-2 { left: 44px; top: 10px; width: 20px; }
+.cf-theme-cloud-3 { left: 18px; top: 24px; width: 30px; }
+.cf-theme-cloud-4 { left: 36px; top: 18px; width: 40px; }
+.cf-theme-cloud-5 { left: 48px; top: 14px; width: 20px; }
+.cf-theme-cloud-6 { left: 22px; top: 26px; width: 30px; }
+
+@keyframes cf-theme-cloud-move {
+  0% { transform: translateX(0px); }
+  40% { transform: translateX(4px); }
+  80% { transform: translateX(-4px); }
+  100% { transform: translateX(0px); }
+}
+
+@keyframes cf-theme-rotate-center {
+  0% { transform: translateX(26px) rotate(0); }
+  100% { transform: translateX(26px) rotate(360deg); }
+}
+
+.cf-theme-stars {
+  transform: translateY(-32px);
+  opacity: 0;
+  transition: all var(--motion-emphasized);
+}
+
+.cf-theme-star {
+  fill: white;
+  position: absolute;
+  transition: all var(--motion-emphasized);
+  animation-name: cf-theme-star-twinkle;
+  animation-duration: 2s;
+  animation-iteration-count: infinite;
+}
+
+.cf-theme-input:checked + .cf-theme-slider .cf-theme-stars {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.cf-theme-star-1 { width: 20px; top: 2px; left: 3px; animation-delay: 0.3s; }
+.cf-theme-star-2 { width: 6px; top: 16px; left: 3px; }
+.cf-theme-star-3 { width: 12px; top: 20px; left: 10px; animation-delay: 0.6s; }
+.cf-theme-star-4 { width: 18px; top: 0px; left: 18px; animation-delay: 1.3s; }
+
+@keyframes cf-theme-star-twinkle {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.2); }
+  80% { transform: scale(0.8); }
+  100% { transform: scale(1); }
+}
+
+/* menos movimento: as transições já zeram pelo token (--motion-emphasized); as animações param */
+@media (prefers-reduced-motion: reduce) {
+  .cf-theme-slider *,
+  .cf-theme-sun-moon {
+    animation-play-state: paused;
+  }
+}
+
+/* Contraste do Windows: o trilho e a bolinha eram só fundo; ganham borda e cor do sistema */
+@media (forced-colors: active) {
+  .cf-theme-slider {
+    border: 1px solid CanvasText;
+  }
+  .cf-theme-sun-moon {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  /* nuvens, estrelas e crateras são enfeite e viram borrão: somem */
+  .cf-theme-slider > :not(.cf-theme-sun-moon),
+  .cf-theme-sun-moon * {
+    display: none;
+  }
+}

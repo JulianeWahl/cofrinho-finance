@@ -1,49 +1,13 @@
 import { useState } from 'react'
 
-import { api } from '../api/client'
-import { useApiMutation, useOpenFinance } from '../api/hooks'
+import { useApiMutation, useOpenFinance, useSyncConnection } from '../api/hooks'
 import type { Account, ConexaoBancaria, ContaBanco, Sincronizacao } from '../api/types'
+import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
 import { ConfirmDialog } from '../components/forms'
-import { Badge, Button, Card, EmptyState, ErrorMessage, inputClass, Spinner } from '../components/ui'
+import { IconAlert, IconBank, IconCard, IconLink, IconLock, IconPlus, IconSync, IconTrash } from '../components/icons'
+import { Badge, Button, Card, EmptyState, ErrorState, inputClass, QueryState, Skeleton } from '../components/ui'
 import { formatMoney } from '../lib/money'
-
-/** Versão do widget indicada na documentação da Pluggy. */
-const PLUGGY_CONNECT_URL = 'https://cdn.pluggy.ai/pluggy-connect/v2.3.1/pluggy-connect.js'
-
-interface PluggyConnectOptions {
-  connectToken: string
-  includeSandbox?: boolean
-  updateItem?: string
-  onSuccess?: (data: { item: { id: string } }) => void
-  onError?: (error: { message: string }) => void
-  onClose?: () => void
-}
-
-declare global {
-  interface Window {
-    PluggyConnect?: new (options: PluggyConnectOptions) => { init: () => void }
-  }
-}
-
-let carregando: Promise<void> | null = null
-
-/** Carrega o script do widget só quando alguém clica em "Conectar banco". */
-function carregarWidget(): Promise<void> {
-  if (window.PluggyConnect) return Promise.resolve()
-  carregando ??= new Promise<void>((resolve, reject) => {
-    const s = document.createElement('script')
-    s.src = PLUGGY_CONNECT_URL
-    s.async = true
-    s.onload = () => resolve()
-    s.onerror = () => {
-      carregando = null
-      reject(new Error('Não consegui carregar o widget da Pluggy. Verifique a conexão e tente de novo.'))
-    }
-    document.head.appendChild(s)
-  })
-  return carregando
-}
 
 const STATUS: Record<string, { label: string; tone: 'positive' | 'warning' | 'negative' | 'info' | 'neutral' }> = {
   UPDATED: { label: 'Em dia', tone: 'positive' },
@@ -55,18 +19,21 @@ const STATUS: Record<string, { label: string; tone: 'positive' | 'warning' | 'ne
 
 export function OpenFinancePanel() {
   const status = useOpenFinance()
-  const registrar = useApiMutation<{ itemId: string }, ConexaoBancaria>('POST', () => '/open-finance/conexoes')
-  const [abrindo, setAbrindo] = useState(false)
-  const [erro, setErro] = useState<unknown>(null)
+  const connect = useConnectAccount()
 
-  if (status.error) return <ErrorMessage error={status.error} />
-  if (status.isPending) return <Spinner />
+  if (status.data === undefined) {
+    return (
+      <QueryState query={status} loading={<Skeleton className="h-40 w-full rounded-card" />}>
+        {() => null}
+      </QueryState>
+    )
+  }
   const s = status.data
 
   if (!s.configurado) {
     return (
       <Card>
-        <EmptyState title="Conexão com bancos ainda não ativada">
+        <EmptyState title="Conexão com bancos ainda não ativada" cena="banco">
           <div className="space-y-3 text-left">
             <p>
               O cofrinho usa a <strong>Pluggy</strong> (Open Finance) para buscar os lançamentos direto do banco. Você faz login
@@ -75,7 +42,7 @@ export function OpenFinancePanel() {
             <ol className="list-decimal space-y-1 pl-5">
               <li>
                 Crie uma conta grátis em{' '}
-                <a className="font-semibold text-brand-strong underline" href="https://dashboard.pluggy.ai" target="_blank" rel="noreferrer">
+                <a className="font-semibold text-brand-text underline" href="https://dashboard.pluggy.ai" target="_blank" rel="noreferrer">
                   dashboard.pluggy.ai
                 </a>{' '}
                 e uma aplicação.
@@ -93,60 +60,41 @@ export function OpenFinancePanel() {
     )
   }
 
-  const abrir = async (conexao?: ConexaoBancaria) => {
-    setErro(null)
-    setAbrindo(true)
-    try {
-      const [{ accessToken }] = await Promise.all([
-        api<{ accessToken: string }>('/open-finance/connect-token', {
-          method: 'POST',
-          body: conexao ? { conexaoId: conexao.id } : {},
-        }),
-        carregarWidget(),
-      ])
-      const Widget = window.PluggyConnect
-      if (!Widget) throw new Error('O widget da Pluggy não carregou.')
-      new Widget({
-        connectToken: accessToken,
-        includeSandbox: s.includeSandbox,
-        updateItem: conexao?.itemId,
-        onSuccess: ({ item }) => registrar.mutate({ itemId: item.id }),
-        onError: (e) => setErro(new Error(e.message || 'A conexão com o banco falhou.')),
-        onClose: () => setAbrindo(false),
-      }).init()
-    } catch (e) {
-      setErro(e)
-      setAbrindo(false)
-    }
-  }
-
   return (
     <>
       <Card
         title="Conectar banco"
         subtitle="Os lançamentos chegam sozinhos, com categoria sugerida e sem duplicar o que você já lançou pelo bot."
         action={
-          <Button variant="primary" onClick={() => abrir()} disabled={abrindo || registrar.isPending}>
-            {registrar.isPending ? 'Salvando conexão…' : abrindo ? 'Abrindo…' : '+ Conectar banco'}
+          <Button variant="primary" icon={IconPlus} onClick={() => connect.open('banco')}>
+            Conectar banco
           </Button>
         }
       >
-        <ul className="grid gap-2 text-xs text-muted sm:grid-cols-3">
-          <li>🔒 Login feito na janela da Pluggy; o cofrinho não vê nem guarda a sua senha.</li>
-          <li>🔗 Depois, escolha qual conta do cofrinho recebe cada conta ou cartão do banco.</li>
-          <li>🧹 Desconectar apaga o acesso na Pluggy; o que já foi importado fica.</li>
+        <ul className="grid gap-2 text-caption text-text-muted sm:grid-cols-3">
+          <li className="flex gap-2">
+            <IconLock className="size-4 shrink-0 text-brand-text" />
+            Login feito na janela da Pluggy; o cofrinho não vê nem guarda a sua senha.
+          </li>
+          <li className="flex gap-2">
+            <IconLink className="size-4 shrink-0 text-brand-text" />
+            Depois, escolha qual conta do cofrinho recebe cada conta ou cartão do banco.
+          </li>
+          <li className="flex gap-2">
+            <IconTrash className="size-4 shrink-0 text-brand-text" />
+            Desconectar apaga o acesso na Pluggy; o que já foi importado fica.
+          </li>
         </ul>
         {s.includeSandbox && (
-          <p className="mt-3 rounded-xl bg-info-soft px-3 py-2 text-xs text-info">
+          <p className="mt-3 rounded-control bg-info-soft px-3 py-2 text-caption text-info">
             Modo de teste ligado: escolha <strong>Pluggy Bank</strong> e entre com usuário <code>user-ok</code> e senha{' '}
             <code>password-ok</code>.
           </p>
         )}
-        {erro || registrar.error ? <div className="mt-3"><ErrorMessage error={erro ?? registrar.error} /></div> : null}
       </Card>
 
       {s.conexoes.map((c) => (
-        <ConexaoCard key={c.id} conexao={c} onReconectar={() => abrir(c)} />
+        <ConexaoCard key={c.id} conexao={c} onReconectar={() => connect.reconnect(c)} />
       ))}
     </>
   )
@@ -154,7 +102,7 @@ export function OpenFinancePanel() {
 
 function ConexaoCard({ conexao: c, onReconectar }: { conexao: ConexaoBancaria; onReconectar: () => void }) {
   const { accounts } = useScope()
-  const sincronizar = useApiMutation<{ id: number }, Sincronizacao>('POST', (b) => `/open-finance/conexoes/${b.id}/sincronizar`)
+  const sincronizar = useSyncConnection()
   const excluir = useApiMutation<{ id: number }>('DELETE', (b) => `/open-finance/conexoes/${b.id}`)
   const ligar = useApiMutation<{ id: number; accountId: number | null }, ConexaoBancaria>('PUT', (b) => `/open-finance/contas/${b.id}`)
   const [apagar, setApagar] = useState(false)
@@ -166,7 +114,7 @@ function ConexaoCard({ conexao: c, onReconectar }: { conexao: ConexaoBancaria; o
     <Card
       title={
         <span className="flex flex-wrap items-center gap-2">
-          🏦 {c.banco} <Badge tone={st.tone}>{st.label}</Badge>
+          <IconBank className="size-5 text-text-muted" /> {c.banco} <Badge tone={st.tone}>{st.label}</Badge>
         </span>
       }
       subtitle={
@@ -179,7 +127,9 @@ function ConexaoCard({ conexao: c, onReconectar }: { conexao: ConexaoBancaria; o
           {precisaLogin && <Button onClick={onReconectar}>Reconectar</Button>}
           <Button
             variant="primary"
-            disabled={sincronizar.isPending || ligadas === 0}
+            icon={IconSync}
+            loading={sincronizar.isPending}
+            disabled={ligadas === 0}
             title={ligadas === 0 ? 'Ligue pelo menos uma conta abaixo' : undefined}
             onClick={() => sincronizar.mutate({ id: c.id })}
           >
@@ -191,11 +141,18 @@ function ConexaoCard({ conexao: c, onReconectar }: { conexao: ConexaoBancaria; o
         </div>
       }
     >
-      {c.erro && <p className="mb-3 text-sm text-negative">⚠ {c.erro}</p>}
+      {c.erro && (
+        <p className="mb-3 flex items-start gap-2 text-body text-negative">
+          <IconAlert className="mt-0.5 size-4 shrink-0" />
+          {c.erro}
+        </p>
+      )}
       {sincronizar.data && <SyncResult r={sincronizar.data} />}
-      {sincronizar.error || ligar.error ? <ErrorMessage error={sincronizar.error ?? ligar.error} /> : null}
+      {sincronizar.error || ligar.error ? (
+        <ErrorState error={sincronizar.error ?? ligar.error} onRetry={sincronizar.error ? () => sincronizar.mutate({ id: c.id }) : undefined} />
+      ) : null}
 
-      <ul className="-mx-5 divide-y divide-line sm:-mx-6">
+      <ul className="-mx-5 divide-y divide-border sm:-mx-6">
         {c.contas.map((conta) => (
           <ContaRow
             key={conta.id}
@@ -244,18 +201,18 @@ function ContaRow({
   )
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:px-6">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-lg" aria-hidden>
-        {cartao ? '💳' : '🏦'}
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-fill text-text-muted" aria-hidden>
+        {cartao ? <IconCard className="size-4" /> : <IconBank className="size-4" />}
       </span>
       <div className="min-w-0 flex-1 basis-40">
-        <p className="truncate text-sm font-semibold">{conta.nome}</p>
-        <p className="truncate text-xs text-muted">
+        <p className="truncate text-body font-semibold">{conta.nome}</p>
+        <p className="truncate text-caption text-text-muted">
           {cartao ? 'Cartão' : 'Conta'}
           {conta.numero ? ` · ${conta.numero}` : ''}
           {conta.saldo !== null && conta.moeda ? ` · saldo no banco ${formatMoney(conta.saldo, conta.moeda)}` : ''}
         </p>
       </div>
-      <label className="flex w-full items-center gap-2 text-xs font-semibold text-muted sm:w-auto">
+      <label className="flex w-full items-center gap-2 text-caption font-semibold text-text-muted sm:w-auto">
         <span className="shrink-0">Enviar para</span>
         <select
           value={conta.accountId ?? ''}
@@ -266,7 +223,6 @@ function ContaRow({
           <option value="">Não importar</option>
           {opcoes.map((a) => (
             <option key={a.id} value={a.id}>
-              {cartao ? '💳 ' : ''}
               {a.nome} · {a.moeda}
             </option>
           ))}
@@ -278,19 +234,20 @@ function ContaRow({
 
 function SyncResult({ r }: { r: Sincronizacao }) {
   return (
-    <div role="status" className="mb-3 space-y-1 rounded-xl bg-positive-soft px-3 py-2 text-sm text-positive">
+    <div role="status" className="mb-3 space-y-1 rounded-control bg-positive-soft px-3 py-2 text-body text-positive">
       <p className="font-semibold">
         {r.importadas === 0 ? 'Tudo em dia: nada novo.' : `${r.importadas} lançamentos novos importados.`}
       </p>
       {r.contas.map((c) => (
-        <p key={c.nome} className="text-xs">
+        <p key={c.nome} className="text-caption">
           {c.nome} → {c.accountNome}: {c.importadas} novos
           {c.parecidas > 0 && `, ${c.parecidas} pulados por já estarem lançados à mão`}
         </p>
       ))}
       {r.avisos.map((a) => (
-        <p key={a} className="text-xs text-warning">
-          ⚠ {a}
+        <p key={a} className="flex items-start gap-1.5 text-caption text-warning">
+          <IconAlert className="mt-0.5 size-3.5 shrink-0" />
+          {a}
         </p>
       ))}
     </div>

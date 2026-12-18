@@ -1,19 +1,35 @@
 import { useState } from 'react'
 
+import { CategoryTile } from '../components/CategoryTile'
+import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { useApiMutation, useCategoryTree, useSubscriptions } from '../api/hooks'
 import type { DetectResult, Periodicidade, Subscription } from '../api/types'
 import { useScope } from '../app/scope'
 import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field, TextInput } from '../components/forms'
-import { Badge, Button, Card, EmptyState, ErrorMessage, PageHeader, Segmented, Spinner, StatTile } from '../components/ui'
+import { IconCheck, IconPlus, IconRepeat, IconSearch, IconCalendar, IconCoins } from '../components/icons'
+import { Badge, Button, Card, EmptyState, ErrorState, Money, PageHeader, QueryState, Segmented, Skeleton, Stat, useToast } from '../components/ui'
 import { useMoney } from '../lib/fx'
-import type { Money } from '../lib/fx'
-import { formatDate, formatDayMonth, parseMoney } from '../lib/money'
-import { relativeDayLabel, todayIso } from '../lib/month'
+import type { Money as MoneyFx } from '../lib/fx'
+import { quandoCobra, resultadoDaBusca } from '../lib/assinaturas'
+import { formatDayMonth, formatMoney, parseMoney } from '../lib/money'
+import { todayIso } from '../lib/month'
 import { CurrencyNote, NoAccounts, ScopeGate, useScopeMatch } from './common'
 
 export function SubscriptionsPage() {
   const [novo, setNovo] = useState(false)
+  const toast = useToast()
   const detectar = useApiMutation<void, DetectResult>('POST', () => '/subscriptions/detect')
+  // o resultado vai num aviso que se anuncia sozinho (aria-live) e some, em vez de um banner parado
+  const procurar = () =>
+    detectar.mutate(undefined, {
+      onSuccess: (r) => toast(resultadoDaBusca(r)),
+      onError: (e) =>
+        toast({
+          tone: 'error',
+          title: 'Não deu para procurar agora',
+          description: e instanceof Error && e.message ? e.message : 'Tente de novo em instantes.',
+        }),
+    })
   return (
     <>
       <PageHeader
@@ -21,19 +37,17 @@ export function SubscriptionsPage() {
         subtitle="Serviços que cobram todo mês (ou todo ano)."
         actions={
           <>
-            <Button onClick={() => detectar.mutate()} disabled={detectar.isPending}>
-              {detectar.isPending ? 'Procurando…' : '🔎 Procurar assinaturas'}
+            <Button icon={IconSearch} onClick={procurar} loading={detectar.isPending}>
+              {detectar.isPending ? 'Procurando…' : 'Procurar assinaturas'}
             </Button>
-            <Button variant="primary" onClick={() => setNovo(true)}>
-              + Nova assinatura
+            <Button variant="primary" icon={IconPlus} onClick={() => setNovo(true)}>
+              Nova assinatura
             </Button>
           </>
         }
       />
-      {detectar.error ? <ErrorMessage error={detectar.error} /> : null}
-      {detectar.data && <DetectBanner result={detectar.data} onClose={() => detectar.reset()} />}
       <ScopeGate empty={<NoAccounts />}>
-        <SubscriptionsContent />
+        <SubscriptionsContent onProcurar={procurar} procurando={detectar.isPending} />
       </ScopeGate>
       <Dialog open={novo} title="Nova assinatura" onClose={() => setNovo(false)}>
         <NewSubscriptionForm onDone={() => setNovo(false)} />
@@ -42,35 +56,9 @@ export function SubscriptionsPage() {
   )
 }
 
-function DetectBanner({ result, onClose }: { result: DetectResult; onClose: () => void }) {
-  const n = result.criadas.length
-  return (
-    <div role="status" className="flex items-start gap-3 rounded-card border border-line bg-brand-soft px-4 py-3 text-sm">
-      <span aria-hidden className="text-lg">
-        {n > 0 ? '🐷' : '👌'}
-      </span>
-      <p className="flex-1 text-ink">
-        {n > 0 ? (
-          <>
-            Achei {n === 1 ? 'uma assinatura nova' : `${n} assinaturas novas`}:{' '}
-            <strong>{result.criadas.map((s) => s.descricao).join(', ')}</strong>.
-          </>
-        ) : (
-          'Nenhuma assinatura nova por aqui — está tudo cadastrado.'
-        )}
-        {result.vinculadas > 0 && ` ${result.vinculadas} cobranças antigas foram ligadas às assinaturas.`} Se alguma não for
-        assinatura (aluguel, por exemplo), marque como "Não é assinatura".
-      </p>
-      <button type="button" onClick={onClose} aria-label="Fechar aviso" className="text-lg leading-none text-muted hover:text-ink">
-        ×
-      </button>
-    </div>
-  )
-}
-
 type Acao = { tipo: 'excluir'; s: Subscription }
 
-function SubscriptionsContent() {
+function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => void; procurando: boolean }) {
   const { moeda, display } = useScope()
   const list = useSubscriptions()
   const match = useScopeMatch()
@@ -81,10 +69,28 @@ function SubscriptionsContent() {
   const ignorar = useApiMutation<{ id: number; ignorada: boolean }>('PATCH', (b) => `/subscriptions/${b.id}/ignorada`)
   const excluir = useApiMutation<{ id: number }>('DELETE', (b) => `/subscriptions/${b.id}`)
 
-  if (list.error) return <ErrorMessage error={list.error} />
-  if (list.isPending) return <Spinner />
+  if (list.data === undefined) {
+    return (
+      <QueryState
+        query={list}
+        loading={
+          <div className="space-y-5" aria-busy>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((i) => (
+                <Stat key={i} label="" value="" loading />
+              ))}
+            </div>
+            <Skeleton className="h-64 w-full rounded-card" />
+          </div>
+        }
+      >
+        {() => null}
+      </QueryState>
+    )
+  }
 
   const itens = list.data.itens.filter(match)
+  const m = (v: number) => <Money value={money.value(v)} currency={money.currency} />
   const ativas = itens.filter((s) => s.ativo)
   const pausadas = itens.filter((s) => !s.ativo && !s.ignorada)
   const ignoradas = itens.filter((s) => s.ignorada)
@@ -108,7 +114,15 @@ function SubscriptionsContent() {
   if (itens.length === 0) {
     return (
       <Card>
-        <EmptyState title="Nenhuma assinatura ainda">
+        <EmptyState
+          cena="assinaturas"
+          title="Nenhuma assinatura ainda"
+          action={
+            <Button variant="primary" icon={IconSearch} onClick={onProcurar} loading={procurando}>
+              Procurar assinaturas
+            </Button>
+          }
+        >
           Toque em <strong>Procurar assinaturas</strong>: o cofrinho olha os seus gastos e encontra as cobranças que se repetem todo
           mês, como Netflix e Spotify.
         </EmptyState>
@@ -120,28 +134,28 @@ function SubscriptionsContent() {
     <>
       <CurrencyNote money={money} source={moeda} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Por mês" value={money.format(mensal)} hint="anuais contam ÷ 12" />
-        <StatTile label="Por ano" value={money.format(mensal * 12)} hint="se nada mudar" />
-        <StatTile label="Ativas" value={ativas.length} hint={pausadas.length ? `${pausadas.length} pausadas` : 'nenhuma pausada'} />
-        <StatTile label="Média por serviço" value={ativas.length ? money.format(mensal / ativas.length) : '—'} hint="por mês" />
+        <Stat icon={IconRepeat} label="Por mês" value={m(mensal)} hint="anuais contam ÷ 12" />
+        <Stat icon={IconCalendar} label="Por ano" value={m(mensal * 12)} hint="se nada mudar" />
+        <Stat icon={IconCheck} label="Ativas" value={ativas.length} hint={pausadas.length ? `${pausadas.length} pausadas` : 'nenhuma pausada'} />
+        <Stat icon={IconCoins} label="Média por serviço" value={ativas.length ? m(mensal / ativas.length) : <span className="text-text-muted">Sem assinaturas</span>} hint="por mês" />
       </div>
 
-      {erro ? <ErrorMessage error={erro} /> : null}
+      {erro ? <ErrorState error={erro} /> : null}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,20rem)]">
-        <Card title="Ativas" subtitle="Ordenadas pela próxima cobrança.">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <Card title="Ativas" subtitle="Ordenadas pela próxima cobrança." className="min-w-0 lg:flex-1">
           {ativas.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted">Nenhuma assinatura ativa.</p>
+            <p className="py-6 text-center text-body text-text-muted">Nenhuma assinatura ativa.</p>
           ) : (
-            <ul className="-mx-5 divide-y divide-line sm:-mx-6">
+            <ul className="-mx-5 divide-y divide-border sm:-mx-6">
               {ativas.map((s) => (
                 <SubscriptionRow key={s.id} s={s} money={money}>
-                  <Button variant="ghost" className="h-8 px-2.5 text-xs" disabled={busy} onClick={() => setAtivo(s, false)}>
+                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => setAtivo(s, false)}>
                     Pausar
                   </Button>
                   <Button
                     variant="ghost"
-                    className="h-8 px-2.5 text-xs"
+                    size="sm"
                     disabled={busy}
                     onClick={() => ignorar.mutate({ id: s.id, ignorada: true })}
                     title="Não é um serviço (aluguel, por exemplo): sai dos totais e a busca não recria"
@@ -154,22 +168,24 @@ function SubscriptionsContent() {
           )}
         </Card>
 
-        <Card title="Próximas cobranças">
+        <Card title="Próximas cobranças" className="lg:w-80 lg:shrink-0">
           {proximas.length === 0 ? (
-            <p className="text-sm text-muted">Nada programado.</p>
+            <p className="text-body text-text-muted">Nada programado.</p>
           ) : (
             <ol className="space-y-3">
               {proximas.map((s) => (
                 <li key={s.id} className="flex items-center gap-3">
-                  <span className="flex w-11 shrink-0 flex-col items-center rounded-xl bg-surface-2 py-1 text-center leading-tight">
-                    <span className="text-sm font-extrabold tabular-nums">{s.proximaCobranca.slice(8)}</span>
-                    <span className="text-[10px] text-muted uppercase">{mesCurto(s.proximaCobranca)}</span>
+                  <span className="flex w-11 shrink-0 flex-col items-center rounded-control bg-fill py-1 text-center leading-tight">
+                    <span className="text-body font-bold tabular-nums">{s.proximaCobranca.slice(8)}</span>
+                    <span className="text-caption text-text-muted">{mesCurto(s.proximaCobranca)}</span>
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{s.descricao}</p>
-                    <p className="text-xs text-muted">{quando(s.diasAteProxima, s.proximaCobranca)}</p>
+                    <p className="truncate text-body font-semibold">{s.descricao}</p>
+                    <p className={`text-caption ${s.diasAteProxima < 0 ? 'text-negative' : 'text-text-muted'}`}>
+                      {quandoCobra(s.diasAteProxima, s.proximaCobranca)}
+                    </p>
                   </div>
-                  <span className="text-sm font-bold tabular-nums">{money.format(s.valor)}</span>
+                  <span className="text-body font-semibold">{m(s.valor)}</span>
                 </li>
               ))}
             </ol>
@@ -179,13 +195,13 @@ function SubscriptionsContent() {
 
       {pausadas.length > 0 && (
         <Card title="Pausadas" subtitle="Não entram nos totais nem recebem as cobranças novas.">
-          <ul className="-mx-5 divide-y divide-line sm:-mx-6">
+          <ul className="-mx-5 divide-y divide-border sm:-mx-6">
             {pausadas.map((s) => (
               <SubscriptionRow key={s.id} s={s} money={money} apagada>
-                <Button variant="ghost" className="h-8 px-2.5 text-xs" disabled={busy} onClick={() => setAtivo(s, true)}>
+                <Button variant="ghost" size="sm" disabled={busy} onClick={() => setAtivo(s, true)}>
                   Reativar
                 </Button>
-                <Button variant="ghost" className="h-8 px-2.5 text-xs" onClick={() => setAcao({ tipo: 'excluir', s })}>
+                <Button variant="danger-quiet" size="sm" onClick={() => setAcao({ tipo: 'excluir', s })}>
                   Excluir
                 </Button>
               </SubscriptionRow>
@@ -195,13 +211,13 @@ function SubscriptionsContent() {
       )}
 
       {ignoradas.length > 0 && (
-        <Card title="Não são assinaturas" subtitle="Cobranças que se repetem, mas você disse que não são serviços. A busca não as recria.">
-          <ul className="-mx-5 divide-y divide-line sm:-mx-6">
+        <Card title="Não são assinaturas" subtitle="Cobranças que se repetem, mas não são serviços (você marcou, ou são contas fixas como aluguel). A busca não as recria.">
+          <ul className="-mx-5 divide-y divide-border sm:-mx-6">
             {ignoradas.map((s) => (
               <SubscriptionRow key={s.id} s={s} money={money} apagada>
                 <Button
                   variant="ghost"
-                  className="h-8 px-2.5 text-xs"
+                  size="sm"
                   disabled={busy}
                   onClick={() => ignorar.mutate({ id: s.id, ignorada: false })}
                 >
@@ -226,7 +242,7 @@ function SubscriptionsContent() {
       >
         {acao && (
           <>
-            <strong className="text-ink">{acao.s.descricao}</strong> sai da lista. As cobranças já lançadas continuam no extrato.
+            <strong className="text-text">{acao.s.descricao}</strong> sai da lista. As cobranças já lançadas continuam no extrato.
           </>
         )}
       </ConfirmDialog>
@@ -237,12 +253,6 @@ function SubscriptionsContent() {
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const mesCurto = (iso: string) => MESES[Number(iso.slice(5, 7)) - 1]
 
-function quando(dias: number, iso: string): string {
-  if (dias <= 1) return relativeDayLabel(iso)
-  if (dias < 7) return `em ${dias} dias`
-  return formatDate(iso)
-}
-
 function SubscriptionRow({
   s,
   money,
@@ -250,22 +260,20 @@ function SubscriptionRow({
   children,
 }: {
   s: Subscription
-  money: Money
+  money: MoneyFx
   apagada?: boolean
   children: React.ReactNode
 }) {
+  const corDe = useCorDaCategoria()
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:px-6">
-      <span
-        className={`flex size-10 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-lg ${apagada ? 'opacity-60' : ''}`}
-        aria-hidden
-      >
-        {s.categoryIcone ?? '🔁'}
+      <span className={apagada ? 'opacity-60' : undefined}>
+        <CategoryTile icone={s.categoryIcone} cor={corDe(s.categoryId)} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className={`truncate text-sm font-semibold ${apagada ? 'text-muted' : ''}`}>{s.descricao}</p>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-          <span className="truncate" title={s.pagamentos > 0 ? `${money.format(s.totalPago)} pagos até hoje` : undefined}>
+        <p className={`truncate text-body font-semibold ${apagada ? 'text-text-muted' : ''}`}>{s.descricao}</p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-text-muted">
+          <span className="truncate" title={s.pagamentos > 0 ? `${formatMoney(money.value(s.totalPago), money.currency)} pagos até hoje` : undefined}>
             {s.accountNome}
             {s.ativo && ` · próxima ${formatDayMonth(s.proximaCobranca)}`}
             {s.pagamentos > 0 && ` · ${s.pagamentos} ${s.pagamentos === 1 ? 'cobrança' : 'cobranças'}`}
@@ -275,8 +283,10 @@ function SubscriptionRow({
         </div>
       </div>
       <div className="text-right">
-        <p className={`text-sm font-bold tabular-nums ${apagada ? 'text-muted' : ''}`}>{money.format(s.valor)}</p>
-        <p className="text-[11px] text-muted">{s.periodicidade === 'ANUAL' ? 'por ano' : 'por mês'}</p>
+        <p className={`text-body font-semibold ${apagada ? 'text-text-muted' : ''}`}>
+          <Money value={money.value(s.valor)} currency={money.currency} />
+        </p>
+        <p className="text-caption text-text-muted">{s.periodicidade === 'ANUAL' ? 'por ano' : 'por mês'}</p>
       </div>
       <div className="flex w-full justify-end gap-1 sm:w-auto">{children}</div>
     </li>

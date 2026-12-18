@@ -251,7 +251,7 @@ class TelegramWebhookIntegrationTest {
         send(CHAT, "/gasto 10 Mercado pão");
         send(CHAT, "/gasto 25,90 Mercado feira");
         send(CHAT, "/desfazer").andExpect(jsonPath("$.text").value(
-                "↩️ Desfeito: gasto de R$ 25,90 em Mercado — feira"));
+                "↩️ Desfeito: gasto de R$ 25,90 em Mercado (feira)"));
         assertThat(transacoes()).extracting(Transaction::getDescricao).containsExactly("pão");
     }
 
@@ -283,7 +283,7 @@ class TelegramWebhookIntegrationTest {
 
         send(CHAT, "/assinaturas").andExpect(jsonPath("$.text").value("""
                 🔁 1 assinatura ativa · R$ 39,90/mês
-                • Streaming — R$ 39,90 amanhã"""));
+                • Streaming: R$ 39,90 amanhã"""));
     }
 
     @Test
@@ -296,7 +296,7 @@ class TelegramWebhookIntegrationTest {
                 org.hamcrest.Matchers.containsString("Entradas: R$ 1.000,00"),
                 org.hamcrest.Matchers.containsString("Saídas: R$ 250,00"),
                 org.hamcrest.Matchers.containsString("Resultado: +R$ 750,00"),
-                org.hamcrest.Matchers.containsString("Maiores gastos: Mercado R$ 250,00"))));
+                org.hamcrest.Matchers.containsString("Maiores gastos: 🛒 Mercado R$ 250,00"))));
         send(CHAT, "/resumo abacaxi").andExpect(jsonPath("$.text").value(
                 org.hamcrest.Matchers.startsWith("❌ Mês \"abacaxi\" não reconhecido")));
     }

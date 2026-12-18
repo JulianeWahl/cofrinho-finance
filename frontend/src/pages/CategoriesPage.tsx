@@ -2,8 +2,11 @@ import { useState } from 'react'
 
 import { useApiMutation, useCategoryTree } from '../api/hooks'
 import type { Category, CategoryTreeNode, Tipo } from '../api/types'
-import { ConfirmDialog, Dialog, DialogForm, EmojiPicker, Field, TextInput } from '../components/forms'
-import { Button, Card, ErrorMessage, PageHeader, Segmented, Spinner } from '../components/ui'
+import { CategoryTile } from '../components/CategoryTile'
+import { chaveDoIcone, corDoTile, type CorTile } from '../components/categoryIcons'
+import { ConfirmDialog, Dialog, DialogForm, Field, IconPicker, TextInput, TileColorPicker } from '../components/forms'
+import { IconArrowIn, IconArrowOut, IconPencil, IconPlus } from '../components/icons'
+import { Button, Card, IconButton, PageHeader, QueryState, Segmented, Skeleton } from '../components/ui'
 import { href } from '../lib/router'
 import { usePersistentState } from '../lib/usePersistentState'
 
@@ -26,10 +29,10 @@ export function CategoriesPage() {
     <>
       <PageHeader
         title="Categorias"
-        subtitle="Grupos, subcategorias e emojis. Um grupo soma tudo o que está dentro dele."
+        subtitle="Grupos, subcategorias e ícones. Um grupo soma tudo o que está dentro dele."
         actions={
-          <Button variant="primary" onClick={() => setEdicao({ modo: 'grupo', tipo })}>
-            + Novo grupo
+          <Button variant="primary" icon={IconPlus} onClick={() => setEdicao({ modo: 'grupo', tipo })}>
+            Novo grupo
           </Button>
         }
       />
@@ -38,65 +41,89 @@ export function CategoriesPage() {
         value={tipo}
         onChange={setTipo}
         options={[
-          { value: 'DESPESA', label: '💸 Despesas' },
-          { value: 'RECEITA', label: '💰 Receitas' },
+          {
+            value: 'DESPESA',
+            label: (
+              <>
+                <IconArrowOut className="size-4" /> Despesas
+              </>
+            ),
+          },
+          {
+            value: 'RECEITA',
+            label: (
+              <>
+                <IconArrowIn className="size-4" /> Receitas
+              </>
+            ),
+          },
         ]}
       />
 
-      {tree.error ? (
-        <ErrorMessage error={tree.error} />
-      ) : tree.isPending ? (
-        <Spinner />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {grupos.map((g) => (
-            <Card
-              key={g.id}
-              title={
-                <span className="flex items-center gap-2">
-                  <span className="flex size-9 items-center justify-center rounded-xl bg-surface-2 text-lg" aria-hidden>
-                    {g.icone ?? '🏷️'}
+      <QueryState
+        query={tree}
+        loading={
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-40 w-full rounded-card" />
+            ))}
+          </div>
+        }
+      >
+        {() => (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {grupos.map((g) => (
+              <Card
+                key={g.id}
+                title={
+                  <span className="flex items-center gap-2">
+                    <CategoryTile icone={g.icone} cor={g.cor} size="sm" />
+                    {g.nome}
                   </span>
-                  {g.nome}
-                </span>
-              }
-              action={
-                <Button variant="ghost" className="h-8 px-2.5 text-xs" onClick={() => setEdicao({ modo: 'editar', cat: g, grupo: true })}>
-                  Editar
-                </Button>
-              }
-            >
-              <ul className="flex flex-wrap gap-2">
-                {g.subcategorias.map((s) => (
-                  <li key={s.id}>
+                }
+                action={
+                  <IconButton
+                    icon={IconPencil}
+                    label={`Editar o grupo ${g.nome}`}
+                    onClick={() => setEdicao({ modo: 'editar', cat: g, grupo: true })}
+                  />
+                }
+              >
+                <ul className="flex flex-wrap gap-2">
+                  {g.subcategorias.map((s) => (
+                    <li key={s.id}>
+                      <button
+                        type="button"
+                        onClick={() => setEdicao({ modo: 'editar', cat: s, grupo: false })}
+                        className="hit-44 inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-caption font-semibold transition-colors duration-fast hover:bg-fill"
+                        title={`Editar ${s.nome}`}
+                      >
+                        <CategoryTile icone={s.icone} cor={s.cor ?? g.cor} size="xs" />
+                        {s.nome}
+                        <span className="sr-only">(editar)</span>
+                      </button>
+                    </li>
+                  ))}
+                  <li>
                     <button
                       type="button"
-                      onClick={() => setEdicao({ modo: 'editar', cat: s, grupo: false })}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-semibold hover:bg-surface-2"
-                      title="Editar"
+                      onClick={() => setEdicao({ modo: 'sub', grupo: g })}
+                      className="hit-44 inline-flex h-9 items-center gap-1 rounded-full border border-dashed border-border-strong px-3 text-caption font-semibold text-text-muted transition-colors duration-fast hover:border-brand hover:text-brand-text"
                     >
-                      <span aria-hidden>{s.icone ?? '•'}</span>
-                      {s.nome}
+                      <IconPlus className="size-3.5" />
+                      Subcategoria
+                      <span className="sr-only">em {g.nome}</span>
                     </button>
                   </li>
-                ))}
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setEdicao({ modo: 'sub', grupo: g })}
-                    className="inline-flex h-8 items-center rounded-full border border-dashed border-line px-3 text-xs font-semibold text-muted hover:border-brand hover:text-brand-strong"
-                  >
-                    + Subcategoria
-                  </button>
-                </li>
-              </ul>
-              <a href={href('/transacoes', { cat: g.id, todo: 1 })} className="mt-4 inline-block text-xs font-semibold text-brand-strong hover:underline">
-                Ver transações →
-              </a>
-            </Card>
-          ))}
-        </div>
-      )}
+                </ul>
+                <a href={href('/panorama/extrato', { cat: g.id, todo: 1 })} className="hit-44 mt-4 inline-block text-caption font-semibold text-brand-text underline-offset-2 hover:underline">
+                  Ver transações →
+                </a>
+              </Card>
+            ))}
+          </div>
+        )}
+      </QueryState>
 
       <Dialog open={edicao !== null} title={titulo(edicao)} onClose={() => setEdicao(null)}>
         {edicao && <CategoryForm key={JSON.stringify(edicao)} edicao={edicao} onDone={() => setEdicao(null)} onDelete={(c) => {
@@ -118,9 +145,7 @@ export function CategoriesPage() {
       >
         {apagar && (
           <>
-            <strong className="text-ink">
-              {apagar.icone} {apagar.nome}
-            </strong>{' '}
+            <strong className="text-text">{apagar.nome}</strong>{' '}
             só pode ser excluída se não tiver transações, assinaturas nem subcategorias. Se tiver, mova-as antes.
           </>
         )}
@@ -147,9 +172,13 @@ function CategoryForm({
 }) {
   const atual = edicao.modo === 'editar' ? edicao.cat : null
   const [nome, setNome] = useState(atual?.nome ?? '')
-  const [icone, setIcone] = useState(atual?.icone ?? '')
+  const [icone, setIcone] = useState<string>(chaveDoIcone(atual?.icone))
+  // null = cor padrão do ícone (ou do grupo, numa subcategoria): só vira uma cor quando você escolhe
+  const [cor, setCor] = useState<CorTile | null>((atual?.cor as CorTile | null) ?? null)
+  const corDoGrupo = edicao.modo === 'sub' ? edicao.grupo.cor : null
+  const corVista = corDoTile(icone, cor ?? corDoGrupo)
   const criar = useApiMutation<object>('POST', () => '/categories')
-  const editar = useApiMutation<{ id: number; nome: string; icone: string }>('PATCH', (b) => `/categories/${b.id}`)
+  const editar = useApiMutation<{ id: number; nome: string; icone: string; cor: string }>('PATCH', (b) => `/categories/${b.id}`)
   const m = atual ? editar : criar
 
   return (
@@ -160,21 +189,31 @@ function CategoryForm({
       onCancel={onDone}
       onSubmit={() => {
         const n = nome.trim()
-        const i = icone.trim()
-        if (atual) editar.mutate({ id: atual.id, nome: n, icone: i }, { onSuccess: onDone })
-        else if (edicao.modo === 'grupo') criar.mutate({ nome: n, tipo: edicao.tipo, icone: i || null }, { onSuccess: onDone })
+        if (atual) editar.mutate({ id: atual.id, nome: n, icone, cor: cor ?? '' }, { onSuccess: onDone })
+        else if (edicao.modo === 'grupo') criar.mutate({ nome: n, tipo: edicao.tipo, icone, cor }, { onSuccess: onDone })
         else if (edicao.modo === 'sub')
-          criar.mutate({ nome: n, tipo: edicao.grupo.tipo, parentId: edicao.grupo.id, icone: i || null }, { onSuccess: onDone })
+          criar.mutate({ nome: n, tipo: edicao.grupo.tipo, parentId: edicao.grupo.id, icone, cor }, { onSuccess: onDone })
       }}
     >
       <Field label="Nome">
         <TextInput required autoFocus maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} />
       </Field>
-      <Field label="Emoji">
-        <EmojiPicker value={icone} onChange={setIcone} />
-      </Field>
+      {/* sem <label> em volta: clicar no título escolheria o primeiro botão da grade.
+          O nome do grupo de opções vem do aria-label de cada seletor. */}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-caption font-semibold text-text-muted" aria-hidden>
+          Ícone
+        </span>
+        <IconPicker value={icone} cor={corVista} onChange={setIcone} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-caption font-semibold text-text-muted" aria-hidden>
+          Cor
+        </span>
+        <TileColorPicker icone={icone} value={corVista} onChange={setCor} />
+      </div>
       {atual && (
-        <button type="button" onClick={() => onDelete(atual)} className="text-xs font-semibold text-negative hover:underline">
+        <button type="button" onClick={() => onDelete(atual)} className="text-caption font-semibold text-negative hover:underline">
           Excluir esta categoria
         </button>
       )}

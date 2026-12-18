@@ -1,99 +1,18 @@
-import { useEffect, useRef } from 'react'
-import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
+import { useRef } from 'react'
+import { CategoryTile } from './CategoryTile'
+import { CHAVES, CORES_TILE, ICONES, type CorTile, type IconeChave } from './categoryIcons'
+import type { KeyboardEvent } from 'react'
 
 import type { Account, CategoryTreeNode, Tipo } from '../api/types'
-import { Button, ErrorMessage, inputClass } from './ui'
+import { moverNaGrade } from '../lib/grade'
+import { Field, inputClass } from './ui'
 
-/** Janela modal (elemento <dialog> nativo: foco preso, Esc fecha). */
-export function Dialog({
-  open,
-  title,
-  onClose,
-  children,
-}: {
-  open: boolean
-  title: string
-  onClose: () => void
-  children: ReactNode
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current
-    if (!d) return
-    if (open && !d.open) d.showModal()
-    if (!open && d.open) d.close()
-  }, [open])
-  return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-0 text-ink shadow-card backdrop:bg-black/40 backdrop:backdrop-blur-sm"
-    >
-      {open && (
-        <div className="p-5 sm:p-6">
-          <div className="mb-4 flex items-start justify-between gap-3">
-            <h2 className="text-lg font-extrabold tracking-tight">{title}</h2>
-            <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-lg px-2 text-xl leading-none text-muted hover:bg-surface-2">
-              ×
-            </button>
-          </div>
-          {children}
-        </div>
-      )}
-    </dialog>
-  )
-}
-
-/** Formulário de diálogo: campos + erro + botões Cancelar/Salvar. */
-export function DialogForm({
-  onSubmit,
-  onCancel,
-  submitLabel,
-  pending,
-  error,
-  children,
-}: {
-  onSubmit: () => void
-  onCancel: () => void
-  submitLabel: string
-  pending: boolean
-  error: unknown
-  children: ReactNode
-}) {
-  return (
-    <form
-      className="space-y-4"
-      onSubmit={(e: FormEvent) => {
-        e.preventDefault()
-        onSubmit()
-      }}
-    >
-      {children}
-      {error ? <ErrorMessage error={error} /> : null}
-      <div className="flex justify-end gap-2 pt-1">
-        <Button onClick={onCancel}>Cancelar</Button>
-        <Button type="submit" variant="primary" disabled={pending}>
-          {pending ? 'Salvando…' : submitLabel}
-        </Button>
-      </div>
-    </form>
-  )
-}
-
-export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1.5 text-xs font-semibold text-muted">
-      {label}
-      {children}
-      {hint && <span className="font-normal">{hint}</span>}
-    </label>
-  )
-}
-
-export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`${inputClass} h-10 w-full ${props.className ?? ''}`} />
-}
+/*
+ * Campos do domínio do cofrinho (conta, categoria, ícone). Os genéricos (Dialog,
+ * Field, TextInput, ConfirmDialog…) moram em ./ui e são reexportados aqui para os
+ * imports antigos continuarem funcionando.
+ */
+export { ConfirmDialog, Dialog, DialogForm, Field, TextInput } from './ui'
 
 export function AccountSelect({
   accounts,
@@ -108,14 +27,14 @@ export function AccountSelect({
 }) {
   return (
     <Field label={label}>
-      <select required value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${inputClass} h-10`}>
+      <select required value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${inputClass} w-full pr-8`}>
         <option value="" disabled>
           Escolha…
         </option>
         {accounts.map((a) => (
           <option key={a.id} value={a.id}>
-            {a.tipo === 'CARTAO' ? '💳 ' : ''}
-            {a.nome} · {a.moeda}
+            {a.nome} · {a.tipo === 'CARTAO' ? 'cartão · ' : ''}
+            {a.moeda}
           </option>
         ))}
       </select>
@@ -135,10 +54,9 @@ export function CategoryPicker({
   value: number | ''
   onChange: (id: number) => void
 }) {
-  const label = (icone: string | null, nome: string) => (icone ? `${icone} ${nome}` : nome)
   return (
     <Field label="Categoria">
-      <select required value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${inputClass} h-10`}>
+      <select required value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${inputClass} w-full pr-8`}>
         <option value="" disabled>
           Escolha…
         </option>
@@ -147,14 +65,14 @@ export function CategoryPicker({
           .map((g) =>
             g.subcategorias.length === 0 ? (
               <option key={g.id} value={g.id}>
-                {label(g.icone, g.nome)}
+                {g.nome}
               </option>
             ) : (
-              <optgroup key={g.id} label={label(g.icone, g.nome)}>
-                <option value={g.id}>{label(g.icone, g.nome)} (geral)</option>
+              <optgroup key={g.id} label={g.nome}>
+                <option value={g.id}>{g.nome} (geral)</option>
                 {g.subcategorias.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {label(s.icone, s.nome)}
+                    {s.nome}
                   </option>
                 ))}
               </optgroup>
@@ -165,74 +83,77 @@ export function CategoryPicker({
   )
 }
 
-const EMOJIS = [
-  '🛒', '🍽️', '🍴', '☕', '🍕', '🍺', '🏠', '🔑', '💡', '📶', '🚗', '⛽', '🚌', '✈️', '🏥', '💊',
-  '🏋️', '📚', '🎓', '🎬', '🎮', '🎵', '📺', '🛍️', '👕', '💄', '🐶', '🐱', '👶', '🎁', '💼', '💻',
-  '📈', '💰', '🏦', '🧾', '🔧', '🧹', '🌱', '📦',
-]
+/** Grade de opções em que só o escolhido entra no Tab e as setas andam (e escolhem). */
+function useGrade(total: number, colunas: number, atual: number, escolher: (i: number) => void) {
+  const grade = useRef<HTMLDivElement>(null)
+  const foco = atual >= 0 ? atual : 0
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const destino = moverNaGrade(foco, e.key, total, colunas)
+    if (destino === null) return
+    e.preventDefault()
+    escolher(destino)
+    grade.current?.querySelectorAll<HTMLButtonElement>('[role=radio]')[destino]?.focus()
+  }
+  return { grade, foco, onKeyDown }
+}
 
-/** Grade de emojis comuns + campo livre para qualquer outro. */
-export function EmojiPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+const opcaoClass = (marcada: boolean) =>
+  `flex aspect-square min-h-11 items-center justify-center rounded-field transition-colors duration-fast pointer-fine:min-h-9 ${
+    marcada ? 'bg-brand-soft ring-2 ring-brand' : 'hover:bg-fill'
+  }`
+
+/**
+ * Ícones das categorias numa grade (8 por linha), cada um no tile com a cor escolhida.
+ * É um grupo de opções: o nome de cada ícone é lido pelo leitor de tela.
+ */
+export function IconPicker({ value, cor, onChange }: { value: string; cor: string | null; onChange: (v: IconeChave) => void }) {
+  const { grade, foco, onKeyDown } = useGrade(CHAVES.length, 8, CHAVES.indexOf(value as IconeChave), (i) => onChange(CHAVES[i]))
   return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-8 gap-1" role="radiogroup" aria-label="Ícone">
-        {EMOJIS.map((e) => (
-          <button
-            key={e}
-            type="button"
-            role="radio"
-            aria-checked={value === e}
-            aria-label={e}
-            onClick={() => onChange(e)}
-            className={`flex aspect-square items-center justify-center rounded-lg text-lg hover:bg-surface-2 ${
-              value === e ? 'bg-brand-soft ring-2 ring-brand' : ''
-            }`}
-          >
-            {e}
-          </button>
-        ))}
-      </div>
-      <TextInput value={value} onChange={(e) => onChange(e.target.value)} maxLength={16} placeholder="ou cole outro emoji" />
+    <div ref={grade} className="grid grid-cols-8 gap-1" role="radiogroup" aria-label="Ícone" onKeyDown={onKeyDown}>
+      {CHAVES.map((k, i) => (
+        <button
+          key={k}
+          type="button"
+          role="radio"
+          aria-checked={value === k}
+          aria-label={ICONES[k].rotulo}
+          title={ICONES[k].rotulo}
+          tabIndex={i === foco ? 0 : -1}
+          onClick={() => onChange(k)}
+          className={opcaoClass(value === k)}
+        >
+          <CategoryTile icone={k} cor={cor} size="sm" />
+        </button>
+      ))}
     </div>
   )
 }
 
-/** Confirmação de ação destrutiva. */
-export function ConfirmDialog({
-  open,
-  title,
-  children,
-  confirmLabel = 'Excluir',
-  pending,
-  error,
-  onConfirm,
-  onClose,
-}: {
-  open: boolean
-  title: string
-  children: ReactNode
-  confirmLabel?: string
-  pending: boolean
-  error: unknown
-  onConfirm: () => void
-  onClose: () => void
-}) {
+/** Cor do tile: as 8 cores, cada uma mostrando o ícone escolhido. */
+export function TileColorPicker({ icone, value, onChange }: { icone: string; value: CorTile; onChange: (c: CorTile) => void }) {
+  const { grade, foco, onKeyDown } = useGrade(
+    CORES_TILE.length,
+    CORES_TILE.length,
+    CORES_TILE.findIndex((c) => c.cor === value),
+    (i) => onChange(CORES_TILE[i].cor),
+  )
   return (
-    <Dialog open={open} title={title} onClose={onClose}>
-      <div className="space-y-4">
-        <div className="text-sm text-muted">{children}</div>
-        {error ? <ErrorMessage error={error} /> : null}
-        <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Cancelar</Button>
-          <Button
-            onClick={onConfirm}
-            disabled={pending}
-            className="border-0! bg-negative-soft! text-negative! hover:opacity-80"
-          >
-            {pending ? 'Aguarde…' : confirmLabel}
-          </Button>
-        </div>
-      </div>
-    </Dialog>
+    <div ref={grade} className="grid grid-cols-8 gap-1" role="radiogroup" aria-label="Cor" onKeyDown={onKeyDown}>
+      {CORES_TILE.map((c, i) => (
+        <button
+          key={c.cor}
+          type="button"
+          role="radio"
+          aria-checked={value === c.cor}
+          aria-label={c.rotulo}
+          title={c.rotulo}
+          tabIndex={i === foco ? 0 : -1}
+          onClick={() => onChange(c.cor)}
+          className={opcaoClass(value === c.cor)}
+        >
+          <CategoryTile icone={icone} cor={c.cor} size="sm" />
+        </button>
+      ))}
+    </div>
   )
 }

@@ -38,7 +38,7 @@ export function rankCategories(categorias: CategoryDelta[], total: number, max =
     rows.push({
       categoryId: null,
       nome: `Outras (${resto.length})`,
-      icone: '📦',
+      icone: 'caixa',
       atual,
       anterior,
       variacao: anterior > 0 ? ((atual - anterior) / anterior) * 100 : null,

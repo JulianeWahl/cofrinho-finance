@@ -1,118 +1,564 @@
 @import "tailwindcss";
-@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/inter/opsz.css";
 
 /*
- * Identidade do cofrinho.
- * Cores semânticas viram classes do Tailwind: bg-surface, text-muted, border-line,
- * bg-brand, text-positive... Cada uma é redefinida no modo escuro, então os
- * componentes não precisam de dark: para cor.
+ * Design tokens do cofrinho, em duas camadas:
  *
- * O tema é controlado por data-theme no <html> ("light" | "dark"), escolhido em
- * src/lib/theme.ts a partir da preferência do usuário (ou do sistema).
+ *   1. Primitivos: escalas cruas (gray, brand, green, red, amber, blue). Só os
+ *      tokens semânticos podem usá-los; componentes nunca.
+ *   2. Semânticos: o papel de cada cor (bg, surface, text, border, positive…).
+ *      Viram classes do Tailwind (bg-surface, text-text-muted, border-border…)
+ *      e são redefinidos no tema escuro, então componente nenhum precisa de dark:.
+ *
+ * As cores padrão do Tailwind são desligadas (--color-*: initial): só existe o
+ * que está aqui. O tema vem de data-theme no <html> ("light" | "dark").
  */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-@theme inline {
-  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/* ------------------------------------------------------------ 1. primitivos */
+@theme static {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
 
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-line: var(--line);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-faint: var(--faint);
+  /* cinza frio, com um toque de violeta para não ficar "sujo" */
+  --color-gray-50: #f6f6f8;
+  --color-gray-100: #efeff3;
+  --color-gray-150: #e8e8ed;
+  --color-gray-200: #e2e2e8;
+  --color-gray-300: #c8c8d0;
+  --color-gray-400: #8c8c97;
+  --color-gray-450: #80808b;
+  --color-gray-500: #6b6b76;
+  --color-gray-550: #757580;
+  --color-gray-600: #55555f;
+  --color-gray-650: #a9a9b3;
+  --color-gray-700: #3a3a42;
+  --color-gray-750: #2c2c33;
+  --color-gray-800: #26262c;
+  --color-gray-825: #232328;
+  --color-gray-850: #1e1e23;
+  --color-gray-900: #16161a;
+  --color-gray-950: #0e0e11;
+  --color-gray-975: #f4f4f6;
 
-  --color-brand: var(--brand);
-  --color-brand-strong: var(--brand-strong);
-  --color-brand-soft: var(--brand-soft);
-  --color-on-brand: var(--on-brand);
+  /* rosa cofrinho */
+  --color-brand-50: #fff0f5;
+  --color-brand-100: #ffe4ee;
+  --color-brand-200: #ffb8d0;
+  --color-brand-300: #ff8cb3;
+  --color-brand-400: #ff5c93;
+  --color-brand-500: #f03a7a;
+  --color-brand-600: #d6286a;
+  --color-brand-700: #b31d57;
+  --color-brand-800: #8c1845;
+  --color-brand-900: #5e1230;
+  --color-brand-950: #2e0f1b;
+  --color-brand-ink: #16050c;
 
-  --color-positive: var(--positive);
-  --color-positive-soft: var(--positive-soft);
-  --color-negative: var(--negative);
-  --color-negative-soft: var(--negative-soft);
-  --color-warning: var(--warning);
-  --color-warning-soft: var(--warning-soft);
-  --color-info: var(--info);
-  --color-info-soft: var(--info-soft);
+  --color-green-50: #e3f4ea;
+  --color-green-400: #4cc98a;
+  --color-green-500: #3fbf7f;
+  --color-green-600: #1a9a55;
+  --color-green-700: #0f7a43;
+  --color-green-950: #12291d;
 
-  --radius-card: 1.25rem;
+  --color-red-50: #fde9e7;
+  --color-red-400: #ff7b72;
+  --color-red-500: #ff6b62;
+  --color-red-600: #e0453c;
+  --color-red-700: #c42b2b;
+  --color-red-950: #2e1413;
+
+  --color-amber-50: #fcf0d6;
+  --color-amber-400: #f2b544;
+  --color-amber-500: #d99a1e;
+  --color-amber-700: #8a5800;
+  --color-amber-950: #2c220c;
+
+  --color-blue-50: #e6eefc;
+  --color-blue-400: #7eb0ff;
+  --color-blue-500: #3b82f6;
+  --color-blue-700: #2457b0;
+  --color-blue-950: #131f36;
+
+  /* gráficos: paleta categórica validada para daltonismo (não reordenar) */
+  --color-cat-1-light: #257de0;
+  --color-cat-2-light: #f47230;
+  --color-cat-3-light: #00b894;
+  --color-cat-4-light: #f2a600;
+  --color-cat-5-light: #ee7fac;
+  --color-cat-6-light: #008a17;
+  --color-cat-7-light: #6a4ce2;
+  --color-cat-1-dark: #338ced;
+  --color-cat-2-dark: #e76624;
+  --color-cat-3-dark: #00a888;
+  --color-cat-4-dark: #d28e05;
+  --color-cat-5-dark: #e24d8b;
+  --color-cat-6-dark: #0aac23;
+  --color-cat-7-dark: #9887ef;
+
+  /* brilho colorido da saudação */
+  --color-glow-pink: #ff6fa3;
+  --color-glow-violet: #8b5cf6;
+  --color-glow-amber: #ffb347;
+  --color-glow-pink-dark: #ff3d7f;
+  --color-glow-violet-dark: #7c3aed;
+  --color-glow-amber-dark: #f97316;
+}
+
+/* ------------------------------------------------------------ 2. semânticos */
+@theme static {
+  /* superfícies, do fundo para cima */
+  --color-bg: var(--color-gray-50);
+  --color-surface: var(--color-white);
+  --color-surface-raised: var(--color-white);
+  --color-surface-overlay: var(--color-white);
+  --color-surface-sunken: var(--color-gray-100);
+  /* preenchimento neutro: trilhas, chips, hover */
+  --color-fill: var(--color-gray-100);
+  --color-fill-strong: var(--color-gray-150);
+  --color-scrim: color-mix(in oklab, var(--color-gray-950) 45%, transparent);
+
+  /* texto */
+  --color-text: var(--color-gray-900);
+  --color-text-muted: var(--color-gray-600);
+  --color-text-subtle: var(--color-gray-500);
+  --color-text-inverse: var(--color-white);
+
+  /* bordas: border é divisória (decorativa); border-strong delimita campos (≥ 3:1) */
+  --color-border: var(--color-gray-200);
+  --color-border-strong: var(--color-gray-450);
+  --color-focus: var(--color-brand-600);
+
+  /* marca */
+  --color-brand: var(--color-brand-600);
+  --color-brand-hover: var(--color-brand-700);
+  --color-brand-text: var(--color-brand-700);
+  --color-brand-soft: var(--color-brand-100);
+  --color-on-brand: var(--color-white);
+
+  /* significado: entrada, saída, alerta, info (sempre com sinal/ícone junto) */
+  --color-positive: var(--color-green-700);
+  --color-positive-soft: var(--color-green-50);
+  --color-negative: var(--color-red-700);
+  --color-negative-soft: var(--color-red-50);
+  --color-warning: var(--color-amber-700);
+  --color-warning-soft: var(--color-amber-50);
+  --color-info: var(--color-blue-700);
+  --color-info-soft: var(--color-blue-50);
+
+  /* gráficos */
+  --color-chart-income: var(--color-green-600);
+  --color-chart-expense: var(--color-red-600);
+  --color-chart-brand: var(--color-brand-600);
+  --color-chart-comparison: var(--color-gray-400);
+  --color-chart-other: var(--color-gray-400);
+  --color-chart-grid: var(--color-gray-200);
+  --color-chart-axis: var(--color-gray-500);
+  --color-chart-1: var(--color-cat-1-light);
+  --color-chart-2: var(--color-cat-2-light);
+  --color-chart-3: var(--color-cat-3-light);
+  --color-chart-4: var(--color-cat-4-light);
+  --color-chart-5: var(--color-cat-5-light);
+  --color-chart-6: var(--color-cat-6-light);
+  --color-chart-7: var(--color-cat-7-light);
+  /* listra fina das saídas (pouco contraste com a própria cor) */
+  --color-chart-expense-stripe: color-mix(in oklab, var(--color-red-600) 72%, var(--color-white));
+
+  /* calendário de calor: um tom só (rosa), do mais claro ao mais forte, e o texto em cima */
+  --color-heat-0: var(--color-gray-100);
+  --color-heat-1: var(--color-brand-100);
+  --color-heat-2: var(--color-brand-200);
+  --color-heat-3: var(--color-brand-400);
+  --color-heat-4: var(--color-brand-600);
+  --color-on-heat-0: var(--color-gray-500);
+  --color-on-heat-1: var(--color-gray-950);
+  --color-on-heat-2: var(--color-gray-950);
+  --color-on-heat-3: var(--color-brand-ink);
+  --color-on-heat-4: var(--color-white);
+
+  --color-glow-1: var(--color-glow-pink);
+  --color-glow-2: var(--color-glow-violet);
+  --color-glow-3: var(--color-glow-amber);
+  --color-glass: color-mix(in oklab, var(--color-white) 72%, transparent);
+
+  /* tiles das categorias: fundo claro da cor e ícone na mesma cor, mais forte (contraste ≥ 3:1) */
+  --color-tile-azul: color-mix(in oklab, var(--color-cat-1-light) 14%, var(--color-white));
+  --color-on-tile-azul: color-mix(in oklab, var(--color-cat-1-light) 62%, var(--color-black));
+  --color-tile-laranja: color-mix(in oklab, var(--color-cat-2-light) 14%, var(--color-white));
+  --color-on-tile-laranja: color-mix(in oklab, var(--color-cat-2-light) 62%, var(--color-black));
+  --color-tile-turquesa: color-mix(in oklab, var(--color-cat-3-light) 14%, var(--color-white));
+  --color-on-tile-turquesa: color-mix(in oklab, var(--color-cat-3-light) 62%, var(--color-black));
+  --color-tile-amarelo: color-mix(in oklab, var(--color-cat-4-light) 14%, var(--color-white));
+  --color-on-tile-amarelo: color-mix(in oklab, var(--color-cat-4-light) 62%, var(--color-black));
+  --color-tile-rosa: color-mix(in oklab, var(--color-cat-5-light) 14%, var(--color-white));
+  --color-on-tile-rosa: color-mix(in oklab, var(--color-cat-5-light) 62%, var(--color-black));
+  --color-tile-verde: color-mix(in oklab, var(--color-cat-6-light) 14%, var(--color-white));
+  --color-on-tile-verde: color-mix(in oklab, var(--color-cat-6-light) 62%, var(--color-black));
+  --color-tile-roxo: color-mix(in oklab, var(--color-cat-7-light) 14%, var(--color-white));
+  --color-on-tile-roxo: color-mix(in oklab, var(--color-cat-7-light) 62%, var(--color-black));
+  --color-tile-cinza: var(--color-gray-100);
+  --color-on-tile-cinza: var(--color-gray-600);
+
+  /* tipografia: Inter, escala 1,25 a partir de 14px */
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 500;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.375rem;
+  --text-title: 1.09375rem;
+  --text-title--line-height: 1.5rem;
+  --text-title--font-weight: 600;
+  --text-h2: 1.375rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h2--font-weight: 650;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h1: 1.6875rem;
+  --text-h1--line-height: 2.125rem;
+  --text-h1--font-weight: 700;
+  --text-h1--letter-spacing: -0.02em;
+  --text-display: 2.125rem;
+  --text-display--line-height: 2.5rem;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -0.025em;
+  --text-hero: 2.6875rem;
+  --text-hero--line-height: 1.1;
+  --text-hero--font-weight: 700;
+  --text-hero--letter-spacing: -0.03em;
+
+  /* espaço: base 4px (p-1 = 4px, p-2 = 8px, … p-16 = 64px) */
+  --spacing: 0.25rem;
+
+  /* raios por função */
+  --radius-badge: 6px;
+  --radius-field: 10px;
+  --radius-control: 14px;
+  --radius-card: 20px;
+  --radius-panel: 28px;
+
+  /* moldura: largura do menu lateral aberto e da faixa de ícones (w-sidebar, w-rail) */
+  --spacing-sidebar: 15.5rem;
+  --spacing-rail: 4.75rem;
+
+  /* gatinho-cofrinho: moeda e bochechas (iguais nos dois temas) */
+  --color-mascot-coin: var(--color-amber-400);
+  --color-mascot-blush: var(--color-brand-400);
+
+  /* elevação (no escuro a profundidade vem da superfície; a sombra só reforça) */
+  --shadow-raised: 0 1px 2px rgb(16 16 24 / 0.05), 0 4px 16px rgb(16 16 24 / 0.05);
+  --shadow-overlay: 0 4px 12px rgb(16 16 24 / 0.08), 0 16px 40px rgb(16 16 24 / 0.12);
+  --shadow-dialog: 0 8px 24px rgb(16 16 24 / 0.12), 0 32px 64px rgb(16 16 24 / 0.18);
+
+  /* movimento */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: var(--ease-out);
+  --animate-spin: spin 0.9s linear infinite;
+  --animate-pulse: pulse 1.6s var(--ease-in-out) infinite;
 }
 
 :root {
-  /* fundo creme quentinho, superfícies brancas */
-  --bg: #faf6f3;
-  --surface: #ffffff;
-  --surface-2: #f4ede9;
-  --line: #ebe2dd;
-  --ink: #221a1e;
-  --muted: #6e6268;
-  --faint: #a1959b;
-
-  /* rosa cofrinho */
-  --brand: #c93163;
-  --brand-strong: #a8244f;
-  --brand-soft: #fce8ee;
-  --on-brand: #ffffff;
-
-  --positive: #157a3f;
-  --positive-soft: #e3f4e8;
-  --negative: #c0362c;
-  --negative-soft: #fbe7e4;
-  --warning: #9a6200;
-  --warning-soft: #fdf1d8;
-  --info: #2860b8;
-  --info-soft: #e6eefb;
-
-  --shadow-card: 0 1px 2px rgb(60 30 40 / 0.04), 0 4px 16px rgb(60 30 40 / 0.04);
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 280ms;
+  --motion-emphasized: 420ms;
   color-scheme: light;
 }
 
-:root[data-theme="dark"] {
-  /* ameixa bem escura, não preto puro */
-  --bg: #141013;
-  --surface: #1d181c;
-  --surface-2: #272127;
-  --line: #352d33;
-  --ink: #f4eef1;
-  --muted: #b0a3aa;
-  --faint: #7a6d74;
+/* escuro em camadas: nada de preto puro; cada nível acima clareia um degrau */
+/*
+ * Vale no <html> e em qualquer "ilha escura" (data-theme="dark" num elemento, como
+ * o ChartCard e o FlipCard, que ficam escuros também no tema claro).
+ */
+[data-theme="dark"] {
+  --color-bg: var(--color-gray-950);
+  --color-surface: var(--color-gray-900);
+  --color-surface-raised: var(--color-gray-850);
+  --color-surface-overlay: var(--color-gray-800);
+  --color-surface-sunken: var(--color-gray-950);
+  --color-fill: var(--color-gray-825);
+  --color-fill-strong: var(--color-gray-800);
+  --color-scrim: color-mix(in oklab, var(--color-black) 60%, transparent);
 
-  --brand: #f0739a;
-  --brand-strong: #f792b2;
-  --brand-soft: #3a1f2a;
-  --on-brand: #1d0d14;
+  --color-text: var(--color-gray-975);
+  --color-text-muted: var(--color-gray-650);
+  --color-text-subtle: var(--color-gray-400);
+  --color-text-inverse: var(--color-gray-950);
 
-  --positive: #5cd38a;
-  --positive-soft: #183324;
-  --negative: #ff8a7e;
-  --negative-soft: #3a1d1b;
-  --warning: #f2bd55;
-  --warning-soft: #352a15;
-  --info: #7fadff;
-  --info-soft: #1b2740;
+  --color-border: var(--color-gray-750);
+  --color-border-strong: var(--color-gray-550);
+  --color-focus: var(--color-brand-400);
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --color-brand: var(--color-brand-400);
+  --color-brand-hover: var(--color-brand-300);
+  --color-brand-text: var(--color-brand-300);
+  --color-brand-soft: var(--color-brand-950);
+  --color-on-brand: var(--color-brand-ink);
+
+  --color-positive: var(--color-green-400);
+  --color-positive-soft: var(--color-green-950);
+  --color-negative: var(--color-red-400);
+  --color-negative-soft: var(--color-red-950);
+  --color-warning: var(--color-amber-400);
+  --color-warning-soft: var(--color-amber-950);
+  --color-info: var(--color-blue-400);
+  --color-info-soft: var(--color-blue-950);
+
+  --color-chart-income: var(--color-green-500);
+  --color-chart-expense: var(--color-red-500);
+  --color-chart-brand: var(--color-brand-400);
+  --color-chart-comparison: var(--color-gray-550);
+  --color-chart-other: var(--color-gray-550);
+  --color-chart-grid: var(--color-gray-800);
+  --color-chart-axis: var(--color-gray-400);
+  --color-chart-1: var(--color-cat-1-dark);
+  --color-chart-2: var(--color-cat-2-dark);
+  --color-chart-3: var(--color-cat-3-dark);
+  --color-chart-4: var(--color-cat-4-dark);
+  --color-chart-5: var(--color-cat-5-dark);
+  --color-chart-6: var(--color-cat-6-dark);
+  --color-chart-7: var(--color-cat-7-dark);
+  --color-chart-expense-stripe: color-mix(in oklab, var(--color-red-500) 70%, var(--color-black));
+
+  --color-heat-0: var(--color-gray-825);
+  --color-heat-1: var(--color-brand-950);
+  --color-heat-2: var(--color-brand-800);
+  --color-heat-3: var(--color-brand-600);
+  --color-heat-4: var(--color-brand-400);
+  --color-on-heat-0: var(--color-gray-400);
+  --color-on-heat-1: var(--color-gray-975);
+  --color-on-heat-2: var(--color-gray-975);
+  --color-on-heat-3: var(--color-white);
+  --color-on-heat-4: var(--color-brand-ink);
+
+  --color-glow-1: var(--color-glow-pink-dark);
+  --color-glow-2: var(--color-glow-violet-dark);
+  --color-glow-3: var(--color-glow-amber-dark);
+  --color-glass: color-mix(in oklab, var(--color-gray-900) 72%, transparent);
+
+  /* tiles das categorias: fundo claro da cor e ícone na mesma cor, mais forte (contraste ≥ 3:1) */
+  --color-tile-azul: color-mix(in oklab, var(--color-cat-1-dark) 22%, var(--color-gray-900));
+  --color-on-tile-azul: color-mix(in oklab, var(--color-cat-1-dark) 72%, var(--color-white));
+  --color-tile-laranja: color-mix(in oklab, var(--color-cat-2-dark) 22%, var(--color-gray-900));
+  --color-on-tile-laranja: color-mix(in oklab, var(--color-cat-2-dark) 72%, var(--color-white));
+  --color-tile-turquesa: color-mix(in oklab, var(--color-cat-3-dark) 22%, var(--color-gray-900));
+  --color-on-tile-turquesa: color-mix(in oklab, var(--color-cat-3-dark) 72%, var(--color-white));
+  --color-tile-amarelo: color-mix(in oklab, var(--color-cat-4-dark) 22%, var(--color-gray-900));
+  --color-on-tile-amarelo: color-mix(in oklab, var(--color-cat-4-dark) 72%, var(--color-white));
+  --color-tile-rosa: color-mix(in oklab, var(--color-cat-5-dark) 22%, var(--color-gray-900));
+  --color-on-tile-rosa: color-mix(in oklab, var(--color-cat-5-dark) 72%, var(--color-white));
+  --color-tile-verde: color-mix(in oklab, var(--color-cat-6-dark) 22%, var(--color-gray-900));
+  --color-on-tile-verde: color-mix(in oklab, var(--color-cat-6-dark) 72%, var(--color-white));
+  --color-tile-roxo: color-mix(in oklab, var(--color-cat-7-dark) 22%, var(--color-gray-900));
+  --color-on-tile-roxo: color-mix(in oklab, var(--color-cat-7-dark) 72%, var(--color-white));
+  --color-tile-cinza: var(--color-gray-800);
+  --color-on-tile-cinza: var(--color-gray-300);
+
+  /* no escuro a sombra some no fundo: um brilho de 1px no topo marca a borda de cima */
+  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-overlay: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 12px 32px rgb(0 0 0 / 0.5);
+  --shadow-dialog: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 24px 64px rgb(0 0 0 / 0.6);
+
   color-scheme: dark;
+}
+
+/* quem pediu menos movimento não vê animação decorativa */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --motion-emphasized: 0ms;
+    --default-transition-duration: 0ms;
+    --animate-pulse: none;
+    --animate-spin: spin 2.4s linear infinite;
+    scroll-behavior: auto;
+  }
 }
 
 @layer base {
   body {
-    @apply bg-bg text-ink antialiased;
+    @apply bg-bg text-text antialiased;
     font-family: var(--font-sans);
-  }
-  /* números alinhados em tabelas e valores */
-  .tabular-nums,
-  table {
+    /* Inter: algarismos tabulares em todo o app (valores sempre alinhados) */
     font-variant-numeric: tabular-nums;
+    font-optical-sizing: auto;
   }
   :focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 }
 
-@utility shadow-card {
-  box-shadow: var(--shadow-card);
+/*
+ * Contraste do Windows (cores forçadas): o navegador troca nossas cores pelas do
+ * sistema e apaga fundos. O que só se via pelo fundo ganha cor de sistema aqui:
+ * item escolhido (aba, segmento, menu, botão ligado) e o preenchimento da barra
+ * de progresso. Bordas transparentes de botões e selos viram contorno sozinhas.
+ */
+@media (forced-colors: active) {
+  [role='tab'][aria-selected='true'],
+  [role='radio'][aria-checked='true'],
+  [aria-current='page'],
+  [aria-current='true'],
+  [aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  /* ícones e textos de dentro acompanham (senão o ícone rosa some no realce) */
+  :is([role='tab'][aria-selected='true'], [role='radio'][aria-checked='true'], [aria-current='page'], [aria-current='true'], [aria-pressed='true']) * {
+    color: inherit;
+  }
+  [role='progressbar'] {
+    border: 1px solid CanvasText;
+  }
+  [role='progressbar'] > * {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+/* durações nomeadas (respeitam prefers-reduced-motion) */
+@utility duration-fast {
+  transition-duration: var(--motion-fast);
+}
+@utility duration-base {
+  transition-duration: var(--motion-base);
+}
+@utility duration-slow {
+  transition-duration: var(--motion-slow);
+}
+@utility duration-emphasized {
+  transition-duration: var(--motion-emphasized);
+}
+
+/* vidro fosco (barra de baixo, menus) */
+@utility glass {
+  background: var(--color-glass);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* brilho colorido atrás da saudação (como uma luz de fundo) */
+@utility hero-glow {
+  background:
+    radial-gradient(40% 70% at 18% 20%, color-mix(in oklab, var(--color-glow-1) 55%, transparent), transparent 70%),
+    radial-gradient(45% 80% at 55% 0%, color-mix(in oklab, var(--color-glow-2) 50%, transparent), transparent 70%),
+    radial-gradient(35% 70% at 88% 25%, color-mix(in oklab, var(--color-glow-3) 45%, transparent), transparent 70%);
+  filter: blur(28px);
+}
+
+/*
+ * Listra fina das saídas nas legendas e dicas (HTML). No SVG dos gráficos a mesma
+ * listra vem do <ExpenseHatch> (components/charts/patterns.tsx). Cor nunca sozinha:
+ * a textura separa entradas de saídas também para quem não distingue verde de vermelho.
+ */
+@utility hatch-expense {
+  background-color: var(--color-chart-expense);
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--color-chart-expense-stripe) 0 1.5px,
+    transparent 1.5px 5px
+  );
+}
+
+/* <summary> sem o triângulo padrão (o Safari usa o pseudo-elemento próprio) */
+@utility summary-plain {
+  list-style: none;
+  cursor: pointer;
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+
+/*
+ * Área de toque de no mínimo 44×44px sem mudar o tamanho visual: um pseudo-elemento
+ * invisível centrado no controle. Para botões compactos, ícones e chips.
+ */
+@utility hit-44 {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* diálogo: aparece no centro (computador) ou sobe de baixo como folha (celular) */
+@keyframes cf-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes cf-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes cf-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@utility animate-dialog {
+  animation: cf-dialog-in var(--motion-slow) var(--ease-out);
+}
+@utility animate-sheet {
+  animation: cf-sheet-in var(--motion-slow) var(--ease-out);
+}
+@utility animate-fade {
+  animation: cf-fade-in var(--motion-base) var(--ease-out);
+}
+@utility animate-toast {
+  animation: cf-toast-in var(--motion-slow) var(--ease-out);
+}
+
+/* menu lateral: anima só a largura (zera com prefers-reduced-motion) */
+@utility transition-width {
+  transition-property: width;
+  transition-duration: var(--motion-base);
+  transition-timing-function: var(--ease-out);
+}
+
+/* folha de baixo (popover no celular): no máximo 85% da altura visível */
+@utility max-h-sheet {
+  max-height: 85dvh;
+}
+
+/* respiro para a barra de gestos do celular */
+@utility pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@keyframes cf-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@utility animate-popover {
+  animation: cf-pop-in var(--motion-base) var(--ease-out);
+}
+
+/* rolagem sem barra visível (listas de abas no celular) */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

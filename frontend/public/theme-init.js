@@ -1,9 +1,9 @@
-// Aplica o tema salvo antes do primeiro desenho (evita piscar claro→escuro).
+// Aplica o tema salvo antes do primeiro desenho (evita piscar).
 // Arquivo separado (não inline) por causa do CSP script-src 'self'.
+// Só dois temas: claro e escuro (o padrão).
 try {
   var t = localStorage.getItem('cf.theme')
-  if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-  document.documentElement.dataset.theme = t
+  document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'
 } catch {
-  document.documentElement.dataset.theme = 'light'
+  document.documentElement.dataset.theme = 'dark'
 }

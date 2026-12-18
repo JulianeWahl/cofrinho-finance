@@ -38,7 +38,10 @@ export interface Category {
   nome: string
   tipo: Tipo
   parentId: number | null
+  /** chave do ícone (components/categoryIcons.tsx) */
   icone: string | null
+  /** cor do tile; null usa a cor padrão do ícone */
+  cor: string | null
 }
 
 /** Escopo das análises: uma conta, ou todas as contas de uma moeda. */
@@ -79,6 +82,7 @@ export interface CategoryTreeNode {
   nome: string
   tipo: Tipo
   icone: string | null
+  cor: string | null
   subcategorias: Category[]
 }
 
@@ -354,6 +358,8 @@ export interface SubscriptionList {
 export interface DetectResult {
   criadas: Subscription[]
   vinculadas: number
+  /** contas fixas (aluguel, condomínio…) que uma busca antiga tinha detectado: foram para "Não são assinaturas" */
+  retiradas: string[]
 }
 
 // --------------------------------------------------------------- importação
@@ -436,4 +442,12 @@ export interface Sincronizacao {
   importadas: number
   contas: { nome: string; accountNome: string; importadas: number; parecidas: number; jaExistiam: number }[]
   avisos: string[]
+}
+
+// --------------------------------------------------------------------- bot
+
+/** Usuário do bot do Telegram (vem do TELEGRAM_BOT_USERNAME); null quando não configurado. */
+export interface BotInfo {
+  usuario: string | null
+  link: string | null
 }

@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { convert, currentMonthRange, formatDate, formatDayMonth, formatMoney, formatMonth, parseMoney } from './money'
+import {
+  convert,
+  currentMonthRange,
+  formatDate,
+  formatDayMonth,
+  formatMoney,
+  formatMoneyCompact,
+  formatMonth,
+  formatSigned,
+  MINUS,
+  parseMoney,
+  withSign,
+} from './money'
 import type { Rates } from './money'
 
 const rates: Rates = { date: '2026-12-04', rates: { EUR: 1, BRL: 6.0, USD: 1.2 } }
@@ -25,7 +37,7 @@ describe('convert', () => {
 describe('formatação', () => {
   it('moeda no padrão brasileiro', () => {
     expect(norm(formatMoney(1234.5, 'BRL'))).toBe('R$ 1.234,50')
-    expect(norm(formatMoney(-25.9, 'BRL'))).toBe('-R$ 25,90')
+    expect(norm(formatMoney(-25.9, 'BRL'))).toBe('−R$ 25,90')
     expect(norm(formatMoney(1234.5, 'EUR'))).toBe('€ 1.234,50')
     expect(norm(formatMoney(10, 'USD'))).toBe('US$ 10,00')
   })
@@ -56,5 +68,30 @@ describe('parseMoney', () => {
     ['', null],
   ])('%s → %s', (input, esperado) => {
     expect(parseMoney(input)).toBe(esperado)
+  })
+})
+
+describe('sinal do dinheiro', () => {
+  it('negativo usa o sinal de menos de verdade (U+2212), nunca hífen', () => {
+    expect(norm(formatMoney(-2982.77, 'BRL'))).toBe(`${MINUS}R$ 2.982,77`)
+    expect(formatMoney(-1, 'BRL')).not.toContain('-')
+    expect(norm(formatMoneyCompact(-12500, 'BRL'))).toBe(`${MINUS}R$ 12,5 mil`)
+  })
+  it('auto: só o negativo leva sinal', () => {
+    expect(norm(formatSigned(50, 'BRL'))).toBe('R$ 50,00')
+    expect(norm(formatSigned(-50, 'BRL'))).toBe(`${MINUS}R$ 50,00`)
+  })
+  it('always: entrada com +, saída com −, zero sem sinal', () => {
+    expect(norm(formatSigned(6500, 'BRL', 'always'))).toBe('+R$ 6.500,00')
+    expect(norm(formatSigned(-24.94, 'BRL', 'always'))).toBe(`${MINUS}R$ 24,94`)
+    expect(norm(formatSigned(0, 'BRL', 'always'))).toBe('R$ 0,00')
+    expect(norm(formatSigned(-8.4, 'EUR', 'always'))).toBe(`${MINUS}€ 8,40`)
+  })
+  it('never: sem sinal', () => {
+    expect(norm(formatSigned(-50, 'BRL', 'never'))).toBe('R$ 50,00')
+  })
+  it('withSign funciona com valor já convertido/formatado', () => {
+    expect(withSign('€ 10,00', -10, 'always')).toBe(`${MINUS}€ 10,00`)
+    expect(withSign('€ 10,00', 10, 'always')).toBe('+€ 10,00')
   })
 })

@@ -45,6 +45,13 @@ class AuthService {
         return new LoginResponse(token.value(), "Bearer", token.expiresAt(), OwnerResponse.of(owner));
     }
 
+    @Transactional
+    OwnerResponse rename(Long ownerId, String nome) {
+        Owner o = owners.findById(ownerId).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+        o.setNome(nome.trim());
+        return OwnerResponse.of(o);
+    }
+
     @Transactional(readOnly = true)
     OwnerResponse me(Long ownerId) {
         return owners.findById(ownerId).map(OwnerResponse::of)

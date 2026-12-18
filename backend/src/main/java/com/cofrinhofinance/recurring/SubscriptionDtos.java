@@ -75,6 +75,10 @@ public final class SubscriptionDtos {
      * @param criadas    assinaturas novas encontradas nas cobranças repetidas
      * @param vinculadas cobranças ligadas a assinaturas (novas ou já existentes)
      */
-    public record DetectResponse(List<SubscriptionResponse> criadas, int vinculadas) {
+    /**
+     * {@code retiradas}: assinaturas que a própria busca tinha criado antes e que são contas fixas
+     * (aluguel, condomínio…). Agora ficam em "Não são assinaturas", de onde dá para desfazer.
+     */
+    public record DetectResponse(List<SubscriptionResponse> criadas, int vinculadas, List<String> retiradas) {
     }
 }

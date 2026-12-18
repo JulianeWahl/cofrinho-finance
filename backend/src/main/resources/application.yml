@@ -50,6 +50,8 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   telegram:
     bot-token: ${TELEGRAM_BOT_TOKEN:}
+    # usuário do bot (sem @); vazio = a página Bot não mostra o botão "Abrir no Telegram"
+    bot-username: ${TELEGRAM_BOT_USERNAME:}
     webhook-secret: ${TELEGRAM_WEBHOOK_SECRET:}
     # URL pública completa do webhook; vazio = não registra automaticamente
     webhook-url: ${TELEGRAM_WEBHOOK_URL:}

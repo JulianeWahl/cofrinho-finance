@@ -50,10 +50,10 @@ class CategoryController {
         return ResponseEntity.created(URI.create("/api/categories/" + created.id())).body(created);
     }
 
-    /** {"nome": "...", "icone": "🍕"} — campos omitidos não mudam. */
+    /** {"nome": "...", "icone": "pizza", "cor": "laranja"}: campos omitidos não mudam; "" volta ao padrão. */
     @PatchMapping("/{id}")
     CategoryResponse update(@PathVariable Long id, @Valid @RequestBody CategoryPatch req) {
-        return service.update(id, req.nome(), req.icone());
+        return service.update(id, req.nome(), req.icone(), req.cor());
     }
 
     @DeleteMapping("/{id}")
@@ -62,6 +62,7 @@ class CategoryController {
         return ResponseEntity.noContent().build();
     }
 
-    record CategoryPatch(@Size(min = 1, max = 60) String nome, @Size(max = 16) String icone) {
+    record CategoryPatch(@Size(min = 1, max = 60) String nome, @Size(max = 16) String icone,
+            @Size(max = 16) String cor) {
     }
 }

@@ -1,42 +1,59 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
+import type { JSX } from 'react'
 
-import { useRoute } from '../lib/router'
+import { BotPage } from '../pages/BotPage'
+import { PatrimonioPreview } from '../pages/previa/PatrimonioPreview'
+import { PotesPreview } from '../pages/previa/PotesPreview'
+import { ConfigPage } from '../pages/ConfigPage'
+import { PanoramaPage } from '../pages/PanoramaPage'
+import { useValuesHidden } from '../lib/privacy'
+import { replaceHash, resolveRedirect, useRawHash, useRoute } from '../lib/router'
 import type { Route } from '../lib/router'
-import { Overview } from '../pages/Overview'
-import { CardsPage } from '../pages/CardsPage'
-import { CategoriesPage } from '../pages/CategoriesPage'
-import { ImportPage } from '../pages/ImportPage'
-import { InstallmentsPage } from '../pages/InstallmentsPage'
-import { SubscriptionsPage } from '../pages/SubscriptionsPage'
-import { TransactionsPage } from '../pages/Transactions'
-import { AppShell, NAV } from './AppShell'
+import { AppShell } from './AppShell'
+import { ConnectAccountProvider } from './connect/ConnectAccount'
+import { routeTitle } from './nav'
 import { ScopeProvider } from './scope'
 
-const PAGES: Record<Route, () => React.JSX.Element> = {
-  '/': Overview,
-  '/transacoes': TransactionsPage,
-  '/cartoes': CardsPage,
-  '/parcelas': InstallmentsPage,
-  '/assinaturas': SubscriptionsPage,
-  '/categorias': CategoriesPage,
-  '/importar': ImportPage,
+const PAGES: Record<Route, () => JSX.Element> = {
+  '/panorama': () => <PanoramaPage aba="visao-geral" />,
+  '/panorama/extrato': () => <PanoramaPage aba="extrato" />,
+  '/panorama/parcelas': () => <PanoramaPage aba="parcelas" />,
+  '/panorama/assinaturas': () => <PanoramaPage aba="assinaturas" />,
+  '/panorama/categorias': () => <PanoramaPage aba="categorias" />,
+  '/panorama/cartoes': () => <PanoramaPage aba="cartoes" />,
+  '/patrimonio': PatrimonioPreview,
+  '/potes': PotesPreview,
+  '/bot': BotPage,
+  '/config': ConfigPage,
 }
 
 export default function AuthenticatedApp() {
   const route = useRoute()
-  const Page = PAGES[route]
+  const hash = useRawHash()
+  const destino = resolveRedirect(hash)
+  // "esconder valores" re-renderiza tudo: o formatMoney também respeita
+  useValuesHidden()
+
+  // endereço antigo (#/transacoes…) → novo, sem deixar o antigo no histórico
+  useLayoutEffect(() => {
+    if (destino) replaceHash(destino)
+  }, [destino])
 
   useEffect(() => {
-    const label = NAV.find((n) => n.route === route)?.label
-    document.title = route === '/' || !label ? 'cofrinho' : `${label} · cofrinho`
+    const titulo = routeTitle(route)
+    document.title = titulo === 'cofrinho' ? 'cofrinho' : `${titulo} · cofrinho`
+  }, [route])
+
+  useEffect(() => {
     window.scrollTo({ top: 0 })
   }, [route])
 
+  const Page = PAGES[route]
   return (
     <ScopeProvider>
-      <AppShell>
-        <Page />
-      </AppShell>
+      <ConnectAccountProvider>
+        <AppShell>{destino ? null : <Page />}</AppShell>
+      </ConnectAccountProvider>
     </ScopeProvider>
   )
 }

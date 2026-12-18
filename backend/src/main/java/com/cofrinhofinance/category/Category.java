@@ -37,9 +37,13 @@ public class Category {
     @JoinColumn(name = "parent_id")
     private Category parent;
 
-    /** Emoji exibido ao lado do nome. */
+    /** Chave do ícone (ver {@link IconeCatalogo}); null usa o ícone padrão. */
     @Column(length = 16)
     private String icone;
+
+    /** Cor do tile do ícone (ver {@link IconeCatalogo#CORES}); null usa a cor padrão do ícone. */
+    @Column(length = 16)
+    private String cor;
 
     protected Category() {
     }
@@ -50,7 +54,7 @@ public class Category {
     }
 
     /** Grupo (parent == null) ou subcategoria de {@code parent} (herda o tipo do grupo). */
-    public Category(String nome, Tipo tipo, Category parent, String icone) {
+    public Category(String nome, Tipo tipo, Category parent, String icone, String cor) {
         if (parent != null && parent.getParent() != null) {
             throw new IllegalArgumentException("Categorias têm no máximo dois níveis");
         }
@@ -58,6 +62,7 @@ public class Category {
         this.tipo = parent == null ? tipo : parent.getTipo();
         this.parent = parent;
         this.icone = icone;
+        this.cor = cor;
     }
 
     public void renomear(String nome) {
@@ -68,11 +73,16 @@ public class Category {
         this.icone = icone;
     }
 
+    public void setCor(String cor) {
+        this.cor = cor;
+    }
+
     public Long getId() { return id; }
     public String getNome() { return nome; }
     public Tipo getTipo() { return tipo; }
     public Category getParent() { return parent; }
     public String getIcone() { return icone; }
+    public String getCor() { return cor; }
 
     /** O grupo desta categoria (ela mesma, se for um grupo). */
     public Category getGrupo() {

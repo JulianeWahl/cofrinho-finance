@@ -23,6 +23,7 @@ import com.cofrinhofinance.account.AccountResponse;
 import com.cofrinhofinance.account.AccountService;
 import com.cofrinhofinance.category.CategoryResponse;
 import com.cofrinhofinance.category.CategoryService;
+import com.cofrinhofinance.category.IconeCatalogo;
 import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.ConflictException;
 import com.cofrinhofinance.common.Moeda;
@@ -67,19 +68,19 @@ class BotService {
             /parcelado <valor total> <N>x <categoria> [descrição]
               ex.: /parcelado 1200 10x Eletrônicos fone novo
               (vai para o primeiro cartão; use @conta para outro)
-            /desfazer — apaga o último lançamento feito pelo bot
+            /desfazer: apaga o último lançamento feito pelo bot
 
-            /resumo [mês] — entradas, saídas e destaque do mês
+            /resumo [mês]: entradas, saídas e destaque do mês
               ex.: /resumo ou /resumo novembro
-            /fatura [@cartão] — faturas dos cartões
-            /assinaturas — assinaturas ativas e próximas cobranças
-            /sincronizar — busca os lançamentos dos bancos conectados
+            /fatura [@cartão]: faturas dos cartões
+            /assinaturas: assinaturas ativas e próximas cobranças
+            /sincronizar: busca os lançamentos dos bancos conectados
 
-            /categorias — lista as categorias
+            /categorias: lista as categorias
             /add_categoria <nome> <despesa|receita>
-            /contas — contas e saldo atual
+            /contas: contas e saldo atual
             /add_conta <nome> <BRL|EUR>
-            /help — esta ajuda""";
+            /help: esta ajuda""";
 
     private final AccountService accountService;
     private final AccountRepository accounts;
@@ -212,7 +213,7 @@ class BotService {
         }
         transactions.delete(ownerId, t.getId());
         String tipo = t.getTipo() == Tipo.DESPESA ? "gasto" : "entrada";
-        String desc = t.getDescricao() == null ? "" : " — " + t.getDescricao();
+        String desc = t.getDescricao() == null ? "" : " (" + t.getDescricao() + ")";
         return "↩️ Desfeito: " + tipo + " de " + MoneyFormat.format(t.getValor(), moeda) + " em "
                 + t.getCategory().getNome() + desc;
     }
@@ -290,7 +291,8 @@ class BotService {
     }
 
     private static String names(List<CategoryResponse> all, Tipo tipo) {
-        String s = all.stream().filter(c -> c.tipo() == tipo).map(CategoryResponse::nome)
+        String s = all.stream().filter(c -> c.tipo() == tipo)
+                .map(c -> IconeCatalogo.comEmoji(c.icone(), c.nome()))
                 .collect(Collectors.joining(", "));
         return s.isEmpty() ? "(nenhuma)" : s;
     }

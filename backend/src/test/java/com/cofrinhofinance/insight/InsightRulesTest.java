@@ -78,7 +78,8 @@ class InsightRulesTest {
         In in = new In();
         List<Insight> out = InsightRules.gerar(in.build());
         assertThat(out).extracting(Insight::codigo).containsExactly("SEM_MOVIMENTO");
-        assertThat(out.getFirst().mensagem()).contains("março").contains("/gasto");
+        assertThat(out.getFirst().titulo()).isEqualTo("Nenhum lançamento em março");
+        assertThat(out.getFirst().mensagem()).contains("/gasto");
     }
 
     @Test
@@ -96,13 +97,14 @@ class InsightRulesTest {
         In in = new In();
         in.entradas = bd("5000");
         in.saidas = bd("1000");
-        in.cats.add(new CategoryDelta(1L, "Restaurante", "🍽️", bd("600"), bd("300"), bd("300"), bd("100")));
-        in.cats.add(new CategoryDelta(2L, "Mercado", "🛒", bd("400"), bd("390"), bd("10"), bd("2.56")));
+        in.cats.add(new CategoryDelta(1L, "Restaurante", "prato", bd("600"), bd("300"), bd("300"), bd("100")));
+        in.cats.add(new CategoryDelta(2L, "Mercado", "carrinho", bd("400"), bd("390"), bd("10"), bd("2.56")));
         List<Insight> out = InsightRules.gerar(in.build());
         Insight alta = out.stream().filter(i -> i.codigo().equals("CATEGORIA_EM_ALTA")).findFirst().orElseThrow();
         assertThat(alta.tom()).isEqualTo(Tom.ALERTA);
         assertThat(alta.prioridade()).isEqualTo(80);
-        assertThat(alta.mensagem()).contains("🍽️ Restaurante").contains("100%");
+        assertThat(alta.titulo()).isEqualTo("Restaurante subiu 100%");
+        assertThat(alta.mensagem()).isEqualTo("Virou sua maior categoria do mês.");
     }
 
     @Test
@@ -161,7 +163,7 @@ class InsightRulesTest {
         in.saidas = bd("1500");
         List<Insight> out = InsightRules.gerar(in.build());
         Insight v = out.stream().filter(i -> i.codigo().equals("NO_VERMELHO")).findFirst().orElseThrow();
-        assertThat(v.mensagem()).contains("R$ 500,00");
+        assertThat(v.titulo()).isEqualTo("Saíram R$ 500,00 a mais do que entrou");
     }
 
     @Test
@@ -180,7 +182,8 @@ class InsightRulesTest {
         Insight s = InsightRules.gerar(in.build()).stream()
                 .filter(i -> i.codigo().equals("SOBROU")).findFirst().orElseThrow();
         assertThat(s.tom()).isEqualTo(Tom.POSITIVO);
-        assertThat(s.mensagem()).contains("R$ 1.000,00");
+        assertThat(s.titulo()).isEqualTo("Sobraram R$ 1.000,00 em março");
+        assertThat(s.mensagem()).isEqualTo("25% do que entrou");
     }
 
     @Test
@@ -255,7 +258,7 @@ class InsightRulesTest {
         List<Insight> out = InsightRules.gerar(in.build());
         Insight resumo = out.stream().filter(i -> i.codigo().equals("ASSINATURAS")).findFirst().orElseThrow();
         assertThat(resumo.titulo()).isEqualTo("2 assinaturas ativas");
-        assertThat(resumo.mensagem()).contains("R$ 77,80").contains("R$ 933,60").contains("Netflix, amanhã");
+        assertThat(resumo.mensagem()).isEqualTo("R$ 77,80 por mês");
         Insight hoje = out.stream().filter(i -> i.codigo().equals("ASSINATURA_HOJE")).findFirst().orElseThrow();
         assertThat(hoje.titulo()).isEqualTo("Netflix cobra amanhã");
     }
@@ -270,7 +273,8 @@ class InsightRulesTest {
                 MES.atDay(5), MES.atDay(5), Status.ATIVO));
         Insight p = InsightRules.gerar(in.build()).stream()
                 .filter(i -> i.codigo().equals("PARCELAS_TERMINANDO")).findFirst().orElseThrow();
-        assertThat(p.mensagem()).contains("abril").contains("R$ 300,00").contains("Geladeira");
+        assertThat(p.titulo()).isEqualTo("Geladeira termina este mês");
+        assertThat(p.mensagem()).contains("abril").contains("R$ 300,00");
     }
 
     @Test
@@ -284,6 +288,25 @@ class InsightRulesTest {
         assertThat(primeira).isEqualTo(segunda);
         for (int i = 1; i < primeira.size(); i++) {
             assertThat(primeira.get(i - 1).prioridade()).isGreaterThanOrEqualTo(primeira.get(i).prioridade());
+        }
+    }
+
+    /** Uma ideia por aviso: sem travessão, e no máximo um número no título. */
+    @Test
+    void todoAvisoTemUmaIdeiaSo() {
+        In in = new In();
+        in.entradas = bd("5000");
+        in.saidas = bd("1000");
+        in.cats.add(new CategoryDelta(1L, "Restaurante", "prato", bd("600"), bd("300"), bd("300"), bd("100")));
+        in.subs.add(assinatura("Netflix", "55.90", 1));
+        in.subs.add(assinatura("Spotify", "21.90", 15));
+        List<Insight> out = new java.util.ArrayList<>(InsightRules.gerar(in.build()));
+        out.add(InsightRules.destaque(List.of(), in.build()));
+        assertThat(out).isNotEmpty();
+        java.util.regex.Pattern numero = java.util.regex.Pattern.compile("\\d+(?:[.,]\\d+)*");
+        for (Insight i : out) {
+            assertThat(i.titulo() + i.mensagem()).as(i.codigo()).doesNotContain("—");
+            assertThat(numero.matcher(i.titulo()).results().count()).as(i.codigo() + ": " + i.titulo()).isLessThanOrEqualTo(1);
         }
     }
 }

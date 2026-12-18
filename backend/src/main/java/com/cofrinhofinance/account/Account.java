@@ -101,6 +101,19 @@ public class Account {
     public Short getDiaFechamento() { return diaFechamento; }
     public Short getDiaVencimento() { return diaVencimento; }
 
+    /** Muda os dados editáveis. Moeda e tipo ficam fixos (mudariam o sentido do histórico). */
+    public void atualizar(String nome, BigDecimal saldoInicial, String instituicao, BigDecimal limite,
+                          Short diaFechamento, Short diaVencimento) {
+        this.nome = nome;
+        this.saldoInicial = saldoInicial;
+        this.instituicao = instituicao;
+        if (isCartao()) {
+            this.limite = limite;
+            this.diaFechamento = diaFechamento;
+            this.diaVencimento = diaVencimento;
+        }
+    }
+
     public boolean isCartao() {
         return tipo == TipoConta.CARTAO;
     }

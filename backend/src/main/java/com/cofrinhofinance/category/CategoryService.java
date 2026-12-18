@@ -52,7 +52,7 @@ public class CategoryService {
     /** Cria um grupo (usado pelo bot). O nome é único entre os grupos do mesmo tipo. */
     @Transactional
     public CategoryResponse create(String nome, Tipo tipo) {
-        return create(new CategoryRequest(nome, tipo, null, null));
+        return create(new CategoryRequest(nome, tipo, null, null, null));
     }
 
     /**
@@ -85,12 +85,12 @@ public class CategoryService {
         } else if (categories.existsNoMesmoNivel(n, tipo, parent.getId(), null)) {
             throw new ConflictException("A categoria \"" + n + "\" já existe em " + parent.getNome() + ".");
         }
-        return CategoryResponse.of(categories.save(new Category(n, tipo, parent, cleanIcon(req.icone()))));
+        return CategoryResponse.of(categories.save(new Category(n, tipo, parent, cleanIcon(req.icone()), cleanCor(req.cor()))));
     }
 
-    /** Renomeia e/ou troca o ícone (campos null ficam como estão). */
+    /** Renomeia e/ou troca o ícone e a cor (campos null ficam como estão; "" volta ao padrão). */
     @Transactional
-    public CategoryResponse update(Long id, String nome, String icone) {
+    public CategoryResponse update(Long id, String nome, String icone, String cor) {
         Category c = require(id);
         if (nome != null) {
             String n = cleanName(nome);
@@ -101,6 +101,9 @@ public class CategoryService {
         }
         if (icone != null) {
             c.setIcone(cleanIcon(icone));
+        }
+        if (cor != null) {
+            c.setCor(cleanCor(cor));
         }
         return CategoryResponse.of(c);
     }
@@ -151,9 +154,20 @@ public class CategoryService {
             return null;
         }
         String i = icone.strip();
-        if (i.length() > 16) {
-            throw new BusinessException("Ícone muito longo: use um emoji.");
+        if (!IconeCatalogo.existe(i)) {
+            throw new BusinessException("Ícone desconhecido: escolha um da lista.");
         }
         return i;
+    }
+
+    private static String cleanCor(String cor) {
+        if (!StringUtils.hasText(cor)) {
+            return null;
+        }
+        String c = cor.strip();
+        if (!IconeCatalogo.CORES.contains(c)) {
+            throw new BusinessException("Cor desconhecida: escolha uma da lista.");
+        }
+        return c;
     }
 }

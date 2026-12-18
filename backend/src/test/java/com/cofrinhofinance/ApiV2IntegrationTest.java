@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.time.YearMonth;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +45,8 @@ class ApiV2IntegrationTest {
 
     @Autowired WebApplicationContext context;
     @Autowired CategoryRepository categories;
+    @Autowired com.cofrinhofinance.account.AccountRepository accountsRepo;
+    @Autowired com.cofrinhofinance.recurring.RecurringPaymentRepository subscriptionsRepo;
     @Autowired java.time.Clock clock;
 
     MockMvc mvc;
@@ -179,7 +182,7 @@ class ApiV2IntegrationTest {
     @Test
     void categoriasEmArvore() throws Exception {
         String grupo = postJson("/api/categories", """
-                {"nome": "Pets", "tipo": "DESPESA", "icone": "🐶"}""")
+                {"nome": "Pets", "tipo": "DESPESA", "icone": "cachorro", "cor": "amarelo"}""")
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         long pets = ((Number) JsonPath.read(grupo, "$.id")).longValue();
@@ -202,10 +205,18 @@ class ApiV2IntegrationTest {
                 .andExpect(jsonPath("$[?(@.nome == 'Alimentação')].subcategorias[*].nome", hasItem("Mercado")));
 
         mvc.perform(patch("/api/categories/" + racao).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\": \"Ração e petiscos\", \"icone\": \"🦴\"}"))
+                        .content("{\"nome\": \"Ração e petiscos\", \"icone\": \"gato\", \"cor\": \"rosa\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Ração e petiscos"))
-                .andExpect(jsonPath("$.icone").value("🦴"));
+                .andExpect(jsonPath("$.icone").value("gato"))
+                .andExpect(jsonPath("$.cor").value("rosa"));
+        // só ícones e cores da lista (emoji solto não entra mais)
+        mvc.perform(patch("/api/categories/" + racao).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"icone\": \"🦴\"}"))
+                .andExpect(status().is4xxClientError());
+        mvc.perform(patch("/api/categories/" + racao).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cor\": \"#ff0000\"}"))
+                .andExpect(status().is4xxClientError());
 
         long conta = conta("Corrente", "BRL", "0");
         long t = transacao(conta, racao, "DESPESA", "90", "Petshop", hoje);
@@ -345,6 +356,39 @@ class ApiV2IntegrationTest {
                 .andExpect(jsonPath("$.ativo").value(true))
                 .andExpect(jsonPath("$.ignorada").value(false));
         mvc.perform(get("/api/subscriptions")).andExpect(jsonPath("$.resumos[0].ativas").value(1));
+    }
+
+    @Test
+    void buscaTiraDaListaContaFixaQueElaMesmaTinhaDetectado() throws Exception {
+        long conta = conta("Corrente", "BRL", "0");
+        var account = accountsRepo.findById(conta).orElseThrow();
+        var categoria = categories.findById(mercado).orElseThrow();
+        // detectada por uma versão antiga da busca, que ainda achava que aluguel era assinatura
+        subscriptionsRepo.save(new com.cofrinhofinance.recurring.RecurringPayment(account, categoria, "Aluguel",
+                new java.math.BigDecimal("1800"), com.cofrinhofinance.recurring.Periodicidade.MENSAL, hoje.plusDays(5), true));
+        // criada à mão pelo usuário: fica como está
+        subscriptionsRepo.save(new com.cofrinhofinance.recurring.RecurringPayment(account, categoria, "Condomínio",
+                new java.math.BigDecimal("600"), com.cofrinhofinance.recurring.Periodicidade.MENSAL, hoje.plusDays(5), false));
+
+        mvc.perform(post("/api/subscriptions/detect"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.retiradas", hasSize(1)))
+                .andExpect(jsonPath("$.retiradas[0]").value("Aluguel"));
+        mvc.perform(get("/api/subscriptions"))
+                .andExpect(jsonPath("$.itens[?(@.descricao == 'Aluguel')].ignorada").value(true))
+                .andExpect(jsonPath("$.itens[?(@.descricao == 'Condomínio')].ignorada").value(false))
+                .andExpect(jsonPath("$.itens[?(@.descricao == 'Condomínio')].ativo").value(true));
+
+        // "é assinatura, sim": a escolha do usuário vale, e a busca não tira de novo
+        long aluguel = ((Number) JsonPath.<List<Object>>read(mvc.perform(get("/api/subscriptions"))
+                .andReturn().getResponse().getContentAsString(), "$.itens[?(@.descricao == 'Aluguel')].id").getFirst()).longValue();
+        mvc.perform(patch("/api/subscriptions/" + aluguel + "/ignorada").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ignorada\": false}"))
+                .andExpect(jsonPath("$.ativo").value(true))
+                .andExpect(jsonPath("$.detectada").value(false));
+        mvc.perform(post("/api/subscriptions/detect")).andExpect(jsonPath("$.retiradas", hasSize(0)));
+        mvc.perform(get("/api/subscriptions"))
+                .andExpect(jsonPath("$.itens[?(@.descricao == 'Aluguel')].ativo").value(true));
     }
 
     // ------------------------------------------------------------------ cartões

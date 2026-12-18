@@ -2,136 +2,156 @@ import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip,
 
 import type { SpendingPace } from '../../api/types'
 import { useChartTheme } from '../../lib/chartTheme'
-import type { Money } from '../../lib/fx'
+import type { Money as MoneyFx } from '../../lib/fx'
 import { addMonths, monthName } from '../../lib/month'
-import { formatMoney, formatMoneyCompact } from '../../lib/money'
-import { Badge, Card, Empty, ErrorMessage, Spinner } from '../ui'
+import { formatMoney } from '../../lib/money'
+import { ChartLegend, ChartTable, ChartTooltip, useChartAxes, useSvgId } from '../charts'
+import { IconTrendDown, IconTrendUp } from '../icons'
+import { Badge, Card, Empty, Money, QueryState, Skeleton } from '../ui'
+import type { QueryLike } from '../ui'
 
-/** Gasto acumulado dia a dia: este mês (rosa, área) × mês anterior (tracejado). */
-export function PaceChart({
-  data,
-  money,
-  isLoading,
-  error,
-}: {
-  data?: SpendingPace
-  money: Money
-  isLoading: boolean
-  error: unknown
-}) {
-  const theme = useChartTheme()
+/** Gasto acumulado dia a dia: este mês (rosa, área) × mês anterior (cinza tracejado). */
+export function PaceChart({ query, money }: { query: QueryLike<SpendingPace>; money: MoneyFx }) {
+  const data = query.data
   const anterior = data ? monthName(addMonths(data.mes, -1)) : ''
-  const points = (data?.dias ?? []).map((d) => ({
-    dia: d.dia,
-    atual: d.atual === null ? null : money.value(d.atual),
-    anterior: d.anterior === null ? null : money.value(d.anterior),
-  }))
-  const v = data?.variacaoPercentual ?? null
-  const menos = (data?.diferenca ?? 0) < 0
-
   return (
     <Card
       title="Ritmo de gastos"
       subtitle={data ? `Acumulado até o dia ${data.diaReferencia}, comparado com ${anterior}` : undefined}
       className="h-full"
     >
-      {error ? (
-        <ErrorMessage error={error} />
-      ) : isLoading || !data ? (
-        <Spinner />
-      ) : data.totalAtual === 0 && data.totalAnterior === 0 ? (
-        <Empty>Nenhum gasto neste mês nem no anterior.</Empty>
-      ) : (
-        <>
-          <div className="mb-3 flex flex-wrap items-end gap-x-4 gap-y-1">
-            <p className="text-3xl font-extrabold tracking-tight tabular-nums">{money.format(data.totalAtual)}</p>
-            {v !== null && Math.abs(data.diferenca) >= 0.01 && (
-              <p className="flex items-center gap-2 pb-1 text-sm text-muted">
-                <Badge tone={menos ? 'positive' : 'warning'}>
-                  {menos ? '▼' : '▲'} {Math.abs(Math.round(v))}%
-                </Badge>
-                {money.format(Math.abs(data.diferenca))} {menos ? 'a menos' : 'a mais'} que em {anterior}
-              </p>
-            )}
+      <QueryState
+        query={query}
+        loading={
+          <div className="space-y-3">
+            <Skeleton className="h-9 w-40" />
+            <Skeleton className="block h-56 w-full rounded-control" />
           </div>
-
-          <div className="mb-2 flex gap-4 text-xs text-muted">
-            <span className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4 rounded" style={{ background: theme.brand }} /> Este mês
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-4 border-t-2 border-dashed" style={{ borderColor: theme.axis }} />
-              <span className="first-letter:uppercase">{anterior}</span>
-            </span>
-          </div>
-
-          <div className="h-56">
-            <ResponsiveContainer>
-              <ComposedChart data={points} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-                <defs>
-                  <linearGradient id="paceFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={theme.brand} stopOpacity={0.22} />
-                    <stop offset="100%" stopColor={theme.brand} stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke={theme.grid} vertical={false} />
-                <XAxis
-                  dataKey="dia"
-                  tick={{ fill: theme.axis, fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={{ stroke: theme.grid }}
-                  interval="preserveStartEnd"
-                  minTickGap={16}
-                />
-                <YAxis
-                  tickFormatter={(n: number) => formatMoneyCompact(n, money.currency)}
-                  tick={{ fill: theme.axis, fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={70}
-                />
-                <Tooltip
-                  cursor={{ stroke: theme.axis, strokeDasharray: '3 3' }}
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null
-                    const p = payload[0].payload as (typeof points)[number]
-                    return (
-                      <div className="rounded-xl border border-line bg-surface px-3 py-2 text-xs shadow-card">
-                        <p className="mb-1 font-semibold">Até o dia {p.dia}</p>
-                        {p.atual !== null && <p className="tabular-nums">Este mês: {formatMoney(p.atual, money.currency)}</p>}
-                        {p.anterior !== null && (
-                          <p className="tabular-nums text-muted">
-                            <span className="capitalize">{anterior}</span>: {formatMoney(p.anterior, money.currency)}
-                          </p>
-                        )}
-                      </div>
-                    )
-                  }}
-                />
-                <Line
-                  dataKey="anterior"
-                  stroke={theme.axis}
-                  strokeWidth={2}
-                  strokeDasharray="5 4"
-                  dot={false}
-                  isAnimationActive={false}
-                  connectNulls
-                />
-                <Area
-                  dataKey="atual"
-                  stroke={theme.brand}
-                  strokeWidth={2.5}
-                  fill="url(#paceFill)"
-                  dot={false}
-                  activeDot={{ r: 4, stroke: theme.surface, strokeWidth: 2 }}
-                  isAnimationActive={false}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        </>
-      )}
+        }
+        isEmpty={(d) => d.totalAtual === 0 && d.totalAnterior === 0}
+        empty={<Empty>Nenhum gasto neste mês nem no anterior.</Empty>}
+      >
+        {(d) => <Pace data={d} money={money} anterior={anterior} />}
+      </QueryState>
     </Card>
   )
 }
 
+function Pace({ data, money, anterior }: { data: SpendingPace; money: MoneyFx; anterior: string }) {
+  const theme = useChartTheme()
+  const axes = useChartAxes(theme, money.currency)
+  const fill = useSvgId('ritmo')
+  const cur = money.currency
+  const points = data.dias.map((d) => ({
+    dia: d.dia,
+    atual: d.atual === null ? null : money.value(d.atual),
+    anterior: d.anterior === null ? null : money.value(d.anterior),
+  }))
+  const v = data.variacaoPercentual
+  const menos = data.diferenca < 0
+  const Seta = menos ? IconTrendDown : IconTrendUp
+  const resumo =
+    `Até o dia ${data.diaReferencia} foram ${formatMoney(money.value(data.totalAtual), cur)} em gastos; ` +
+    `no mesmo ponto de ${anterior}, ${formatMoney(money.value(data.totalAnteriorAteDia), cur)}.`
+
+  return (
+    <figure>
+      <figcaption className="sr-only">{resumo}</figcaption>
+      <div className="mb-3 flex flex-wrap items-end gap-x-4 gap-y-1">
+        <p className="text-h1 tabular-nums">
+          <Money value={money.value(data.totalAtual)} currency={cur} />
+        </p>
+        {v !== null && Math.abs(data.diferenca) >= 0.01 && (
+          <p className="flex flex-wrap items-center gap-2 pb-1 text-body text-text-muted">
+            <Badge tone={menos ? 'positive' : 'warning'} icon={Seta}>
+              {menos ? 'menos' : 'mais'} {Math.abs(Math.round(v))}%
+            </Badge>
+            <span>
+              <Money value={money.value(Math.abs(data.diferenca))} currency={cur} /> {menos ? 'a menos' : 'a mais'} que em{' '}
+              {anterior}
+            </span>
+          </p>
+        )}
+      </div>
+
+      <div className="mb-2">
+        <ChartLegend
+          items={[
+            { key: 'a', label: 'Este mês', swatch: 'brand' },
+            { key: 'b', label: <span className="first-letter:uppercase">{anterior}</span>, swatch: 'comparison' },
+          ]}
+        />
+      </div>
+
+      <div className="h-56">
+        <ResponsiveContainer>
+          <ComposedChart data={points} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+            <defs>
+              <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={theme.brand} stopOpacity={0.22} />
+                <stop offset="100%" stopColor={theme.brand} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke={theme.grid} vertical={false} />
+            <XAxis dataKey="dia" interval="preserveStartEnd" minTickGap={16} {...axes.x} />
+            <YAxis {...axes.y} />
+            <Tooltip
+              cursor={{ stroke: theme.axis, strokeDasharray: '3 3' }}
+              content={({ active, payload }) => {
+                if (!active || !payload?.length) return null
+                const p = payload[0].payload as (typeof points)[number]
+                const rows = []
+                if (p.atual !== null) rows.push({ key: 'a', label: 'Este mês', value: p.atual, swatch: 'brand' as const })
+                if (p.anterior !== null)
+                  rows.push({
+                    key: 'b',
+                    label: <span className="first-letter:uppercase">{anterior}</span>,
+                    value: p.anterior,
+                    swatch: 'comparison' as const,
+                  })
+                return <ChartTooltip title={`Até o dia ${p.dia}`} currency={cur} rows={rows} />
+              }}
+            />
+            <Line
+              dataKey="anterior"
+              name={anterior}
+              stroke={theme.comparison}
+              strokeWidth={2}
+              strokeDasharray="5 4"
+              dot={false}
+              isAnimationActive={false}
+              connectNulls
+            />
+            <Area
+              dataKey="atual"
+              name="Este mês"
+              stroke={theme.brand}
+              strokeWidth={2}
+              fill={`url(#${fill})`}
+              dot={false}
+              activeDot={{ r: 4, stroke: theme.surface, strokeWidth: 2 }}
+              isAnimationActive={false}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+
+      <ChartTable
+        caption={`Gasto acumulado por dia: este mês e ${anterior}`}
+        columns={[
+          { key: 'dia', label: 'Dia' },
+          { key: 'a', label: 'Este mês', numeric: true },
+          { key: 'b', label: <span className="first-letter:uppercase">{anterior}</span>, numeric: true },
+        ]}
+        rows={points.map((p) => ({
+          key: String(p.dia),
+          cells: {
+            dia: p.dia,
+            a: p.atual === null ? 'sem dado' : <Money value={p.atual} currency={cur} />,
+            b: p.anterior === null ? 'sem dado' : <Money value={p.anterior} currency={cur} />,
+          },
+        }))}
+      />
+    </figure>
+  )
+}

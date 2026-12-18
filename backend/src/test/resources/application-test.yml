@@ -10,6 +10,9 @@ app:
     webhook-secret: segredo-webhook-de-teste
     avisos-cron: "-"
   pluggy:
+    # vazias de propósito: as chaves reais do .env não podem vazar para os testes
+    client-id: ""
+    client-secret: ""
     sync-cron: "-"
   jwt:
     secret: segredo-de-teste-com-pelo-menos-32-bytes!!
