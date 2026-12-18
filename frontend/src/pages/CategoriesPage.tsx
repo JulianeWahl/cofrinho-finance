@@ -2,8 +2,10 @@ import { useState } from 'react'
 
 import { useApiMutation, useCategoryTree } from '../api/hooks'
 import type { Category, CategoryTreeNode, Tipo } from '../api/types'
-import { ConfirmDialog, Dialog, DialogForm, EmojiPicker, Field, TextInput } from '../components/forms'
-import { IconArrowIn, IconArrowOut, IconPencil, IconPlus, IconTag } from '../components/icons'
+import { CategoryTile } from '../components/CategoryTile'
+import { chaveDoIcone, corDoTile, type CorTile } from '../components/categoryIcons'
+import { ConfirmDialog, Dialog, DialogForm, Field, IconPicker, TextInput, TileColorPicker } from '../components/forms'
+import { IconArrowIn, IconArrowOut, IconPencil, IconPlus } from '../components/icons'
 import { Button, Card, IconButton, PageHeader, QueryState, Segmented, Skeleton } from '../components/ui'
 import { href } from '../lib/router'
 import { usePersistentState } from '../lib/usePersistentState'
@@ -27,7 +29,7 @@ export function CategoriesPage() {
     <>
       <PageHeader
         title="Categorias"
-        subtitle="Grupos, subcategorias e emojis. Um grupo soma tudo o que está dentro dele."
+        subtitle="Grupos, subcategorias e ícones. Um grupo soma tudo o que está dentro dele."
         actions={
           <Button variant="primary" icon={IconPlus} onClick={() => setEdicao({ modo: 'grupo', tipo })}>
             Novo grupo
@@ -75,9 +77,7 @@ export function CategoriesPage() {
                 key={g.id}
                 title={
                   <span className="flex items-center gap-2">
-                    <span className="flex size-9 items-center justify-center rounded-control bg-fill text-title" aria-hidden>
-                      {g.icone ?? <IconTag className="size-4 text-text-muted" />}
-                    </span>
+                    <CategoryTile icone={g.icone} cor={g.cor} size="sm" />
                     {g.nome}
                   </span>
                 }
@@ -98,7 +98,7 @@ export function CategoriesPage() {
                         className="hit-44 inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-caption font-semibold transition-colors duration-fast hover:bg-fill"
                         title={`Editar ${s.nome}`}
                       >
-                        {s.icone ? <span aria-hidden>{s.icone}</span> : <IconTag className="size-3.5 text-text-muted" />}
+                        <CategoryTile icone={s.icone} cor={s.cor ?? g.cor} size="xs" />
                         {s.nome}
                         <span className="sr-only">(editar)</span>
                       </button>
@@ -145,9 +145,7 @@ export function CategoriesPage() {
       >
         {apagar && (
           <>
-            <strong className="text-text">
-              {apagar.icone} {apagar.nome}
-            </strong>{' '}
+            <strong className="text-text">{apagar.nome}</strong>{' '}
             só pode ser excluída se não tiver transações, assinaturas nem subcategorias. Se tiver, mova-as antes.
           </>
         )}
@@ -174,9 +172,13 @@ function CategoryForm({
 }) {
   const atual = edicao.modo === 'editar' ? edicao.cat : null
   const [nome, setNome] = useState(atual?.nome ?? '')
-  const [icone, setIcone] = useState(atual?.icone ?? '')
+  const [icone, setIcone] = useState<string>(chaveDoIcone(atual?.icone))
+  // null = cor padrão do ícone (ou do grupo, numa subcategoria): só vira uma cor quando você escolhe
+  const [cor, setCor] = useState<CorTile | null>((atual?.cor as CorTile | null) ?? null)
+  const corDoGrupo = edicao.modo === 'sub' ? edicao.grupo.cor : null
+  const corVista = corDoTile(icone, cor ?? corDoGrupo)
   const criar = useApiMutation<object>('POST', () => '/categories')
-  const editar = useApiMutation<{ id: number; nome: string; icone: string }>('PATCH', (b) => `/categories/${b.id}`)
+  const editar = useApiMutation<{ id: number; nome: string; icone: string; cor: string }>('PATCH', (b) => `/categories/${b.id}`)
   const m = atual ? editar : criar
 
   return (
@@ -187,19 +189,29 @@ function CategoryForm({
       onCancel={onDone}
       onSubmit={() => {
         const n = nome.trim()
-        const i = icone.trim()
-        if (atual) editar.mutate({ id: atual.id, nome: n, icone: i }, { onSuccess: onDone })
-        else if (edicao.modo === 'grupo') criar.mutate({ nome: n, tipo: edicao.tipo, icone: i || null }, { onSuccess: onDone })
+        if (atual) editar.mutate({ id: atual.id, nome: n, icone, cor: cor ?? '' }, { onSuccess: onDone })
+        else if (edicao.modo === 'grupo') criar.mutate({ nome: n, tipo: edicao.tipo, icone, cor }, { onSuccess: onDone })
         else if (edicao.modo === 'sub')
-          criar.mutate({ nome: n, tipo: edicao.grupo.tipo, parentId: edicao.grupo.id, icone: i || null }, { onSuccess: onDone })
+          criar.mutate({ nome: n, tipo: edicao.grupo.tipo, parentId: edicao.grupo.id, icone, cor }, { onSuccess: onDone })
       }}
     >
       <Field label="Nome">
         <TextInput required autoFocus maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} />
       </Field>
-      <Field label="Emoji">
-        <EmojiPicker value={icone} onChange={setIcone} />
-      </Field>
+      {/* sem <label> em volta: clicar no título escolheria o primeiro botão da grade.
+          O nome do grupo de opções vem do aria-label de cada seletor. */}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-caption font-semibold text-text-muted" aria-hidden>
+          Ícone
+        </span>
+        <IconPicker value={icone} cor={corVista} onChange={setIcone} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-caption font-semibold text-text-muted" aria-hidden>
+          Cor
+        </span>
+        <TileColorPicker icone={icone} value={corVista} onChange={setCor} />
+      </div>
       {atual && (
         <button type="button" onClick={() => onDelete(atual)} className="text-caption font-semibold text-negative hover:underline">
           Excluir esta categoria

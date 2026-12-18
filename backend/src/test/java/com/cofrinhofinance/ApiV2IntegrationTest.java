@@ -179,7 +179,7 @@ class ApiV2IntegrationTest {
     @Test
     void categoriasEmArvore() throws Exception {
         String grupo = postJson("/api/categories", """
-                {"nome": "Pets", "tipo": "DESPESA", "icone": "🐶"}""")
+                {"nome": "Pets", "tipo": "DESPESA", "icone": "cachorro", "cor": "amarelo"}""")
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         long pets = ((Number) JsonPath.read(grupo, "$.id")).longValue();
@@ -202,10 +202,18 @@ class ApiV2IntegrationTest {
                 .andExpect(jsonPath("$[?(@.nome == 'Alimentação')].subcategorias[*].nome", hasItem("Mercado")));
 
         mvc.perform(patch("/api/categories/" + racao).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\": \"Ração e petiscos\", \"icone\": \"🦴\"}"))
+                        .content("{\"nome\": \"Ração e petiscos\", \"icone\": \"gato\", \"cor\": \"rosa\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Ração e petiscos"))
-                .andExpect(jsonPath("$.icone").value("🦴"));
+                .andExpect(jsonPath("$.icone").value("gato"))
+                .andExpect(jsonPath("$.cor").value("rosa"));
+        // só ícones e cores da lista (emoji solto não entra mais)
+        mvc.perform(patch("/api/categories/" + racao).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"icone\": \"🦴\"}"))
+                .andExpect(status().is4xxClientError());
+        mvc.perform(patch("/api/categories/" + racao).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cor\": \"#ff0000\"}"))
+                .andExpect(status().is4xxClientError());
 
         long conta = conta("Corrente", "BRL", "0");
         long t = transacao(conta, racao, "DESPESA", "90", "Petshop", hoje);

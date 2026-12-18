@@ -23,6 +23,7 @@ import com.cofrinhofinance.account.AccountResponse;
 import com.cofrinhofinance.account.AccountService;
 import com.cofrinhofinance.category.CategoryResponse;
 import com.cofrinhofinance.category.CategoryService;
+import com.cofrinhofinance.category.IconeCatalogo;
 import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.ConflictException;
 import com.cofrinhofinance.common.Moeda;
@@ -290,7 +291,8 @@ class BotService {
     }
 
     private static String names(List<CategoryResponse> all, Tipo tipo) {
-        String s = all.stream().filter(c -> c.tipo() == tipo).map(CategoryResponse::nome)
+        String s = all.stream().filter(c -> c.tipo() == tipo)
+                .map(c -> IconeCatalogo.comEmoji(c.icone(), c.nome()))
                 .collect(Collectors.joining(", "));
         return s.isEmpty() ? "(nenhuma)" : s;
     }

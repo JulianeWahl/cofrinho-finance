@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import type { Account, Transaction } from '../api/types'
 import { ScopeProvider } from '../app/scope'
-import { EmojiPicker } from '../components/forms'
+import { IconPicker, TileColorPicker } from '../components/forms'
 import { TransactionRow } from '../components/transactions/TransactionRow'
 import { ToastProvider } from '../components/ui'
 import { polyfillDom } from '../test/dom'
@@ -99,11 +99,28 @@ describe('linha do extrato', () => {
   })
 })
 
-describe('seletor de emoji', () => {
+describe('seletor de ícone', () => {
   function Seletor() {
     const [v, setV] = useState('')
-    return <EmojiPicker value={v} onChange={setV} />
+    return <IconPicker value={v} cor={null} onChange={setV} />
   }
+
+  it('cada ícone tem nome e a cor mostra o ícone escolhido', () => {
+    function Cor() {
+      const [c, setC] = useState<'azul' | 'laranja' | 'turquesa' | 'amarelo' | 'rosa' | 'verde' | 'roxo' | 'cinza'>('azul')
+      return <TileColorPicker icone="carrinho" value={c} onChange={setC} />
+    }
+    render(
+      <>
+        <Seletor />
+        <Cor />
+      </>,
+    )
+    expect(screen.getByRole('radio', { name: 'Carrinho de mercado' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Azul' }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Verde' }))
+    expect(screen.getByRole('radio', { name: 'Verde' }).getAttribute('aria-checked')).toBe('true')
+  })
 
   it('só um item no Tab e as setas andam pela grade', () => {
     render(<Seletor />)

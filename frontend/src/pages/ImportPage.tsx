@@ -422,7 +422,6 @@ function CategoryInline({
   title?: string
 }) {
   const grupos = useMemo(() => tree.filter((g) => g.tipo === tipo), [tree, tipo])
-  const nome = (icone: string | null, n: string) => (icone ? `${icone} ${n}` : n)
   return (
     <select
       value={value ?? ''}
@@ -438,14 +437,14 @@ function CategoryInline({
       {grupos.map((g) =>
         g.subcategorias.length === 0 ? (
           <option key={g.id} value={g.id}>
-            {nome(g.icone, g.nome)}
+            {g.nome}
           </option>
         ) : (
-          <optgroup key={g.id} label={nome(g.icone, g.nome)}>
-            <option value={g.id}>{nome(g.icone, g.nome)} (geral)</option>
+          <optgroup key={g.id} label={g.nome}>
+            <option value={g.id}>{g.nome} (geral)</option>
             {g.subcategorias.map((s) => (
               <option key={s.id} value={s.id}>
-                {nome(s.icone, s.nome)}
+                {s.nome}
               </option>
             ))}
           </optgroup>

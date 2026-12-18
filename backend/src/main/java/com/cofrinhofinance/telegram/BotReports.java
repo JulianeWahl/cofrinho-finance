@@ -1,5 +1,6 @@
 package com.cofrinhofinance.telegram;
 
+import com.cofrinhofinance.category.IconeCatalogo;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -167,7 +168,7 @@ class BotReports {
         CategoryComparisonResponse cmp = analytics.categoryComparison(ownerId, null, moeda, mes, null, null, 3);
         if (!cmp.categorias().isEmpty()) {
             sb.append("\nMaiores gastos: ").append(cmp.categorias().stream()
-                    .map(c -> c.nome() + " " + MoneyFormat.format(c.atual(), moeda) + variacao(c))
+                    .map(c -> IconeCatalogo.comEmoji(c.icone(), c.nome()) + " " + MoneyFormat.format(c.atual(), moeda) + variacao(c))
                     .collect(Collectors.joining(", ")));
         }
         Insight destaque = insights.insights(ownerId, null, moeda, mes).destaque();

@@ -183,6 +183,24 @@
   --color-glow-3: var(--color-glow-amber);
   --color-glass: color-mix(in oklab, var(--color-white) 72%, transparent);
 
+  /* tiles das categorias: fundo claro da cor e ícone na mesma cor, mais forte (contraste ≥ 3:1) */
+  --color-tile-azul: color-mix(in oklab, var(--color-cat-1-light) 14%, var(--color-white));
+  --color-on-tile-azul: color-mix(in oklab, var(--color-cat-1-light) 62%, var(--color-black));
+  --color-tile-laranja: color-mix(in oklab, var(--color-cat-2-light) 14%, var(--color-white));
+  --color-on-tile-laranja: color-mix(in oklab, var(--color-cat-2-light) 62%, var(--color-black));
+  --color-tile-turquesa: color-mix(in oklab, var(--color-cat-3-light) 14%, var(--color-white));
+  --color-on-tile-turquesa: color-mix(in oklab, var(--color-cat-3-light) 62%, var(--color-black));
+  --color-tile-amarelo: color-mix(in oklab, var(--color-cat-4-light) 14%, var(--color-white));
+  --color-on-tile-amarelo: color-mix(in oklab, var(--color-cat-4-light) 62%, var(--color-black));
+  --color-tile-rosa: color-mix(in oklab, var(--color-cat-5-light) 14%, var(--color-white));
+  --color-on-tile-rosa: color-mix(in oklab, var(--color-cat-5-light) 62%, var(--color-black));
+  --color-tile-verde: color-mix(in oklab, var(--color-cat-6-light) 14%, var(--color-white));
+  --color-on-tile-verde: color-mix(in oklab, var(--color-cat-6-light) 62%, var(--color-black));
+  --color-tile-roxo: color-mix(in oklab, var(--color-cat-7-light) 14%, var(--color-white));
+  --color-on-tile-roxo: color-mix(in oklab, var(--color-cat-7-light) 62%, var(--color-black));
+  --color-tile-cinza: var(--color-gray-100);
+  --color-on-tile-cinza: var(--color-gray-600);
+
   /* tipografia: Inter, escala 1,25 a partir de 14px */
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-caption: 0.75rem;
@@ -320,6 +338,24 @@
   --color-glow-2: var(--color-glow-violet-dark);
   --color-glow-3: var(--color-glow-amber-dark);
   --color-glass: color-mix(in oklab, var(--color-gray-900) 72%, transparent);
+
+  /* tiles das categorias: fundo claro da cor e ícone na mesma cor, mais forte (contraste ≥ 3:1) */
+  --color-tile-azul: color-mix(in oklab, var(--color-cat-1-dark) 22%, var(--color-gray-900));
+  --color-on-tile-azul: color-mix(in oklab, var(--color-cat-1-dark) 72%, var(--color-white));
+  --color-tile-laranja: color-mix(in oklab, var(--color-cat-2-dark) 22%, var(--color-gray-900));
+  --color-on-tile-laranja: color-mix(in oklab, var(--color-cat-2-dark) 72%, var(--color-white));
+  --color-tile-turquesa: color-mix(in oklab, var(--color-cat-3-dark) 22%, var(--color-gray-900));
+  --color-on-tile-turquesa: color-mix(in oklab, var(--color-cat-3-dark) 72%, var(--color-white));
+  --color-tile-amarelo: color-mix(in oklab, var(--color-cat-4-dark) 22%, var(--color-gray-900));
+  --color-on-tile-amarelo: color-mix(in oklab, var(--color-cat-4-dark) 72%, var(--color-white));
+  --color-tile-rosa: color-mix(in oklab, var(--color-cat-5-dark) 22%, var(--color-gray-900));
+  --color-on-tile-rosa: color-mix(in oklab, var(--color-cat-5-dark) 72%, var(--color-white));
+  --color-tile-verde: color-mix(in oklab, var(--color-cat-6-dark) 22%, var(--color-gray-900));
+  --color-on-tile-verde: color-mix(in oklab, var(--color-cat-6-dark) 72%, var(--color-white));
+  --color-tile-roxo: color-mix(in oklab, var(--color-cat-7-dark) 22%, var(--color-gray-900));
+  --color-on-tile-roxo: color-mix(in oklab, var(--color-cat-7-dark) 72%, var(--color-white));
+  --color-tile-cinza: var(--color-gray-800);
+  --color-on-tile-cinza: var(--color-gray-300);
 
   /* no escuro a sombra some no fundo: um brilho de 1px no topo marca a borda de cima */
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4);

@@ -98,7 +98,7 @@ final class InsightRules {
                 .ifPresent(c -> {
                     boolean maior = !cats.isEmpty() && cats.getFirst().categoryId().equals(c.categoryId());
                     out.add(new Insight("CATEGORIA_EM_ALTA", Tom.ALERTA, "👀",
-                            rotulo(c.icone(), c.nome()) + " subiu " + inteiro(c.variacaoPercentual()) + "%",
+                            c.nome() + " subiu " + inteiro(c.variacaoPercentual()) + "%",
                             maior ? "Virou sua maior categoria do mês."
                                     : "Em relação a " + mes(in.mes().minusMonths(1)) + ".",
                             maior ? 80 : 70));
@@ -111,7 +111,7 @@ final class InsightRules {
                 .filter(c -> c.anterior().signum() == 0 && c.atual().compareTo(piso) >= 0)
                 .max(Comparator.comparing(CategoryDelta::atual))
                 .ifPresent(c -> out.add(new Insight("CATEGORIA_NOVA", Tom.NEUTRO, "🆕",
-                        "Gasto novo: " + rotulo(c.icone(), c.nome()),
+                        "Gasto novo: " + c.nome(),
                         dinheiro(in, c.atual()) + " este mês. Não apareceu em " + mes(in.mes().minusMonths(1)) + ".",
                         45)));
     }
@@ -127,7 +127,7 @@ final class InsightRules {
                         && c.diferenca().negate().compareTo(MINIMO) >= 0)
                 .min(Comparator.comparing(CategoryDelta::diferenca))
                 .ifPresent(c -> out.add(new Insight("CATEGORIA_EM_QUEDA", Tom.POSITIVO, "🎉",
-                        rotulo(c.icone(), c.nome()) + " caiu " + inteiro(c.variacaoPercentual().negate()) + "%",
+                        c.nome() + " caiu " + inteiro(c.variacaoPercentual().negate()) + "%",
                         "Em relação a " + mes(in.mes().minusMonths(1)) + ". Mandou bem!", 55)));
     }
 
@@ -262,10 +262,6 @@ final class InsightRules {
 
     private static String dinheiro(InsightInput in, BigDecimal v) {
         return MoneyFormat.format(v, in.moeda());
-    }
-
-    private static String rotulo(String icone, String nome) {
-        return icone == null ? nome : icone + " " + nome;
     }
 
     static String mes(YearMonth m) {

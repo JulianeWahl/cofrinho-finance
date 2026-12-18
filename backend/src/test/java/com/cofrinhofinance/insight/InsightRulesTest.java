@@ -97,13 +97,13 @@ class InsightRulesTest {
         In in = new In();
         in.entradas = bd("5000");
         in.saidas = bd("1000");
-        in.cats.add(new CategoryDelta(1L, "Restaurante", "🍽️", bd("600"), bd("300"), bd("300"), bd("100")));
-        in.cats.add(new CategoryDelta(2L, "Mercado", "🛒", bd("400"), bd("390"), bd("10"), bd("2.56")));
+        in.cats.add(new CategoryDelta(1L, "Restaurante", "prato", bd("600"), bd("300"), bd("300"), bd("100")));
+        in.cats.add(new CategoryDelta(2L, "Mercado", "carrinho", bd("400"), bd("390"), bd("10"), bd("2.56")));
         List<Insight> out = InsightRules.gerar(in.build());
         Insight alta = out.stream().filter(i -> i.codigo().equals("CATEGORIA_EM_ALTA")).findFirst().orElseThrow();
         assertThat(alta.tom()).isEqualTo(Tom.ALERTA);
         assertThat(alta.prioridade()).isEqualTo(80);
-        assertThat(alta.titulo()).isEqualTo("🍽️ Restaurante subiu 100%");
+        assertThat(alta.titulo()).isEqualTo("Restaurante subiu 100%");
         assertThat(alta.mensagem()).isEqualTo("Virou sua maior categoria do mês.");
     }
 
@@ -297,7 +297,7 @@ class InsightRulesTest {
         In in = new In();
         in.entradas = bd("5000");
         in.saidas = bd("1000");
-        in.cats.add(new CategoryDelta(1L, "Restaurante", "🍽️", bd("600"), bd("300"), bd("300"), bd("100")));
+        in.cats.add(new CategoryDelta(1L, "Restaurante", "prato", bd("600"), bd("300"), bd("300"), bd("100")));
         in.subs.add(assinatura("Netflix", "55.90", 1));
         in.subs.add(assinatura("Spotify", "21.90", 15));
         List<Insight> out = new java.util.ArrayList<>(InsightRules.gerar(in.build()));

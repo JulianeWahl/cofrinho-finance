@@ -38,7 +38,10 @@ export interface Category {
   nome: string
   tipo: Tipo
   parentId: number | null
+  /** chave do ícone (components/categoryIcons.tsx) */
   icone: string | null
+  /** cor do tile; null usa a cor padrão do ícone */
+  cor: string | null
 }
 
 /** Escopo das análises: uma conta, ou todas as contas de uma moeda. */
@@ -79,6 +82,7 @@ export interface CategoryTreeNode {
   nome: string
   tipo: Tipo
   icone: string | null
+  cor: string | null
   subcategorias: Category[]
 }
 

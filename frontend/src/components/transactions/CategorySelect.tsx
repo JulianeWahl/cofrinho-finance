@@ -14,7 +14,6 @@ export function CategorySelect({
   onChange: (id: number | undefined) => void
 }) {
   const grupos = tree.filter((g) => !tipo || g.tipo === tipo)
-  const label = (icone: string | null, nome: string) => (icone ? `${icone} ${nome}` : nome)
   return (
     <Select
       label="Categoria"
@@ -31,13 +30,13 @@ export function CategorySelect({
               .filter((g) => g.tipo === t)
               .flatMap((g) => [
                 <option key={g.id} value={g.id}>
-                  {label(g.icone, g.nome)}
+                  {g.nome}
                   {g.subcategorias.length ? ' (grupo todo)' : ''}
                 </option>,
                 ...g.subcategorias.map((s) => (
                   <option key={s.id} value={s.id}>
                     {'    '}
-                    {label(s.icone, s.nome)}
+                    {s.nome}
                   </option>
                 )),
               ])}

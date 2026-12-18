@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { CategoryTile } from '../components/CategoryTile'
+import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { useApiMutation, useCategoryTree, useSubscriptions } from '../api/hooks'
 import type { DetectResult, Periodicidade, Subscription } from '../api/types'
 import { useScope } from '../app/scope'
@@ -113,6 +115,7 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
     return (
       <Card>
         <EmptyState
+          cena="assinaturas"
           title="Nenhuma assinatura ainda"
           action={
             <Button variant="primary" icon={IconSearch} onClick={onProcurar} loading={procurando}>
@@ -261,13 +264,11 @@ function SubscriptionRow({
   apagada?: boolean
   children: React.ReactNode
 }) {
+  const corDe = useCorDaCategoria()
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:px-6">
-      <span
-        className={`flex size-10 shrink-0 items-center justify-center rounded-control bg-fill text-title text-text-muted ${apagada ? 'opacity-60' : ''}`}
-        aria-hidden
-      >
-        {s.categoryIcone ?? <IconRepeat className="size-4" />}
+      <span className={apagada ? 'opacity-60' : undefined}>
+        <CategoryTile icone={s.categoryIcone} cor={corDe(s.categoryId)} />
       </span>
       <div className="min-w-0 flex-1">
         <p className={`truncate text-body font-semibold ${apagada ? 'text-text-muted' : ''}`}>{s.descricao}</p>

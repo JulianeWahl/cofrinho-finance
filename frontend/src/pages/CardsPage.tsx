@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { CategoryTile } from '../components/CategoryTile'
+import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { useApiMutation, useCards, useInvoice, useInvoiceHistory } from '../api/hooks'
@@ -74,6 +76,7 @@ function CardsContent({ onNovo }: { onNovo: () => void }) {
     return (
       <Card>
         <EmptyState
+          cena="cartao"
           title={`Nenhum cartão em ${moeda}`}
           action={
             <Button variant="primary" icon={IconPlus} onClick={onNovo}>
@@ -326,6 +329,7 @@ function InvoiceDetailCard({
   money: Money
 }) {
   const fatura = useInvoice(card.id, mes)
+  const corDe = useCorDaCategoria()
   const i = faturas.findIndex((f) => f.mes === mes)
   const prev = i > 0 ? faturas[i - 1].mes : undefined
   const next = i >= 0 && i < faturas.length - 1 ? faturas[i + 1].mes : undefined
@@ -369,13 +373,13 @@ function InvoiceDetailCard({
             <ul className="-mx-5 divide-y divide-border sm:-mx-6">
               {dados.transacoes.map((t) => (
                 <li key={t.id} className="flex items-center gap-3 px-5 py-2.5 sm:px-6">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-fill text-body text-text-muted" aria-hidden>
-                    {t.transferId ? (
-                      <IconTransfer className="size-4" />
-                    ) : (
-                      (t.categoryIcone ?? (t.tipo === 'RECEITA' ? <IconArrowIn className="size-4" /> : <IconTag className="size-4" />))
-                    )}
-                  </span>
+                  {!t.transferId && t.categoryId !== null ? (
+                    <CategoryTile icone={t.categoryIcone} cor={corDe(t.categoryId)} size="sm" />
+                  ) : (
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-fill text-text-muted" aria-hidden>
+                      {t.transferId ? <IconTransfer className="size-4" /> : t.tipo === 'RECEITA' ? <IconArrowIn className="size-4" /> : <IconTag className="size-4" />}
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-semibold">{t.descricao || t.categoryNome || 'Sem descrição'}</p>
                     <p className="flex flex-wrap items-center gap-x-2 text-caption text-text-muted">

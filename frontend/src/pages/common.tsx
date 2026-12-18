@@ -23,6 +23,7 @@ export function NoAccounts() {
   const connect = useConnectAccount()
   return (
     <EmptyState
+      cena="cofrinho"
       title="Seu cofrinho ainda está vazio"
       action={
         <Button variant="primary" icon={IconPlus} onClick={() => connect.open()}>

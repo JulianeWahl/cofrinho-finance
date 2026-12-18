@@ -296,7 +296,7 @@ class TelegramWebhookIntegrationTest {
                 org.hamcrest.Matchers.containsString("Entradas: R$ 1.000,00"),
                 org.hamcrest.Matchers.containsString("Saídas: R$ 250,00"),
                 org.hamcrest.Matchers.containsString("Resultado: +R$ 750,00"),
-                org.hamcrest.Matchers.containsString("Maiores gastos: Mercado R$ 250,00"))));
+                org.hamcrest.Matchers.containsString("Maiores gastos: 🛒 Mercado R$ 250,00"))));
         send(CHAT, "/resumo abacaxi").andExpect(jsonPath("$.text").value(
                 org.hamcrest.Matchers.startsWith("❌ Mês \"abacaxi\" não reconhecido")));
     }

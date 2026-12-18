@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect } from 'react'
 import type { JSX } from 'react'
 
 import { BotPage } from '../pages/BotPage'
-import { PatrimonioPage, PotesPage } from '../pages/ComingSoon'
+import { PatrimonioPreview } from '../pages/previa/PatrimonioPreview'
+import { PotesPreview } from '../pages/previa/PotesPreview'
 import { ConfigPage } from '../pages/ConfigPage'
 import { PanoramaPage } from '../pages/PanoramaPage'
 import { useValuesHidden } from '../lib/privacy'
@@ -20,8 +21,8 @@ const PAGES: Record<Route, () => JSX.Element> = {
   '/panorama/assinaturas': () => <PanoramaPage aba="assinaturas" />,
   '/panorama/categorias': () => <PanoramaPage aba="categorias" />,
   '/panorama/cartoes': () => <PanoramaPage aba="cartoes" />,
-  '/patrimonio': PatrimonioPage,
-  '/potes': PotesPage,
+  '/patrimonio': PatrimonioPreview,
+  '/potes': PotesPreview,
   '/bot': BotPage,
   '/config': ConfigPage,
 }

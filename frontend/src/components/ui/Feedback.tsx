@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { IconAlert } from '../icons'
 import { CatMark } from '../Logo'
+import { Ilustracao, type Cena } from '../Ilustracao'
 import { Button } from './Button'
 
 /** Giro pequeno (dentro de botões e textos). Decorativo: o estado vai no aria-busy/role. */
@@ -66,11 +67,21 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-10 text-center text-body text-text-muted">{children}</p>
 }
 
-/** Vazio de tela inteira: gatinho, título, explicação e a ação que resolve. */
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+/** Vazio de tela inteira: gatinho (com o objeto da cena, se houver), título, explicação e a ação que resolve. */
+export function EmptyState({
+  title,
+  children,
+  action,
+  cena,
+}: {
+  title: string
+  children?: ReactNode
+  action?: ReactNode
+  cena?: Cena
+}) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-      <CatMark className="size-14" />
+      {cena ? <Ilustracao cena={cena} className="h-20 w-26" /> : <CatMark className="size-14" />}
       <h2 className="text-title">{title}</h2>
       {children && <div className="max-w-md text-body text-text-muted">{children}</div>}
       {action}

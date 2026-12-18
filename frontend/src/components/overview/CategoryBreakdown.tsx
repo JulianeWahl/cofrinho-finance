@@ -3,7 +3,9 @@ import { rankCategories } from '../../lib/categoryRanking'
 import type { Money as MoneyFx } from '../../lib/fx'
 import { addMonths, monthName } from '../../lib/month'
 import { href } from '../../lib/router'
-import { IconTag, IconTrendDown, IconTrendUp } from '../icons'
+import { CategoryTile } from '../CategoryTile'
+import { useCorDaCategoria } from '../../lib/corDaCategoria'
+import { IconTrendDown, IconTrendUp } from '../icons'
 import { Card, Empty, Money, Progress, QueryState, Segmented, Skeleton } from '../ui'
 import type { QueryLike } from '../ui'
 
@@ -72,18 +74,15 @@ export function CategoryBreakdown({
 function Lista({ data, money }: { data: CategoryComparison; money: MoneyFx }) {
   const rows = rankCategories(data.categorias, data.total, 7)
   const anterior = monthName(addMonths(data.mes, -1))
+  const corDe = useCorDaCategoria()
   return (
     <ul className="space-y-3">
       {rows.map((r) => {
         const content = (
           <>
             <div className="flex items-center gap-3">
-              <span
-                className="flex size-9 shrink-0 items-center justify-center rounded-control bg-fill text-title text-text-muted"
-                aria-hidden
-              >
-                {r.icone ?? <IconTag className="size-4" />}
-              </span>
+              {/* "Outras" fica cinza: não é uma categoria */}
+              <CategoryTile icone={r.icone} cor={r.categoryId === null ? 'cinza' : corDe(r.categoryId)} size="sm" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-body font-semibold">{r.nome}</span>

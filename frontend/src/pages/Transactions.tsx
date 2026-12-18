@@ -12,6 +12,7 @@ import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, inputClass, Mo
 import { useMoney, useRates } from '../lib/fx'
 import { gastoDoDia, groupByDay } from '../lib/extrato'
 import { convert } from '../lib/money'
+import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { currentMonth, monthLabel, monthRange, relativeDayLabel, todayIso } from '../lib/month'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
 import { CurrencyNote, NoAccounts, ScopeGate } from './common'
@@ -69,6 +70,7 @@ function TransactionsContent() {
   const { params, ready, moeda, display } = useScope()
   const [f, setF] = useFilters()
   const tree = useCategoryTree()
+  const corDe = useCorDaCategoria()
   const money = useMoney(moeda, display)
   const { data: rates } = useRates()
   const setOculta = useSetOculta()
@@ -217,6 +219,7 @@ function TransactionsContent() {
           </ul>
         ) : items.length === 0 ? (
           <EmptyState
+            cena="busca"
             title="Nada por aqui"
             action={
               filtrando ? (
@@ -252,6 +255,7 @@ function TransactionsContent() {
                       <TransactionRow
                         key={t.id}
                         t={t}
+                        cor={corDe(t.categoryId)}
                         exibir={exibir}
                         busy={setOculta.isPending && setOculta.variables?.id === t.id}
                         onToggleOculta={(x) => setOculta.mutate({ id: x.id, oculta: !x.oculta })}

@@ -1,4 +1,5 @@
 import type { Transaction } from '../../api/types'
+import { CategoryTile } from '../CategoryTile'
 import { IconArrowIn, IconArrowOut, IconEye, IconEyeOff, IconTransfer } from '../icons'
 import { Badge, Money } from '../ui'
 
@@ -9,16 +10,19 @@ export interface ValorExibido {
 }
 
 /**
- * Uma linha do extrato: ícone (emoji da categoria, ou ícone de entrada/saída/transferência),
+ * Uma linha do extrato: ícone (o da categoria no tile com a cor dela, ou entrada/saída/transferência),
  * descrição, categoria · conta, selos e valor com sinal (+ entrada, − saída).
  */
 export function TransactionRow({
   t,
+  cor,
   exibir,
   onToggleOculta,
   busy,
 }: {
   t: Transaction
+  /** cor do tile da categoria (useCorDaCategoria) */
+  cor?: string | null
   exibir: (valor: number, moeda: Transaction['moeda']) => ValorExibido
   onToggleOculta: (t: Transaction) => void
   busy: boolean
@@ -32,12 +36,13 @@ export function TransactionRow({
 
   return (
     <li className={`group flex items-center gap-3 px-4 py-3 sm:px-5 ${t.oculta ? 'opacity-60' : ''}`}>
-      <span
-        className="flex size-10 shrink-0 items-center justify-center rounded-control bg-fill text-title text-text-muted"
-        aria-hidden
-      >
-        {!transferencia && t.categoryIcone ? t.categoryIcone : <Fallback className="size-4" />}
-      </span>
+      {!transferencia && t.categoryId !== null ? (
+        <CategoryTile icone={t.categoryIcone} cor={cor} />
+      ) : (
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-fill text-text-muted" aria-hidden>
+          <Fallback className="size-4" />
+        </span>
+      )}
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-body font-semibold" title={t.descricao ?? undefined}>

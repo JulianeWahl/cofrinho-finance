@@ -1,10 +1,12 @@
 import { useState } from 'react'
 
+import { CategoryTile } from '../components/CategoryTile'
+import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { useApiMutation, useCategoryTree, useInstallments } from '../api/hooks'
 import type { Installment } from '../api/types'
 import { useScope } from '../app/scope'
 import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field, TextInput } from '../components/forms'
-import { IconCalendar, IconCheck, IconInstallments, IconPlus, IconTag, IconTrash, IconWallet } from '../components/icons'
+import { IconCalendar, IconCheck, IconInstallments, IconPlus, IconTrash, IconWallet } from '../components/icons'
 import { Badge, Button, Card, Empty, EmptyState, IconButton, Money, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
 import { useMoney } from '../lib/fx'
 import type { Money as MoneyFx } from '../lib/fx'
@@ -165,6 +167,7 @@ function Conteudo({
       >
         {itens.length === 0 ? (
           <EmptyState
+            cena="parcelas"
             title="Nenhuma compra parcelada"
             action={
               <Button variant="primary" icon={IconPlus} onClick={onNovo}>
@@ -193,12 +196,11 @@ function InstallmentCard({ item: i, money, onDelete }: { item: Installment; mone
   const m = (v: number) => <Money value={money.value(v)} currency={money.currency} />
   const pct = (i.parcelasPagas / i.totalParcelas) * 100
   const ativo = i.status === 'ATIVO'
+  const corDe = useCorDaCategoria()
   return (
     <li className="flex min-w-0 flex-col gap-3 rounded-card border border-border bg-surface-sunken p-4">
       <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-card bg-fill text-title" aria-hidden>
-          {i.categoryIcone ?? <IconTag className="size-4" />}
-        </span>
+        <CategoryTile icone={i.categoryIcone} cor={corDe(i.categoryId)} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{i.descricao}</p>
           <p className="truncate text-caption text-text-muted">

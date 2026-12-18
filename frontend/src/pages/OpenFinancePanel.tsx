@@ -33,7 +33,7 @@ export function OpenFinancePanel() {
   if (!s.configurado) {
     return (
       <Card>
-        <EmptyState title="Conexão com bancos ainda não ativada">
+        <EmptyState title="Conexão com bancos ainda não ativada" cena="banco">
           <div className="space-y-3 text-left">
             <p>
               O cofrinho usa a <strong>Pluggy</strong> (Open Finance) para buscar os lançamentos direto do banco. Você faz login
