@@ -74,6 +74,7 @@ class BotService {
               ex.: /resumo ou /resumo novembro
             /fatura [@cartão]: faturas dos cartões
             /assinaturas: assinaturas ativas e próximas cobranças
+            /patrimonio: total em reais e euros, reserva e vencimentos
             /sincronizar: busca os lançamentos dos bancos conectados
 
             /categorias: lista as categorias
@@ -90,11 +91,13 @@ class BotService {
     private final InstallmentService installments;
     private final OpenFinanceService openFinance;
     private final BotReports reports;
+    private final BotPatrimonio patrimonio;
     private final Clock clock;
 
     BotService(AccountService accountService, AccountRepository accounts, CategoryService categories,
                TransactionService transactions, TransactionRepository transactionRepo,
-               InstallmentService installments, OpenFinanceService openFinance, BotReports reports, Clock clock) {
+               InstallmentService installments, OpenFinanceService openFinance, BotReports reports,
+               BotPatrimonio patrimonio, Clock clock) {
         this.accountService = accountService;
         this.accounts = accounts;
         this.categories = categories;
@@ -103,6 +106,7 @@ class BotService {
         this.installments = installments;
         this.openFinance = openFinance;
         this.reports = reports;
+        this.patrimonio = patrimonio;
         this.clock = clock;
     }
 
@@ -125,6 +129,7 @@ class BotService {
                 case "resumo" -> reports.resumo(ownerId, cmd.args());
                 case "fatura", "faturas" -> reports.fatura(ownerId, cmd.account());
                 case "assinaturas" -> reports.assinaturas(ownerId);
+                case "patrimonio", "patrimônio" -> patrimonio.patrimonio(ownerId);
                 case "sincronizar", "sync" -> sync(ownerId);
                 case "help", "start", "ajuda" -> HELP;
                 default -> "Comando /" + cmd.name() + " não existe. Use /help para ver os comandos.";

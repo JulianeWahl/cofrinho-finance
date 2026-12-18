@@ -36,6 +36,7 @@ class TelegramWebhookRegistrar {
             Map.of("command", "resumo", "description", "Resumo do mês: /resumo ou /resumo novembro"),
             Map.of("command", "fatura", "description", "Faturas dos cartões"),
             Map.of("command", "assinaturas", "description", "Assinaturas e próximas cobranças"),
+            Map.of("command", "patrimonio", "description", "Patrimônio, reserva e vencimentos"),
             Map.of("command", "sincronizar", "description", "Buscar lançamentos dos bancos conectados"),
             Map.of("command", "contas", "description", "Contas e saldo atual"),
             Map.of("command", "categorias", "description", "Listar categorias"),

@@ -20,34 +20,41 @@ import com.cofrinhofinance.installment.InstallmentDtos.Status;
 import com.cofrinhofinance.installment.InstallmentService;
 import com.cofrinhofinance.owner.Owner;
 import com.cofrinhofinance.owner.OwnerRepository;
+import com.cofrinhofinance.patrimonio.Investimento;
+import com.cofrinhofinance.patrimonio.InvestimentoService;
 import com.cofrinhofinance.recurring.SubscriptionDtos.SubscriptionResponse;
 import com.cofrinhofinance.recurring.SubscriptionService;
 
 /**
  * Avisos diários pelo Telegram (padrão: 8h no fuso do app) para quem tem o chat ligado:
  * fatura fechada vencendo em até 3 dias, assinatura que cobra amanhã e última parcela
- * de um parcelamento. Sem nada a avisar, nenhuma mensagem é enviada.
+ * de um parcelamento, investimento que vence em 30, 7 ou 1 dia ou hoje. Sem nada a avisar, nenhuma mensagem é enviada.
  */
 @Component
 class DailyNotices {
 
     private static final Logger log = LoggerFactory.getLogger(DailyNotices.class);
     static final int DIAS_FATURA = 3;
+    /** Avisa o vencimento de investimento com esta antecedência (em dias). */
+    static final java.util.Set<Long> DIAS_INVESTIMENTO = java.util.Set.of(30L, 7L, 1L, 0L);
     private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
 
     private final OwnerRepository owners;
     private final CardService cards;
     private final SubscriptionService subscriptions;
     private final InstallmentService installments;
+    private final InvestimentoService investimentos;
     private final TelegramSender sender;
     private final Clock clock;
 
     DailyNotices(OwnerRepository owners, CardService cards, SubscriptionService subscriptions,
-                 InstallmentService installments, TelegramSender sender, Clock clock) {
+                 InstallmentService installments, InvestimentoService investimentos, TelegramSender sender,
+                 Clock clock) {
         this.owners = owners;
         this.cards = cards;
         this.subscriptions = subscriptions;
         this.installments = installments;
+        this.investimentos = investimentos;
         this.sender = sender;
         this.clock = clock;
     }
@@ -74,8 +81,10 @@ class DailyNotices {
 
     /** O texto dos avisos de hoje, ou null se não há nada a avisar. */
     String mensagem(Long ownerId) {
-        List<String> linhas = linhas(LocalDate.now(clock), cards.list(ownerId),
+        LocalDate hoje = LocalDate.now(clock);
+        List<String> linhas = linhas(hoje, cards.list(ownerId),
                 subscriptions.list(ownerId).itens(), installments.list(ownerId, Status.ATIVO).itens());
+        linhas.addAll(vencimentos(hoje, investimentos.vencendo(ownerId)));
         if (linhas.isEmpty()) {
             return null;
         }
@@ -101,6 +110,22 @@ class DailyNotices {
             if (hoje.equals(p.ultimaParcela())) {
                 out.add("🎉 Hoje é a última parcela de " + p.descricao() + " ("
                         + MoneyFormat.format(p.valorParcela(), p.moeda()) + ")");
+            }
+        }
+        return out;
+    }
+
+    /** Investimentos que vencem daqui a 30, 7 ou 1 dia, ou hoje. */
+    static List<String> vencimentos(LocalDate hoje, List<Investimento> investimentos) {
+        List<String> out = new ArrayList<>();
+        for (Investimento i : investimentos) {
+            if (i.getVencimento() == null) {
+                continue;
+            }
+            long dias = java.time.temporal.ChronoUnit.DAYS.between(hoje, i.getVencimento());
+            if (DIAS_INVESTIMENTO.contains(dias)) {
+                out.add("📅 " + i.getNome() + " (" + MoneyFormat.format(i.getValor(), i.getMoeda()) + ") "
+                        + quando(dias, i.getVencimento()));
             }
         }
         return out;

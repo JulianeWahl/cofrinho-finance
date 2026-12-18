@@ -58,6 +58,10 @@ public class Account {
     @Column(name = "dia_vencimento")
     private Short diaVencimento;
 
+    /** Entra na reserva de emergência (tela Patrimônio). */
+    @Column(nullable = false)
+    private boolean reserva;
+
     protected Account() {
     }
 
@@ -100,6 +104,8 @@ public class Account {
     public BigDecimal getLimite() { return limite; }
     public Short getDiaFechamento() { return diaFechamento; }
     public Short getDiaVencimento() { return diaVencimento; }
+    public boolean isReserva() { return reserva; }
+    public void setReserva(boolean reserva) { this.reserva = reserva; }
 
     /** Muda os dados editáveis. Moeda e tipo ficam fixos (mudariam o sentido do histórico). */
     public void atualizar(String nome, BigDecimal saldoInicial, String instituicao, BigDecimal limite,

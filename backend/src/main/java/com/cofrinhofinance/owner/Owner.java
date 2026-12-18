@@ -40,6 +40,10 @@ public class Owner {
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm = Instant.now();
 
+    /** Quantos meses de gastos a reserva de emergência deveria cobrir. */
+    @Column(name = "reserva_meta_meses", nullable = false)
+    private short reservaMetaMeses = 6;
+
     protected Owner() {
     }
 
@@ -55,6 +59,8 @@ public class Owner {
     public String getSenhaHash() { return senhaHash; }
     public Long getTelegramChatId() { return telegramChatId; }
     public boolean isAdmin() { return admin; }
+    public int getReservaMetaMeses() { return reservaMetaMeses; }
+    public void setReservaMetaMeses(int meses) { this.reservaMetaMeses = (short) meses; }
     public Instant getEmailConfirmadoEm() { return emailConfirmadoEm; }
     public boolean isEmailConfirmado() { return emailConfirmadoEm != null; }
     public Instant getCriadoEm() { return criadoEm; }

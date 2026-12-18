@@ -20,6 +20,9 @@ public interface PluggyApi {
     /** Lançamentos de uma conta no período (todas as páginas). */
     List<Transaction> transactions(String accountId, LocalDate from, LocalDate to);
 
+    /** Investimentos do login (todas as páginas). Banco sem investimentos: lista vazia. */
+    List<Investment> investments(String itemId);
+
     /** Pede à Pluggy para buscar dados novos no banco (assíncrono do lado dela). */
     void refresh(String itemId);
 
@@ -45,5 +48,17 @@ public interface PluggyApi {
      */
     record Transaction(String id, String descricao, BigDecimal valor, LocalDate data, String tipo, String status,
             String moeda) {
+    }
+
+    /**
+     * @param tipo       FIXED_INCOME, MUTUAL_FUND, SECURITY, EQUITY, ETF, COE ou OTHER
+     * @param subtipo    ex.: CDB, LCI, TREASURY, RETIREMENT, MULTIMARKET_FUND (pode vir nulo)
+     * @param saldo      quanto vale hoje (balance)
+     * @param aplicado   quanto foi aplicado (amountOriginal), se o banco informar
+     * @param taxa       como o banco descreve a taxa ("110% do CDI"), montada de rate/rateType/fixedAnnualRate
+     * @param status     ACTIVE, PENDING ou TOTAL_WITHDRAWAL
+     */
+    record Investment(String id, String nome, String tipo, String subtipo, String moeda, BigDecimal saldo,
+            BigDecimal aplicado, LocalDate dataAplicacao, LocalDate vencimento, String taxa, String status) {
     }
 }

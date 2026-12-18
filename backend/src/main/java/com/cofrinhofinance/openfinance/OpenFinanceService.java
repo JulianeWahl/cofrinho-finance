@@ -23,6 +23,7 @@ import com.cofrinhofinance.config.AppProperties;
 import com.cofrinhofinance.importacao.ExtratoLinha;
 import com.cofrinhofinance.importacao.ImportService;
 import com.cofrinhofinance.owner.OwnerRepository;
+import com.cofrinhofinance.patrimonio.InvestimentoService;
 import com.cofrinhofinance.transaction.Origem;
 
 /**
@@ -44,17 +45,20 @@ public class OpenFinanceService {
     private final OwnerRepository owners;
     private final AccountService accounts;
     private final ImportService importador;
+    private final InvestimentoService investimentos;
     private final Clock clock;
     private final ZoneId zona;
 
     public OpenFinanceService(PluggyApi pluggy, AppProperties props, BankConnectionRepository conexoes,
-            OwnerRepository owners, AccountService accounts, ImportService importador, Clock clock) {
+            OwnerRepository owners, AccountService accounts, ImportService importador,
+            InvestimentoService investimentos, Clock clock) {
         this.pluggy = pluggy;
         this.config = props.pluggy();
         this.conexoes = conexoes;
         this.owners = owners;
         this.accounts = accounts;
         this.importador = importador;
+        this.investimentos = investimentos;
         this.clock = clock;
         this.zona = props.timezone();
     }
@@ -74,7 +78,11 @@ public class OpenFinanceService {
     public record ContaSincronizada(String nome, String accountNome, int importadas, int parecidas, int jaExistiam) {
     }
 
-    public record Sincronizacao(int importadas, List<ContaSincronizada> contas, List<String> avisos) {
+    /**
+     * @param investimentos quantos investimentos a conexão tem agora (null se não deu para buscar)
+     */
+    public record Sincronizacao(int importadas, List<ContaSincronizada> contas, Integer investimentos,
+            List<String> avisos) {
     }
 
     // ---------------------------------------------------------------- operações
@@ -183,17 +191,34 @@ public class OpenFinanceService {
         if (resultado.isEmpty()) {
             avisos.add("Nenhuma conta ligada: escolha qual conta do cofrinho recebe cada conta do banco.");
         }
+        Integer investidos = sincronizarInvestimentos(ownerId, c, avisos);
         c.sincronizado(Instant.now(clock));
-        return new Sincronizacao(total, resultado, avisos);
+        return new Sincronizacao(total, resultado, investidos, avisos);
     }
 
-    /** Desconecta na Pluggy e apaga a conexão. Os lançamentos já importados ficam. */
+    /** Investimentos não dependem de ligar contas: vêm todos. Se a Pluggy falhar aqui, os lançamentos ficam. */
+    private Integer sincronizarInvestimentos(Long ownerId, BankConnection c, List<String> avisos) {
+        List<PluggyApi.Investment> doBanco;
+        try {
+            doBanco = pluggy.investments(c.getItemId());
+        } catch (BusinessException | NotFoundException e) {
+            avisos.add("Não consegui buscar os investimentos agora; os que já estavam aqui ficam como estavam.");
+            return null;
+        }
+        return investimentos.sincronizar(ownerId, c.getId(), doBanco.stream()
+                .map(i -> new InvestimentoService.DaPluggy(i.id(), i.nome(), i.tipo(), i.subtipo(), i.moeda(),
+                        i.saldo(), i.aplicado(), i.dataAplicacao(), i.vencimento(), i.taxa(), i.status()))
+                .toList());
+    }
+
+    /** Desconecta na Pluggy e apaga a conexão. Os lançamentos já importados ficam; os investimentos dela, não. */
     @Transactional
     public void excluir(Long ownerId, Long conexaoId) {
         BankConnection c = exigir(ownerId, conexaoId);
         if (config.configurado()) {
             pluggy.delete(c.getItemId());
         }
+        investimentos.excluirDaConexao(c.getId());
         conexoes.delete(c);
     }
 

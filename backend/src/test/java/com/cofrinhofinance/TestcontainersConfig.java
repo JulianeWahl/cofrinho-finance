@@ -29,4 +29,11 @@ public class TestcontainersConfig {
     CaixaDeEmails caixaDeEmails() {
         return new CaixaDeEmails();
     }
+
+    /** Séries do Banco Central fixas, sem internet. */
+    @Bean
+    @Primary
+    BcbDeMentira bcbDeMentira() {
+        return new BcbDeMentira();
+    }
 }

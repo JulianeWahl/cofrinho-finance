@@ -76,6 +76,11 @@ class PluggyHttpClient implements PluggyApi {
             String type, String status, String currencyCode) {
     }
 
+    record InvestmentResponse(String id, String name, String type, String subtype, String currencyCode,
+            BigDecimal balance, BigDecimal amount, BigDecimal amountOriginal, String purchaseDate, String issueDate,
+            String date, String dueDate, BigDecimal rate, String rateType, BigDecimal fixedAnnualRate, String status) {
+    }
+
     // -------------------------------------------------------------- operações
 
     @Override
@@ -128,6 +133,59 @@ class PluggyHttpClient implements PluggyApi {
             query = p.next() == null || p.next().isBlank() ? null : p.next();
         }
         return todas;
+    }
+
+    /** GET /investments com paginação por número de página. */
+    @Override
+    public List<Investment> investments(String itemId) {
+        List<Investment> todos = new ArrayList<>();
+        for (int pagina = 1; pagina <= MAX_PAGINAS; pagina++) {
+            int n = pagina;
+            Page<InvestmentResponse> p = autenticado(() -> http.get()
+                    .uri("/investments?itemId={id}&page={p}&pageSize=500", itemId, n)
+                    .header("X-API-KEY", chave()).retrieve()
+                    .body(new org.springframework.core.ParameterizedTypeReference<Page<InvestmentResponse>>() {
+                    }));
+            if (p == null || p.results() == null) {
+                break;
+            }
+            for (InvestmentResponse i : p.results()) {
+                todos.add(investimento(i));
+            }
+            if (p.totalPages() == null || pagina >= p.totalPages()) {
+                break;
+            }
+        }
+        return todos;
+    }
+
+    static Investment investimento(InvestmentResponse i) {
+        LocalDate aplicacao = data(i.purchaseDate()) != null ? data(i.purchaseDate()) : data(i.issueDate());
+        BigDecimal saldo = i.balance() != null ? i.balance() : i.amount();
+        return new Investment(i.id(), i.name(), i.type(), i.subtype(), i.currencyCode(), saldo, i.amountOriginal(),
+                aplicacao, data(i.dueDate()), taxa(i.rate(), i.rateType(), i.fixedAnnualRate()), i.status());
+    }
+
+    /** "110% do CDI", "IPCA + 6%", "12,5% ao ano" ou null. */
+    static String taxa(BigDecimal rate, String rateType, BigDecimal fixa) {
+        java.text.DecimalFormat f = new java.text.DecimalFormat("0.##",
+                java.text.DecimalFormatSymbols.getInstance(java.util.Locale.of("pt", "BR")));
+        String tipo = rateType == null ? null : rateType.strip().toUpperCase(java.util.Locale.ROOT);
+        boolean temIndice = tipo != null && !tipo.isEmpty() && !"PRE_FIXADO".equals(tipo) && !"PREFIXADO".equals(tipo);
+        if (temIndice && rate != null && rate.signum() > 0 && (fixa == null || fixa.signum() == 0)) {
+            return f.format(rate) + "% do " + tipo;
+        }
+        if (temIndice && fixa != null && fixa.signum() > 0) {
+            return tipo + " + " + f.format(fixa) + "%";
+        }
+        if (fixa != null && fixa.signum() > 0) {
+            return f.format(fixa) + "% ao ano";
+        }
+        return null;
+    }
+
+    private static LocalDate data(String iso) {
+        return iso == null || iso.length() < 10 ? null : LocalDate.parse(iso.substring(0, 10));
     }
 
     @Override
