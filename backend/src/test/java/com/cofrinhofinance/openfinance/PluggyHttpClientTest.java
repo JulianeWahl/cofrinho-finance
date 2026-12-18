@@ -38,7 +38,7 @@ class PluggyHttpClientTest {
         server.start();
         String base = "http://127.0.0.1:" + server.getAddress().getPort();
         AppProperties props = new AppProperties(ZoneId.of("America/Sao_Paulo"), null, null, null, null,
-                new AppProperties.Pluggy("client-id", "client-secret", base, true));
+                new AppProperties.Pluggy("client-id", "client-secret", base, true), null, null, null);
         client = new PluggyHttpClient(props);
     }
 
@@ -147,14 +147,14 @@ class PluggyHttpClientTest {
     void errosViramMensagensSemVazarCredenciais() {
         assertThatThrownBy(() -> client.item("sumiu")).isInstanceOf(NotFoundException.class);
         AppProperties errado = new AppProperties(ZoneId.of("UTC"), null, null, null, null,
-                new AppProperties.Pluggy("client-id", "senha-errada", "http://127.0.0.1:" + server.getAddress().getPort(), true));
+                new AppProperties.Pluggy("client-id", "senha-errada", "http://127.0.0.1:" + server.getAddress().getPort(), true), null, null, null);
         assertThatThrownBy(() -> new PluggyHttpClient(errado).connectToken(null))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage(PluggyHttpClient.INDISPONIVEL)
                 .hasMessageNotContaining("senha-errada")
                 .hasMessageNotContaining("PLUGGY_");
         AppProperties semConfig = new AppProperties(ZoneId.of("UTC"), null, null, null, null,
-                new AppProperties.Pluggy(null, null, "http://127.0.0.1:1", true));
+                new AppProperties.Pluggy(null, null, "http://127.0.0.1:1", true), null, null, null);
         assertThatThrownBy(() -> new PluggyHttpClient(semConfig).connectToken(null))
                 .isInstanceOf(BusinessException.class).hasMessage(PluggyHttpClient.INDISPONIVEL);
     }
@@ -162,7 +162,7 @@ class PluggyHttpClientTest {
     @Test
     void foraDoAr() {
         AppProperties fora = new AppProperties(ZoneId.of("UTC"), null, null, null, null,
-                new AppProperties.Pluggy("a", "b", "http://127.0.0.1:1", true));
+                new AppProperties.Pluggy("a", "b", "http://127.0.0.1:1", true), null, null, null);
         assertThatThrownBy(() -> new PluggyHttpClient(fora).connectToken(null))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("Não consegui falar com a Pluggy");
     }

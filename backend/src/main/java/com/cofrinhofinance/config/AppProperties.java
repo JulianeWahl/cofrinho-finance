@@ -18,7 +18,24 @@ public record AppProperties(
         @DefaultValue Jwt jwt,
         @DefaultValue Cors cors,
         @DefaultValue Telegram telegram,
-        @DefaultValue Pluggy pluggy) {
+        @DefaultValue Pluggy pluggy,
+        @DefaultValue Mail mail,
+        @DefaultValue("CONVITE") ModoCadastro cadastro,
+        @DefaultValue("http://localhost:5173") String url) {
+
+    /** Quem pode criar conta: qualquer pessoa, só quem tem convite, ou ninguém. */
+    public enum ModoCadastro { ABERTO, CONVITE, FECHADO }
+
+    /**
+     * SMTP para os códigos por e-mail (no Gmail: smtp.gmail.com, porta 587, senha de app).
+     * Sem host, os e-mails não saem e o código aparece no log (só para desenvolvimento).
+     */
+    public record Mail(String host, @DefaultValue("587") int port, String username, String password, String from) {
+
+        public boolean configurado() {
+            return host != null && !host.isBlank();
+        }
+    }
 
     /**
      * Open Finance pela Pluggy (opcional). Sem clientId/clientSecret, a conexão

@@ -1,5 +1,7 @@
 package com.cofrinhofinance.owner;
 
+import java.time.Instant;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -27,6 +29,17 @@ public class Owner {
     @Column(name = "telegram_chat_id")
     private Long telegramChatId;
 
+    /** Pode gerar convites de cadastro. O primeiro usuário (o do .env) é admin. */
+    @Column(nullable = false)
+    private boolean admin;
+
+    /** Null enquanto a pessoa não digitou o código enviado ao e-mail: sem isso, não entra. */
+    @Column(name = "email_confirmado_em")
+    private Instant emailConfirmadoEm;
+
+    @Column(name = "criado_em", nullable = false, updatable = false)
+    private Instant criadoEm = Instant.now();
+
     protected Owner() {
     }
 
@@ -41,8 +54,20 @@ public class Owner {
     public String getEmail() { return email; }
     public String getSenhaHash() { return senhaHash; }
     public Long getTelegramChatId() { return telegramChatId; }
+    public boolean isAdmin() { return admin; }
+    public Instant getEmailConfirmadoEm() { return emailConfirmadoEm; }
+    public boolean isEmailConfirmado() { return emailConfirmadoEm != null; }
+    public Instant getCriadoEm() { return criadoEm; }
 
     public void setNome(String nome) { this.nome = nome; }
     public void setSenhaHash(String senhaHash) { this.senhaHash = senhaHash; }
     public void setTelegramChatId(Long telegramChatId) { this.telegramChatId = telegramChatId; }
+    public void setAdmin(boolean admin) { this.admin = admin; }
+
+    /** Só a primeira confirmação conta. */
+    public void confirmarEmail(Instant quando) {
+        if (emailConfirmadoEm == null) {
+            emailConfirmadoEm = quando;
+        }
+    }
 }

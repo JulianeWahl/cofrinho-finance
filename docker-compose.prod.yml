@@ -46,6 +46,7 @@ services:
     environment:
       CORS_ALLOWED_ORIGINS: https://${DOMAIN:?defina DOMAIN no .env}
       TELEGRAM_WEBHOOK_URL: https://${DOMAIN}/api/integration/telegram-webhook
+      APP_URL: https://${DOMAIN}
     labels:
       - traefik.enable=true
       - traefik.http.routers.api.rule=Host(`${DOMAIN}`) && PathPrefix(`/api`)

@@ -38,6 +38,17 @@ spring:
 
 app:
   timezone: ${TZ:America/Sao_Paulo}
+  # quem pode criar conta: ABERTO, CONVITE (só com link de um admin) ou FECHADO
+  cadastro: ${CADASTRO:CONVITE}
+  # endereço do frontend, para os links de convite
+  url: ${APP_URL:http://localhost:5173}
+  mail:
+    # SMTP dos códigos por e-mail; vazio = os códigos só aparecem no log (desenvolvimento)
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}
   admin:
     name: ${ADMIN_NAME:}
     email: ${ADMIN_EMAIL:}

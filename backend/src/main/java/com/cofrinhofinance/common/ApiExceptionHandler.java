@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.cofrinhofinance.auth.EmailNaoConfirmadoException;
 import com.cofrinhofinance.auth.InvalidCredentialsException;
 import com.cofrinhofinance.auth.TooManyLoginAttemptsException;
 
@@ -41,6 +42,19 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     ProblemDetail conflict(ConflictException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    ProblemDetail forbidden(ForbiddenException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    /** A tela de login usa o "codigo" para levar à confirmação do e-mail. */
+    @ExceptionHandler(EmailNaoConfirmadoException.class)
+    ProblemDetail emailNaoConfirmado(EmailNaoConfirmadoException ex) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        p.setProperty("codigo", "EMAIL_NAO_CONFIRMADO");
+        return p;
     }
 
     @ExceptionHandler(InvalidCredentialsException.class)

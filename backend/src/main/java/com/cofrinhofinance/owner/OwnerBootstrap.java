@@ -1,5 +1,6 @@
 package com.cofrinhofinance.owner;
 
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -16,8 +17,9 @@ import com.cofrinhofinance.category.CategoryService;
 import com.cofrinhofinance.config.AppProperties;
 
 /**
- * Garante que o usuário inicial exista, usando ADMIN_* e TELEGRAM_CHAT_ID do ambiente.
- * O ambiente é a fonte da verdade: mudar ADMIN_PASSWORD e reiniciar troca a senha.
+ * Cria o primeiro usuário (admin, e-mail já confirmado) a partir de ADMIN_* quando o banco
+ * ainda não tem ninguém. Depois disso o .env não mexe mais em nome nem senha: eles são
+ * trocados pelo app. O TELEGRAM_CHAT_ID continua valendo para esse usuário.
  */
 @Component
 class OwnerBootstrap implements ApplicationRunner {
@@ -48,17 +50,21 @@ class OwnerBootstrap implements ApplicationRunner {
 
         Owner owner = owners.findByEmail(email).orElse(null);
         if (owner == null) {
+            if (owners.count() > 0) {
+                log.info("Já existem usuários: ADMIN_EMAIL={} não é criado de novo.", email);
+                return;
+            }
             if (!hasPassword) {
                 log.warn("ADMIN_PASSWORD vazio: usuário inicial {} não será criado.", email);
                 return;
             }
             String nome = StringUtils.hasText(admin.name()) ? admin.name().trim() : email;
-            owner = owners.save(new Owner(nome, email, encoder.encode(admin.password())));
-            log.info("Usuário inicial {} criado.", email);
+            owner = new Owner(nome, email, encoder.encode(admin.password()));
+            owner.setAdmin(true);
+            owner.confirmarEmail(Instant.now());
+            owner = owners.save(owner);
+            log.info("Usuário inicial {} criado (admin).", email);
             categorias.criarPadrao(owner.getId());
-        } else if (hasPassword && !encoder.matches(admin.password(), owner.getSenhaHash())) {
-            owner.setSenhaHash(encoder.encode(admin.password()));
-            log.info("Senha do usuário {} atualizada a partir de ADMIN_PASSWORD.", email);
         }
 
         if (admin.telegramChatId() != null && !Objects.equals(admin.telegramChatId(), owner.getTelegramChatId())) {

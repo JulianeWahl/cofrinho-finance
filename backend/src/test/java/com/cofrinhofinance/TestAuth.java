@@ -40,8 +40,9 @@ public final class TestAuth {
     /** Cria outro usuário (com as categorias padrão, como um cadastro novo) e devolve o MockMvc logado nele. */
     public static MockMvc novoUsuario(WebApplicationContext context, String email) throws Exception {
         String senha = "senha-do-" + email;
-        Owner o = context.getBean(OwnerRepository.class)
-                .save(new Owner("Usuário " + email, email, context.getBean(PasswordEncoder.class).encode(senha)));
+        Owner novo = new Owner("Usuário " + email, email, context.getBean(PasswordEncoder.class).encode(senha));
+        novo.confirmarEmail(java.time.Instant.now());
+        Owner o = context.getBean(OwnerRepository.class).save(novo);
         context.getBean(CategoryService.class).criarPadrao(o.getId());
         return authenticatedMvc(context, email, senha);
     }
