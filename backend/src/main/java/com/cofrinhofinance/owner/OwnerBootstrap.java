@@ -2,7 +2,6 @@ package com.cofrinhofinance.owner;
 
 import java.time.Instant;
 import java.util.Locale;
-import java.util.Objects;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,7 +18,7 @@ import com.cofrinhofinance.config.AppProperties;
 /**
  * Cria o primeiro usuário (admin, e-mail já confirmado) a partir de ADMIN_* quando o banco
  * ainda não tem ninguém. Depois disso o .env não mexe mais em nome nem senha: eles são
- * trocados pelo app. O TELEGRAM_CHAT_ID continua valendo para esse usuário.
+ * trocados pelo app. O TELEGRAM_CHAT_ID vira o chat vinculado desse usuário.
  */
 @Component
 class OwnerBootstrap implements ApplicationRunner {
@@ -62,14 +61,11 @@ class OwnerBootstrap implements ApplicationRunner {
             owner = new Owner(nome, email, encoder.encode(admin.password()));
             owner.setAdmin(true);
             owner.confirmarEmail(Instant.now());
+            // o chat do .env já nasce vinculado; depois disso, vincular e desvincular é pelo app
+            owner.setTelegramChatId(admin.telegramChatId());
             owner = owners.save(owner);
             log.info("Usuário inicial {} criado (admin).", email);
             categorias.criarPadrao(owner.getId());
-        }
-
-        if (admin.telegramChatId() != null && !Objects.equals(admin.telegramChatId(), owner.getTelegramChatId())) {
-            owner.setTelegramChatId(admin.telegramChatId());
-            log.info("telegram_chat_id do usuário {} atualizado.", email);
         }
     }
 }

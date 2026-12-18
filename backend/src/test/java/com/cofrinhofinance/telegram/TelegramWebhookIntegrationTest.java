@@ -84,11 +84,11 @@ class TelegramWebhookIntegrationTest {
     }
 
     @Test
-    void ignoraChatNaoAutorizadoSemResponder() throws Exception {
+    void chatSemVinculoSoRecebeComoVincular() throws Exception {
         criarConta("Nubank", Moeda.BRL);
         send(9999, "/gasto 10 Mercado")
                 .andExpect(status().isOk())
-                .andExpect(content().string(""));
+                .andExpect(jsonPath("$.text").value(VinculoService.COMO_VINCULAR));
         assertThat(transacoes()).isEmpty();
     }
 
