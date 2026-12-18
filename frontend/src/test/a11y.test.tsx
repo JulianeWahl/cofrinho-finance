@@ -34,7 +34,6 @@ import {
   ToastProvider,
   useToast,
 } from '../components/ui'
-import { PatrimonioPreview } from '../pages/previa/PatrimonioPreview'
 import { PotesPreview } from '../pages/previa/PotesPreview'
 import { polyfillDom } from './dom'
 
@@ -259,8 +258,8 @@ describe('teclado', () => {
     expect(educada.textContent).not.toContain('Não deu')
   })
 
-  it('prévias de Patrimônio e Potes: selo primeiro, barras com nome e sem violações', async () => {
-    for (const Tela of [PatrimonioPreview, PotesPreview]) {
+  it('prévia de Potes: selo primeiro, barras com nome e sem violações', async () => {
+    for (const Tela of [PotesPreview]) {
       const { unmount } = montar(<Tela />)
       const selo = screen.getByText('Prévia: dados de exemplo')
       const titulo = screen.getByRole('heading', { level: 1 })

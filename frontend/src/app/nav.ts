@@ -15,7 +15,7 @@ export interface Section {
 /** As quatro seções do app (menu lateral e barra inferior do celular). */
 export const SECTIONS: Section[] = [
   { id: 'panorama', label: 'Panorama', route: '/panorama', icon: IconChart },
-  { id: 'patrimonio', label: 'Patrimônio', route: '/patrimonio', icon: IconCoins, soon: true },
+  { id: 'patrimonio', label: 'Patrimônio', route: '/patrimonio', icon: IconCoins },
   { id: 'potes', label: 'Potes', route: '/potes', icon: IconJar, soon: true },
   { id: 'bot', label: 'Bot', route: '/bot', icon: IconBot },
 ]

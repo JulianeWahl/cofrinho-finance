@@ -488,3 +488,115 @@ export interface BotInfo {
   /** o chat do Telegram desta conta já está ligado */
   vinculado: boolean
 }
+
+// ------------------------------------------------------------- patrimônio
+
+export type TipoInvestimento =
+  | 'RENDA_FIXA'
+  | 'TESOURO'
+  | 'FUNDO'
+  | 'ACOES'
+  | 'PREVIDENCIA'
+  | 'CRIPTO'
+  | 'CONTA_REMUNERADA'
+  | 'OUTRO'
+
+export interface Investimento {
+  id: number
+  origem: 'MANUAL' | 'PLUGGY'
+  nome: string
+  tipo: TipoInvestimento
+  tipoRotulo: string
+  moeda: Moeda
+  valor: number
+  valorAplicado: number | null
+  dataAplicacao: string | null
+  vencimento: string | null
+  taxa: string | null
+  reserva: boolean
+  /** banco de onde veio (só os da Pluggy) */
+  banco: string | null
+  atualizadoEm: string
+}
+
+export interface InvestimentoRequest {
+  nome: string
+  tipo: TipoInvestimento
+  moeda: Moeda
+  valor: number
+  valorAplicado: number | null
+  dataAplicacao: string | null
+  vencimento: string | null
+  taxa: string | null
+}
+
+export interface Cotacao {
+  /** reais por euro (PTAX) */
+  valor: number
+  data: string
+}
+
+export interface PatrimonioResumo {
+  totalBrl: number
+  brl: number
+  eur: number
+  eurEmBrl: number | null
+  cotacao: Cotacao | null
+  contasBrl: number
+  contasEur: number
+  investidoBrl: number
+  investidoEur: number
+  variacaoMes: number | null
+  contas: { id: number; nome: string; moeda: Moeda; saldo: number; reserva: boolean }[]
+  porTipo: { tipo: TipoInvestimento; rotulo: string; moeda: Moeda; valor: number; emBrl: number | null; quantidade: number }[]
+  reserva: {
+    valorBrl: number
+    gastoMensal: number | null
+    mesesDeGasto: number
+    meses: number | null
+    metaMeses: number
+    itens: number
+  }
+  vencimentos: { id: number; nome: string; data: string; dias: number; moeda: Moeda; valor: number }[]
+}
+
+export interface PontoEvolucao {
+  mes: string
+  contasBrl: number
+  contasEur: number
+  investidoBrl: number | null
+  investidoEur: number | null
+  cotacao: number | null
+  contasEmBrl: number
+  investidoEmBrl: number | null
+  totalBrl: number
+}
+
+export interface EvolucaoPatrimonio {
+  meses: PontoEvolucao[]
+  investimentosDesde: string | null
+}
+
+export interface RendimentoPatrimonio {
+  aplicado: number
+  valor: number
+  carteira: number | null
+  cdi: number | null
+  ipca: number | null
+  seFosseCdi: number | null
+  ipcaAte: string | null
+  itens: {
+    id: number
+    nome: string
+    tipoRotulo: string
+    desde: string
+    aplicado: number
+    valor: number
+    rendeu: number
+    cdi: number
+    ipca: number
+  }[]
+  semDados: number
+  emEuro: number
+  indices: { mes: string; cdi: number; ipca: number | null }[]
+}

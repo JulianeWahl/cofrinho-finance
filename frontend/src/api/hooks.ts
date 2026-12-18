@@ -10,9 +10,11 @@ import type {
   CategoryComparison,
   CategoryTreeNode,
   Convite,
+  EvolucaoPatrimonio,
   Heatmap,
   Insights,
   InstallmentList,
+  Investimento,
   InvoiceDetail,
   InvoiceSummary,
   Monthly,
@@ -20,7 +22,9 @@ import type {
   OpenFinanceStatus,
   Owner,
   Page,
+  PatrimonioResumo,
   PreviaImportacao,
+  RendimentoPatrimonio,
   ScopeParams,
   Sincronizacao,
   SpendingPace,
@@ -259,6 +263,24 @@ export function useBotInfo(esperandoVinculo = false) {
 /** Convites de cadastro (só admin). */
 export function useConvites(enabled: boolean) {
   return useQuery({ queryKey: ['convites'], queryFn: () => api<Convite[]>('/admin/convites'), enabled })
+}
+
+// ------------------------------------------------------------- patrimônio
+
+export function usePatrimonio() {
+  return useQuery({ queryKey: ['patrimonio'], queryFn: () => api<PatrimonioResumo>('/patrimonio') })
+}
+
+export function useEvolucaoPatrimonio() {
+  return useQuery({ queryKey: ['patrimonio', 'evolucao'], queryFn: () => api<EvolucaoPatrimonio>('/patrimonio/evolucao') })
+}
+
+export function useRendimento() {
+  return useQuery({ queryKey: ['patrimonio', 'rendimento'], queryFn: () => api<RendimentoPatrimonio>('/patrimonio/rendimento') })
+}
+
+export function useInvestimentos() {
+  return useQuery({ queryKey: ['investimentos'], queryFn: () => api<Investimento[]>('/investimentos') })
 }
 
 export function useOpenFinance() {

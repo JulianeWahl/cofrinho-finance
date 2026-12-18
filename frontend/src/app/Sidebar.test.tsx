@@ -48,7 +48,7 @@ describe('menu lateral recolhível', () => {
     expect(alvo?.tagName).toBe('NAV')
     // aberto: ícone + nome
     expect(within(alvo!).getByRole('link', { name: /Panorama/ }).textContent).toContain('Panorama')
-    expect(within(alvo!).getByRole('link', { name: /Patrimônio/ }).textContent).toContain('em breve')
+    expect(within(alvo!).getByRole('link', { name: /Potes/ }).textContent).toContain('em breve')
   })
 
   it('recolhe no clique, lembra no localStorage e os ícones ganham nome acessível', () => {
