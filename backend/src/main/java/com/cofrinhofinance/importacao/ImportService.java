@@ -97,7 +97,7 @@ public class ImportService {
     public Previa previa(Long ownerId, Account account, List<ExtratoLinha> linhas, Arquivo info, List<String> avisos) {
         CategorySuggester sugestor = sugestor(ownerId);
         Map<Long, String> icones = new java.util.HashMap<>();
-        categories.findAll().forEach(c -> icones.put(c.getId(), c.getIcone()));
+        categories.findByOwnerIdOrderByTipoAscNomeAsc(ownerId).forEach(c -> icones.put(c.getId(), c.getIcone()));
         Set<String> existentes = linhas.isEmpty() ? Set.of()
                 : new HashSet<>(transactions.idsExternosExistentes(account.getId(),
                         linhas.stream().map(ExtratoLinha::idExterno).toList()));
@@ -150,8 +150,8 @@ public class ImportService {
     public Resultado confirmar(Long ownerId, ConfirmarRequest req, Origem origem) {
         Account account = accounts.require(ownerId, req.accountId());
         String prefixo = origem == Origem.OFX ? "ofx:" : "pluggy:";
-        Map<Long, Category> cats = categories.findAllById(
-                req.itens().stream().map(ItemImportar::categoryId).collect(Collectors.toSet()))
+        Map<Long, Category> cats = categories.findByIdInAndOwnerId(
+                req.itens().stream().map(ItemImportar::categoryId).collect(Collectors.toSet()), ownerId)
                 .stream().collect(Collectors.toMap(Category::getId, Function.identity()));
         Set<String> vistos = new HashSet<>();
         int importadas = 0;
@@ -193,8 +193,8 @@ public class ImportService {
     @Transactional
     public Automatica importarAutomatico(Long ownerId, Account account, List<ExtratoLinha> linhas, Origem origem) {
         Previa p = previa(ownerId, account, linhas, null, new ArrayList<>());
-        Map<Long, Category> cats = categories.findAllById(p.itens().stream().map(ItemPrevia::categoryId)
-                        .filter(java.util.Objects::nonNull).collect(Collectors.toSet()))
+        Map<Long, Category> cats = categories.findByIdInAndOwnerId(p.itens().stream().map(ItemPrevia::categoryId)
+                        .filter(java.util.Objects::nonNull).collect(Collectors.toSet()), ownerId)
                 .stream().collect(Collectors.toMap(Category::getId, Function.identity()));
         int importadas = 0;
         for (ItemPrevia i : p.itens()) {
@@ -209,7 +209,7 @@ public class ImportService {
     }
 
     private CategorySuggester sugestor(Long ownerId) {
-        List<CategorySuggester.Cat> cats = categories.findAllByOrderByTipoAscNomeAsc().stream()
+        List<CategorySuggester.Cat> cats = categories.findByOwnerIdOrderByTipoAscNomeAsc(ownerId).stream()
                 .map(c -> new CategorySuggester.Cat(c.getId(), c.getNome(), c.getTipo())).toList();
         List<CategorySuggester.Historico> hist = transactions
                 .historicoDeCategorias(ownerId, LocalDate.now(clock).minusMonths(MESES_HISTORICO)).stream()

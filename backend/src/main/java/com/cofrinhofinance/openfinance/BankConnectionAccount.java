@@ -3,6 +3,7 @@ package com.cofrinhofinance.openfinance;
 import java.math.BigDecimal;
 
 import com.cofrinhofinance.account.Account;
+import com.cofrinhofinance.owner.Dono;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,6 +27,10 @@ public class BankConnectionAccount {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "connection_id", nullable = false)
     private BankConnection connection;
+
+    /** Dono (vem da conexão e nunca muda). */
+    @Column(name = "owner_id", nullable = false, updatable = false)
+    private Long ownerId;
 
     @Column(name = "pluggy_account_id", nullable = false, unique = true)
     private String pluggyAccountId;
@@ -53,6 +58,7 @@ public class BankConnectionAccount {
 
     public BankConnectionAccount(BankConnection connection, String pluggyAccountId) {
         this.connection = connection;
+        this.ownerId = Dono.id(connection.getOwner());
         this.pluggyAccountId = pluggyAccountId;
     }
 
@@ -65,6 +71,9 @@ public class BankConnectionAccount {
     }
 
     public void ligar(Account account) {
+        if (account != null) {
+            Dono.manter(ownerId, Dono.id(account.getOwner()));
+        }
         this.account = account;
     }
 

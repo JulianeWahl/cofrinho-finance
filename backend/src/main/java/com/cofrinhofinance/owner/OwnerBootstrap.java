@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.cofrinhofinance.category.CategoryService;
 import com.cofrinhofinance.config.AppProperties;
 
 /**
@@ -26,10 +27,12 @@ class OwnerBootstrap implements ApplicationRunner {
     private final OwnerRepository owners;
     private final PasswordEncoder encoder;
     private final AppProperties.Admin admin;
+    private final CategoryService categorias;
 
-    OwnerBootstrap(OwnerRepository owners, PasswordEncoder encoder, AppProperties props) {
+    OwnerBootstrap(OwnerRepository owners, PasswordEncoder encoder, AppProperties props, CategoryService categorias) {
         this.owners = owners;
         this.encoder = encoder;
+        this.categorias = categorias;
         this.admin = props.admin();
     }
 
@@ -52,6 +55,7 @@ class OwnerBootstrap implements ApplicationRunner {
             String nome = StringUtils.hasText(admin.name()) ? admin.name().trim() : email;
             owner = owners.save(new Owner(nome, email, encoder.encode(admin.password())));
             log.info("Usuário inicial {} criado.", email);
+            categorias.criarPadrao(owner.getId());
         } else if (hasPassword && !encoder.matches(admin.password(), owner.getSenhaHash())) {
             owner.setSenhaHash(encoder.encode(admin.password()));
             log.info("Senha do usuário {} atualizada a partir de ADMIN_PASSWORD.", email);

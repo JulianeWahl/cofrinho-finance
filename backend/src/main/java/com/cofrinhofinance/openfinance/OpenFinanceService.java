@@ -148,8 +148,8 @@ public class OpenFinanceService {
     /** Busca os lançamentos novos das contas ligadas e importa os que ainda não estão no cofrinho. */
     @Transactional
     public Sincronizacao sincronizar(Long ownerId, Long conexaoId) {
+        BankConnection c = exigir(ownerId, conexaoId); // conexão de outra pessoa: 404 antes de tudo
         exigirConfigurado();
-        BankConnection c = exigir(ownerId, conexaoId);
         PluggyApi.Item item = pluggy.item(c.getItemId());
         c.atualizarStatus(item.banco(), item.status(), item.erro());
         atualizarContas(c);

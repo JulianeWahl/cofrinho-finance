@@ -42,12 +42,12 @@ public class TransactionService {
      * um grupo, inclui as subcategorias dele.
      */
     @Transactional(readOnly = true)
-    public TransactionFilter filter(Long accountId, Moeda moeda, Long categoryId, Tipo tipo, LocalDate from, LocalDate to,
+    public TransactionFilter filter(Long ownerId, Long accountId, Moeda moeda, Long categoryId, Tipo tipo, LocalDate from, LocalDate to,
                                     String q, boolean incluirOcultas) {
         if (from != null && to != null && from.isAfter(to)) {
             throw new BusinessException("Período inválido: 'from' é posterior a 'to'.");
         }
-        List<Long> categoryIds = categoryId == null ? List.of() : categories.idsComSubcategorias(categoryId);
+        List<Long> categoryIds = categoryId == null ? List.of() : categories.idsComSubcategorias(ownerId, categoryId);
         return new TransactionFilter(accountId, moeda, categoryIds, tipo, from, to, q, incluirOcultas);
     }
 
@@ -141,7 +141,7 @@ public class TransactionService {
     /** Valida conta (do owner), categoria e coerência do tipo; aplica padrões. */
     private Resolved resolve(Long ownerId, TransactionRequest req) {
         Account account = accounts.require(ownerId, req.accountId());
-        Category category = categories.require(req.categoryId());
+        Category category = categories.require(ownerId, req.categoryId());
         Tipo tipo = req.tipo() == null ? category.getTipo() : req.tipo();
         if (tipo != category.getTipo()) {
             throw new BusinessException("A categoria \"" + category.getNome() + "\" é de "

@@ -198,7 +198,7 @@ public class SubscriptionService {
 
     private Resolved resolve(Long ownerId, SubscriptionRequest req) {
         Account account = accounts.require(ownerId, req.accountId());
-        Category category = categories.require(req.categoryId());
+        Category category = categories.require(ownerId, req.categoryId());
         if (category.getTipo() != Tipo.DESPESA) {
             throw new BusinessException("Assinatura é uma despesa: escolha uma categoria de DESPESA.");
         }

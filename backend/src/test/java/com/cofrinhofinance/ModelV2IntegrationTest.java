@@ -101,7 +101,7 @@ class ModelV2IntegrationTest {
 
     @Test
     void categoriasTrazemGrupoEIcone() throws Exception {
-        Category alimentacao = categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc("Alimentação", Tipo.DESPESA)
+        Category alimentacao = categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), "Alimentação", Tipo.DESPESA)
                 .orElseThrow();
 
         mvc.perform(get("/api/categories").param("tipo", "DESPESA"))
@@ -182,7 +182,7 @@ class ModelV2IntegrationTest {
         Account b = accounts.save(new Account(admin, "B", Moeda.BRL, BigDecimal.ZERO));
         UUID id = transferir(a, b, "50.00", "2026-11-10");
         Long perna = transactions.findByTransferId(id).getFirst().getId();
-        Long mercado = categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc("Mercado", Tipo.DESPESA)
+        Long mercado = categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), "Mercado", Tipo.DESPESA)
                 .orElseThrow().getId();
 
         mvc.perform(put("/api/transactions/" + perna).contentType(MediaType.APPLICATION_JSON).content("""
@@ -197,7 +197,7 @@ class ModelV2IntegrationTest {
 
     private Transaction tx(Account account, String categoria, Tipo tipo, String valor, String data) {
         return transactions.save(new Transaction(account,
-                categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc(categoria, tipo).orElseThrow(),
+                categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), categoria, tipo).orElseThrow(),
                 tipo, new BigDecimal(valor), null, LocalDate.parse(data)));
     }
 

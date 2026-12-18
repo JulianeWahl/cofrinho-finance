@@ -116,8 +116,8 @@ class BotService {
             return switch (cmd.name()) {
                 case "gasto", "despesa" -> register(ownerId, cmd, Tipo.DESPESA);
                 case "entrada", "receita" -> register(ownerId, cmd, Tipo.RECEITA);
-                case "categorias" -> listCategories();
-                case "add-categoria" -> addCategory(cmd);
+                case "categorias" -> listCategories(ownerId);
+                case "add-categoria" -> addCategory(ownerId, cmd);
                 case "contas" -> listAccounts(ownerId);
                 case "add-conta" -> addAccount(ownerId, cmd);
                 case "parcelado", "parcela", "parcelar" -> installment(ownerId, cmd);
@@ -146,7 +146,7 @@ class BotService {
         List<String> rest = cmd.args().subList(1, cmd.args().size());
 
         Account account = resolveAccount(ownerId, cmd.account());
-        CategoryMatch match = matchCategory(rest, tipo);
+        CategoryMatch match = matchCategory(ownerId, rest, tipo);
         String descricao = match.descricao() == null ? null : truncate(match.descricao());
 
         transactions.create(ownerId,
@@ -179,7 +179,7 @@ class BotService {
             throw new IllegalArgumentException("Valor pequeno demais para " + n + " parcelas.");
         }
         Account account = cmd.account() != null ? resolveAccount(ownerId, cmd.account()) : defaultCard(ownerId);
-        CategoryMatch match = matchCategory(cmd.args().subList(2, cmd.args().size()), Tipo.DESPESA);
+        CategoryMatch match = matchCategory(ownerId, cmd.args().subList(2, cmd.args().size()), Tipo.DESPESA);
         String descricao = truncate(match.descricao() != null ? match.descricao() : match.category().nome());
 
         InstallmentResponse r = installments.create(ownerId,
@@ -265,8 +265,8 @@ class BotService {
     }
 
     /** Casa o maior prefixo (até 3 palavras) com uma categoria do tipo; o resto é a descrição. */
-    private CategoryMatch matchCategory(List<String> words, Tipo tipo) {
-        List<CategoryResponse> options = categories.list(tipo);
+    private CategoryMatch matchCategory(Long ownerId, List<String> words, Tipo tipo) {
+        List<CategoryResponse> options = categories.list(ownerId, tipo);
         for (int n = Math.min(MAX_CATEGORY_WORDS, words.size()); n >= 1; n--) {
             String candidate = CommandParser.normalize(String.join(" ", words.subList(0, n)));
             for (CategoryResponse c : options) {
@@ -285,8 +285,8 @@ class BotService {
 
     // ------------------------------------------------------------- categorias
 
-    private String listCategories() {
-        List<CategoryResponse> all = categories.list(null);
+    private String listCategories(Long ownerId) {
+        List<CategoryResponse> all = categories.list(ownerId, null);
         return "📂 Despesas: " + names(all, Tipo.DESPESA) + "\n💵 Receitas: " + names(all, Tipo.RECEITA);
     }
 
@@ -297,7 +297,7 @@ class BotService {
         return s.isEmpty() ? "(nenhuma)" : s;
     }
 
-    private String addCategory(Command cmd) {
+    private String addCategory(Long ownerId, Command cmd) {
         if (cmd.args().size() < 2) {
             return "Uso: /add_categoria <nome> <despesa|receita>\nex.: /add_categoria Pet despesa";
         }
@@ -309,7 +309,7 @@ class BotService {
                     "Tipo \"" + cmd.args().getLast() + "\" inválido. Use despesa ou receita.");
         };
         String nome = String.join(" ", cmd.args().subList(0, cmd.args().size() - 1));
-        CategoryResponse c = categories.create(nome, tipo);
+        CategoryResponse c = categories.create(ownerId, nome, tipo);
         return "✅ Categoria " + c.nome() + " (" + tipo.name().toLowerCase(Locale.ROOT) + ") criada";
     }
 

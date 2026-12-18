@@ -178,7 +178,7 @@ class AnalyticsIntegrationTest {
 
     private void tx(Account account, String categoria, Tipo tipo, String valor, String data) {
         transactions.save(new Transaction(account,
-                categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc(categoria, tipo).orElseThrow(),
+                categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), categoria, tipo).orElseThrow(),
                 tipo, new BigDecimal(valor), null, LocalDate.parse(data)));
     }
 }

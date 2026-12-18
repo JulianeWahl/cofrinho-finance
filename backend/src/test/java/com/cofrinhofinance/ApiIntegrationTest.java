@@ -209,7 +209,7 @@ class ApiIntegrationTest {
     }
 
     private long categoria(String nome, Tipo tipo) {
-        return categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc(nome, tipo).orElseThrow().getId();
+        return categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), nome, tipo).orElseThrow().getId();
     }
 
     private static long id(ResultActions result) throws Exception {

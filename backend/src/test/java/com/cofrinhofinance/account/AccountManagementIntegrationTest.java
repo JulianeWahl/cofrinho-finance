@@ -81,7 +81,7 @@ class AccountManagementIntegrationTest {
                 {"nome": "Corrente", "moeda": "BRL", "saldoInicial": 1000}""");
         long poupanca = conta("""
                 {"nome": "Poupança", "moeda": "BRL", "saldoInicial": 0}""");
-        long mercado = categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc("Mercado", Tipo.DESPESA).orElseThrow().getId();
+        long mercado = categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), "Mercado", Tipo.DESPESA).orElseThrow().getId();
 
         mvc.perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content("""
                 {"accountId": %d, "categoryId": %d, "tipo": "DESPESA", "valor": 50}""".formatted(corrente, mercado)))

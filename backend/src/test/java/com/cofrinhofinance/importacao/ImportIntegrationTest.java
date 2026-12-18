@@ -50,7 +50,7 @@ class ImportIntegrationTest {
     @Test
     void previaImportaEReimportarNaoDuplica() throws Exception {
         long conta = conta("Itaú", "0");
-        long transporte = categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc("Transporte", Tipo.DESPESA).orElseThrow().getId();
+        long transporte = categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), "Transporte", Tipo.DESPESA).orElseThrow().getId();
         // registrado à mão (pelo bot) antes de importar: mesmo valor, um dia depois
         postJson("/api/transactions", """
                 {"accountId": %d, "categoryId": %d, "valor": 23.50, "descricao": "uber", "data": "2026-11-16"}"""
@@ -124,7 +124,7 @@ class ImportIntegrationTest {
     @Test
     void confirmarRecusaIdForjadoEContaDeOutro() throws Exception {
         long conta = conta("Itaú", "0");
-        long mercado = categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc("Mercado", Tipo.DESPESA).orElseThrow().getId();
+        long mercado = categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), "Mercado", Tipo.DESPESA).orElseThrow().getId();
         postJson("/api/imports/ofx/confirm", """
                 {"accountId": %d, "itens": [{"idExterno": "pluggy:abc", "data": "2026-11-01", "valor": 10,
                  "tipo": "DESPESA", "descricao": "x", "categoryId": %d}]}""".formatted(conta, mercado))

@@ -118,7 +118,7 @@ class OpenFinanceIntegrationTest {
                 {"nome": "Itaú", "moeda": "BRL", "saldoInicial": 0}""");
         long cartao = conta("""
                 {"nome": "Black", "moeda": "BRL", "tipo": "CARTAO", "limite": 5000, "diaFechamento": 3, "diaVencimento": 10}""");
-        long mercado = categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc("Mercado", Tipo.DESPESA).orElseThrow().getId();
+        long mercado = categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), "Mercado", Tipo.DESPESA).orElseThrow().getId();
 
         mvc.perform(get("/api/open-finance"))
                 .andExpect(jsonPath("$.configurado").value(true))

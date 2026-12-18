@@ -26,6 +26,10 @@ public class Category {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Dono; null só nas linhas do MODELO, copiado para cada usuário novo. */
+    @Column(name = "owner_id", updatable = false)
+    private Long ownerId;
+
     @Column(nullable = false, length = 60)
     private String nome;
 
@@ -53,11 +57,15 @@ public class Category {
         this.tipo = tipo;
     }
 
-    /** Grupo (parent == null) ou subcategoria de {@code parent} (herda o tipo do grupo). */
-    public Category(String nome, Tipo tipo, Category parent, String icone, String cor) {
+    /** Grupo (parent == null) ou subcategoria de {@code parent} (herda o tipo e o dono do grupo). */
+    public Category(Long ownerId, String nome, Tipo tipo, Category parent, String icone, String cor) {
         if (parent != null && parent.getParent() != null) {
             throw new IllegalArgumentException("Categorias têm no máximo dois níveis");
         }
+        if (parent != null && !java.util.Objects.equals(parent.getOwnerId(), ownerId)) {
+            throw new IllegalArgumentException("A subcategoria precisa ser do mesmo dono do grupo");
+        }
+        this.ownerId = ownerId;
         this.nome = nome;
         this.tipo = parent == null ? tipo : parent.getTipo();
         this.parent = parent;
@@ -78,6 +86,7 @@ public class Category {
     }
 
     public Long getId() { return id; }
+    public Long getOwnerId() { return ownerId; }
     public String getNome() { return nome; }
     public Tipo getTipo() { return tipo; }
     public Category getParent() { return parent; }

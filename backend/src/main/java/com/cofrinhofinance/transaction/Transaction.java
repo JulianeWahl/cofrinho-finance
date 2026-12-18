@@ -10,6 +10,7 @@ import com.cofrinhofinance.account.Account;
 import com.cofrinhofinance.category.Category;
 import com.cofrinhofinance.common.Tipo;
 import com.cofrinhofinance.installment.InstallmentPlan;
+import com.cofrinhofinance.owner.Dono;
 import com.cofrinhofinance.recurring.RecurringPayment;
 
 import jakarta.persistence.Column;
@@ -42,6 +43,10 @@ public class Transaction {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "account_id", nullable = false)
     private Account account;
+
+    /** Dono (vem da conta e nunca muda; ver {@link Dono}). */
+    @Column(name = "owner_id", nullable = false, updatable = false)
+    private Long ownerId;
 
     /** Obrigatória, exceto em transferências. */
     @ManyToOne(fetch = FetchType.LAZY)
@@ -107,7 +112,7 @@ public class Transaction {
                                             String descricao, LocalDate data, Category category) {
         Transaction t = new Transaction();
         t.transferId = Objects.requireNonNull(transferId);
-        t.account = account;
+        t.setAccount(account);
         t.category = category;
         t.tipo = tipo;
         t.valor = valor;
@@ -117,7 +122,7 @@ public class Transaction {
     }
 
     public final void update(Account account, Category category, Tipo tipo, BigDecimal valor, String descricao, LocalDate data) {
-        this.account = account;
+        setAccount(account);
         this.category = Objects.requireNonNull(category, "category");
         this.tipo = tipo;
         this.valor = valor;
@@ -130,7 +135,7 @@ public class Transaction {
         if (!isTransferencia()) {
             throw new IllegalStateException("não é transferência");
         }
-        this.account = account;
+        setAccount(account);
         this.valor = valor;
         this.descricao = descricao;
         this.data = data;
@@ -173,7 +178,14 @@ public class Transaction {
     }
 
     public Long getId() { return id; }
+    private void setAccount(Account account) {
+        this.ownerId = Dono.manter(ownerId,
+                account == null ? null : Dono.id(account.getOwner()));
+        this.account = account;
+    }
+
     public Account getAccount() { return account; }
+    public Long getOwnerId() { return ownerId; }
     public Category getCategory() { return category; }
     public Tipo getTipo() { return tipo; }
     public BigDecimal getValor() { return valor; }

@@ -278,7 +278,7 @@ class TelegramWebhookIntegrationTest {
         criarConta("Nubank", Moeda.BRL);
         Account conta = accounts.findByOwnerIdOrderByIdAsc(admin.getId()).getFirst();
         subscriptions.create(admin.getId(), new SubscriptionRequest(conta.getId(),
-                categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc("Assinaturas", Tipo.DESPESA).orElseThrow().getId(),
+                categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), "Assinaturas", Tipo.DESPESA).orElseThrow().getId(),
                 "Streaming", new BigDecimal("39.90"), Periodicidade.MENSAL, LocalDate.now(clock).plusDays(1), true));
 
         send(CHAT, "/assinaturas").andExpect(jsonPath("$.text").value("""

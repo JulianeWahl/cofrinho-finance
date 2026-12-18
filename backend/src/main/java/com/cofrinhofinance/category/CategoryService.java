@@ -1,6 +1,7 @@
 package com.cofrinhofinance.category;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -25,19 +26,19 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public List<CategoryResponse> list(Tipo tipo) {
+    public List<CategoryResponse> list(Long ownerId, Tipo tipo) {
         List<Category> result = tipo == null
-                ? categories.findAllByOrderByTipoAscNomeAsc()
-                : categories.findByTipoOrderByNomeAsc(tipo);
+                ? categories.findByOwnerIdOrderByTipoAscNomeAsc(ownerId)
+                : categories.findByOwnerIdAndTipoOrderByNomeAsc(ownerId, tipo);
         return result.stream().map(CategoryResponse::of).toList();
     }
 
     /** Grupos (por tipo e nome) com as subcategorias de cada um. */
     @Transactional(readOnly = true)
-    public List<CategoryTreeNode> tree(Tipo tipo) {
+    public List<CategoryTreeNode> tree(Long ownerId, Tipo tipo) {
         List<Category> all = tipo == null
-                ? categories.findAllByOrderByTipoAscNomeAsc()
-                : categories.findByTipoOrderByNomeAsc(tipo);
+                ? categories.findByOwnerIdOrderByTipoAscNomeAsc(ownerId)
+                : categories.findByOwnerIdAndTipoOrderByNomeAsc(ownerId, tipo);
         Map<Long, List<Category>> filhos = all.stream().filter(c -> c.getParent() != null)
                 .collect(Collectors.groupingBy(c -> c.getParent().getId()));
         return all.stream().filter(c -> c.getParent() == null)
@@ -51,8 +52,8 @@ public class CategoryService {
 
     /** Cria um grupo (usado pelo bot). O nome é único entre os grupos do mesmo tipo. */
     @Transactional
-    public CategoryResponse create(String nome, Tipo tipo) {
-        return create(new CategoryRequest(nome, tipo, null, null, null));
+    public CategoryResponse create(Long ownerId, String nome, Tipo tipo) {
+        return create(ownerId, new CategoryRequest(nome, tipo, null, null, null));
     }
 
     /**
@@ -61,12 +62,12 @@ public class CategoryService {
      * (para "/gasto 10 mercado" não ficar ambíguo).
      */
     @Transactional
-    public CategoryResponse create(CategoryRequest req) {
+    public CategoryResponse create(Long ownerId, CategoryRequest req) {
         String n = cleanName(req.nome());
         Category parent = null;
         Tipo tipo = req.tipo();
         if (req.parentId() != null) {
-            parent = require(req.parentId());
+            parent = require(ownerId, req.parentId());
             if (parent.getParent() != null) {
                 throw new BusinessException("\"" + parent.getNome() + "\" já é uma subcategoria; "
                         + "as categorias têm no máximo dois níveis.");
@@ -79,22 +80,22 @@ public class CategoryService {
             throw new BusinessException("Informe o tipo (DESPESA ou RECEITA) ou o grupo (parentId).");
         }
         if (parent == null) {
-            categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc(n, tipo).ifPresent(c -> {
+            categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(ownerId, n, tipo).ifPresent(c -> {
                 throw new ConflictException("A categoria \"" + c.getNome() + "\" já existe.");
             });
-        } else if (categories.existsNoMesmoNivel(n, tipo, parent.getId(), null)) {
+        } else if (categories.existsNoMesmoNivel(ownerId, n, tipo, parent.getId(), null)) {
             throw new ConflictException("A categoria \"" + n + "\" já existe em " + parent.getNome() + ".");
         }
-        return CategoryResponse.of(categories.save(new Category(n, tipo, parent, cleanIcon(req.icone()), cleanCor(req.cor()))));
+        return CategoryResponse.of(categories.save(new Category(ownerId, n, tipo, parent, cleanIcon(req.icone()), cleanCor(req.cor()))));
     }
 
     /** Renomeia e/ou troca o ícone e a cor (campos null ficam como estão; "" volta ao padrão). */
     @Transactional
-    public CategoryResponse update(Long id, String nome, String icone, String cor) {
-        Category c = require(id);
+    public CategoryResponse update(Long ownerId, Long id, String nome, String icone, String cor) {
+        Category c = require(ownerId, id);
         if (nome != null) {
             String n = cleanName(nome);
-            if (categories.existsNoMesmoNivel(n, c.getTipo(), c.getParent() == null ? null : c.getParent().getId(), id)) {
+            if (categories.existsNoMesmoNivel(ownerId, n, c.getTipo(), c.getParent() == null ? null : c.getParent().getId(), id)) {
                 throw new ConflictException("A categoria \"" + n + "\" já existe.");
             }
             c.renomear(n);
@@ -110,8 +111,8 @@ public class CategoryService {
 
     /** Só exclui categoria sem uso (sem transações, assinaturas nem subcategorias). */
     @Transactional
-    public void delete(Long id) {
-        Category c = require(id);
+    public void delete(Long ownerId, Long id) {
+        Category c = require(ownerId, id);
         if (categories.existsByParentId(id)) {
             throw new ConflictException("\"" + c.getNome() + "\" tem subcategorias; exclua ou mova-as antes.");
         }
@@ -123,8 +124,8 @@ public class CategoryService {
 
     /** A categoria e, se ela for um grupo, as subcategorias (para filtros). */
     @Transactional(readOnly = true)
-    public List<Long> idsComSubcategorias(Long categoryId) {
-        Category c = require(categoryId);
+    public List<Long> idsComSubcategorias(Long ownerId, Long categoryId) {
+        Category c = require(ownerId, categoryId);
         if (c.getParent() != null) {
             return List.of(c.getId());
         }
@@ -133,9 +134,25 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public Category require(Long categoryId) {
-        return categories.findById(categoryId)
+    public Category require(Long ownerId, Long categoryId) {
+        return categories.findByIdAndOwnerId(categoryId, ownerId)
                 .orElseThrow(() -> new NotFoundException("Categoria " + categoryId + " não encontrada."));
+    }
+
+    /**
+     * Dá ao usuário novo as categorias padrão (cópia do modelo). Não faz nada se ele
+     * já tiver categorias, então pode ser chamado de novo sem duplicar.
+     */
+    @Transactional
+    public void criarPadrao(Long ownerId) {
+        if (categories.existsByOwnerId(ownerId)) {
+            return;
+        }
+        Map<Long, Category> copias = new HashMap<>();
+        for (Category m : categories.modelo()) {
+            Category parent = m.getParent() == null ? null : copias.get(m.getParent().getId());
+            copias.put(m.getId(), categories.save(new Category(ownerId, m.getNome(), m.getTipo(), parent, m.getIcone(), m.getCor())));
+        }
     }
 
     private static String cleanName(String nome) {
