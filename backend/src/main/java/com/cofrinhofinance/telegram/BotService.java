@@ -35,6 +35,8 @@ import com.cofrinhofinance.installment.InstallmentDtos.InstallmentResponse;
 import com.cofrinhofinance.installment.InstallmentPlan;
 import com.cofrinhofinance.installment.InstallmentService;
 import com.cofrinhofinance.openfinance.OpenFinanceService;
+import com.cofrinhofinance.pote.PoteMovimento;
+import com.cofrinhofinance.pote.PoteService;
 import com.cofrinhofinance.telegram.CommandParser.Command;
 import com.cofrinhofinance.transaction.Origem;
 import com.cofrinhofinance.transaction.Transaction;
@@ -68,13 +70,15 @@ class BotService {
             /parcelado <valor total> <N>x <categoria> [descrição]
               ex.: /parcelado 1200 10x Eletrônicos fone novo
               (vai para o primeiro cartão; use @conta para outro)
-            /desfazer: apaga o último lançamento feito pelo bot
+            /desfazer: apaga o último lançamento (ou aporte em pote) feito pelo bot
 
             /resumo [mês]: entradas, saídas e destaque do mês
               ex.: /resumo ou /resumo novembro
             /fatura [@cartão]: faturas dos cartões
             /assinaturas: assinaturas ativas e próximas cobranças
             /patrimonio: total em reais e euros, reserva e vencimentos
+            /pote [nome valor]: lista os potes ou guarda/retira
+              ex.: /pote viagem 200 ou /pote viagem -50
             /sincronizar: busca os lançamentos dos bancos conectados
 
             /categorias: lista as categorias
@@ -92,12 +96,14 @@ class BotService {
     private final OpenFinanceService openFinance;
     private final BotReports reports;
     private final BotPatrimonio patrimonio;
+    private final BotPotes potes;
+    private final PoteService poteService;
     private final Clock clock;
 
     BotService(AccountService accountService, AccountRepository accounts, CategoryService categories,
                TransactionService transactions, TransactionRepository transactionRepo,
                InstallmentService installments, OpenFinanceService openFinance, BotReports reports,
-               BotPatrimonio patrimonio, Clock clock) {
+               BotPatrimonio patrimonio, BotPotes potes, PoteService poteService, Clock clock) {
         this.accountService = accountService;
         this.accounts = accounts;
         this.categories = categories;
@@ -107,6 +113,8 @@ class BotService {
         this.openFinance = openFinance;
         this.reports = reports;
         this.patrimonio = patrimonio;
+        this.potes = potes;
+        this.poteService = poteService;
         this.clock = clock;
     }
 
@@ -130,6 +138,7 @@ class BotService {
                 case "fatura", "faturas" -> reports.fatura(ownerId, cmd.account());
                 case "assinaturas" -> reports.assinaturas(ownerId);
                 case "patrimonio", "patrimônio" -> patrimonio.patrimonio(ownerId);
+                case "pote", "potes" -> potes.handle(ownerId, cmd.args());
                 case "sincronizar", "sync" -> sync(ownerId);
                 case "help", "start", "ajuda" -> HELP;
                 default -> "Comando /" + cmd.name() + " não existe. Use /help para ver os comandos.";
@@ -204,8 +213,19 @@ class BotService {
 
     /** Apaga o último lançamento feito pelo bot (o parcelamento inteiro, se for parcela), até 24h depois. */
     private String undo(Long ownerId) {
-        Optional<Transaction> last = transactionRepo.findFirstByAccountOwnerIdAndOrigemOrderByIdDesc(ownerId, Origem.TELEGRAM);
-        if (last.isEmpty() || last.get().getCriadoEm().isBefore(Instant.now(clock).minus(JANELA_DESFAZER))) {
+        Instant limite = Instant.now(clock).minus(JANELA_DESFAZER);
+        Optional<Transaction> last = transactionRepo.findFirstByAccountOwnerIdAndOrigemOrderByIdDesc(ownerId, Origem.TELEGRAM)
+                .filter(t -> !t.getCriadoEm().isBefore(limite));
+        Optional<PoteMovimento> aporte = poteService.ultimoDoBot(ownerId).filter(m -> !m.getCriadoEm().isBefore(limite));
+        // o mais recente dos dois
+        if (aporte.isPresent() && (last.isEmpty() || aporte.get().getCriadoEm().isAfter(last.get().getCriadoEm()))) {
+            PoteMovimento m = aporte.get();
+            var pote = poteService.pote(ownerId, m.getPoteId());
+            poteService.desfazer(ownerId, m.getPoteId(), m.getId());
+            return "↩️ Desfeito: " + (m.getValor().signum() > 0 ? "guardado " : "retirado ")
+                    + MoneyFormat.format(m.getValor().abs(), pote.getMoeda()) + " no pote " + pote.getNome();
+        }
+        if (last.isEmpty()) {
             return "Nada para desfazer: nenhum lançamento feito pelo bot nas últimas 24 horas.";
         }
         Transaction t = last.get();

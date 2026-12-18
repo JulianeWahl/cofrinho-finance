@@ -22,13 +22,14 @@ import com.cofrinhofinance.owner.Owner;
 import com.cofrinhofinance.owner.OwnerRepository;
 import com.cofrinhofinance.patrimonio.Investimento;
 import com.cofrinhofinance.patrimonio.InvestimentoService;
+import com.cofrinhofinance.pote.PoteService;
 import com.cofrinhofinance.recurring.SubscriptionDtos.SubscriptionResponse;
 import com.cofrinhofinance.recurring.SubscriptionService;
 
 /**
  * Avisos diários pelo Telegram (padrão: 8h no fuso do app) para quem tem o chat ligado:
  * fatura fechada vencendo em até 3 dias, assinatura que cobra amanhã e última parcela
- * de um parcelamento, investimento que vence em 30, 7 ou 1 dia ou hoje. Sem nada a avisar, nenhuma mensagem é enviada.
+ * de um parcelamento, reserva que chegou na meta, investimento que vence em 30, 7 ou 1 dia ou hoje. Sem nada a avisar, nenhuma mensagem é enviada.
  */
 @Component
 class DailyNotices {
@@ -44,17 +45,19 @@ class DailyNotices {
     private final SubscriptionService subscriptions;
     private final InstallmentService installments;
     private final InvestimentoService investimentos;
+    private final PoteService potes;
     private final TelegramSender sender;
     private final Clock clock;
 
     DailyNotices(OwnerRepository owners, CardService cards, SubscriptionService subscriptions,
-                 InstallmentService installments, InvestimentoService investimentos, TelegramSender sender,
+                 InstallmentService installments, InvestimentoService investimentos, PoteService potes, TelegramSender sender,
                  Clock clock) {
         this.owners = owners;
         this.cards = cards;
         this.subscriptions = subscriptions;
         this.installments = installments;
         this.investimentos = investimentos;
+        this.potes = potes;
         this.sender = sender;
         this.clock = clock;
     }
@@ -85,6 +88,8 @@ class DailyNotices {
         List<String> linhas = linhas(hoje, cards.list(ownerId),
                 subscriptions.list(ownerId).itens(), installments.list(ownerId, Status.ATIVO).itens());
         linhas.addAll(vencimentos(hoje, investimentos.vencendo(ownerId)));
+        potes.conferirReserva(ownerId).ifPresent(r -> linhas.add("🎉 Sua reserva de emergência chegou na meta: "
+                + MoneyFormat.format(r.guardado(), r.moeda()) + " guardados"));
         if (linhas.isEmpty()) {
             return null;
         }

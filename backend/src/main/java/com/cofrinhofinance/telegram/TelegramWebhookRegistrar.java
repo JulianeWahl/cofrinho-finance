@@ -37,6 +37,7 @@ class TelegramWebhookRegistrar {
             Map.of("command", "fatura", "description", "Faturas dos cartões"),
             Map.of("command", "assinaturas", "description", "Assinaturas e próximas cobranças"),
             Map.of("command", "patrimonio", "description", "Patrimônio, reserva e vencimentos"),
+            Map.of("command", "pote", "description", "Potes: /pote ou /pote viagem 200"),
             Map.of("command", "sincronizar", "description", "Buscar lançamentos dos bancos conectados"),
             Map.of("command", "contas", "description", "Contas e saldo atual"),
             Map.of("command", "categorias", "description", "Listar categorias"),
