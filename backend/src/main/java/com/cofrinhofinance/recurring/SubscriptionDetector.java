@@ -68,7 +68,8 @@ final class SubscriptionDetector {
     }
 
     /** "ALUGUEL DEZEMBRO", "Cond. Ed. Flores - condominio"…: conta fixa, não assinatura. */
-    static boolean contaFixa(String descricao) {
+    /** Aluguel, condomínio, escola…: cobranças que se repetem todo mês, mas não são serviços. */
+    public static boolean contaFixa(String descricao) {
         String chave = " " + Texto.chave(descricao) + " ";
         return NAO_E_ASSINATURA.stream().anyMatch(p -> chave.contains(" " + p + " "));
     }

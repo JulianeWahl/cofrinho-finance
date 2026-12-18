@@ -211,7 +211,7 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
       )}
 
       {ignoradas.length > 0 && (
-        <Card title="Não são assinaturas" subtitle="Cobranças que se repetem, mas você disse que não são serviços. A busca não as recria.">
+        <Card title="Não são assinaturas" subtitle="Cobranças que se repetem, mas não são serviços (você marcou, ou são contas fixas como aluguel). A busca não as recria.">
           <ul className="-mx-5 divide-y divide-border sm:-mx-6">
             {ignoradas.map((s) => (
               <SubscriptionRow key={s.id} s={s} money={money} apagada>

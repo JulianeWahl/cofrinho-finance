@@ -358,6 +358,8 @@ export interface SubscriptionList {
 export interface DetectResult {
   criadas: Subscription[]
   vinculadas: number
+  /** contas fixas (aluguel, condomínio…) que uma busca antiga tinha detectado: foram para "Não são assinaturas" */
+  retiradas: string[]
 }
 
 // --------------------------------------------------------------- importação

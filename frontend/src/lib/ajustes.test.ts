@@ -61,11 +61,19 @@ describe('procurar assinaturas', () => {
   })
 
   it('resultado vira um aviso curto, sem travessão', () => {
-    const nada = resultadoDaBusca({ criadas: [], vinculadas: 3 })
+    const nada = resultadoDaBusca({ criadas: [], vinculadas: 3, retiradas: [] })
     expect(nada).toMatchObject({ tone: 'info', title: 'Nenhuma assinatura nova' })
-    const achou = resultadoDaBusca({ criadas: [{ descricao: 'Netflix' }, { descricao: 'Spotify' }] as Subscription[], vinculadas: 0 })
+    const achou = resultadoDaBusca({ criadas: [{ descricao: 'Netflix' }, { descricao: 'Spotify' }] as Subscription[], vinculadas: 0, retiradas: [] })
     expect(achou.title).toBe('Achei 2 assinaturas novas')
     expect(achou.description).toContain('Netflix e Spotify.')
-    expect(JSON.stringify([nada, achou])).not.toContain('—')
+    // conta fixa que uma busca antiga tinha detectado
+    const aluguel = resultadoDaBusca({ criadas: [], vinculadas: 0, retiradas: ['Aluguel'] })
+    expect(aluguel).toMatchObject({ tone: 'success', title: 'Aluguel saiu da lista' })
+    expect(aluguel.description).toContain('É conta fixa, não assinatura')
+    expect(aluguel.description).toContain('Não são assinaturas')
+    const ambos = resultadoDaBusca({ criadas: [{ descricao: 'Netflix' }] as Subscription[], vinculadas: 0, retiradas: ['Aluguel', 'Condomínio'] })
+    expect(ambos.title).toBe('Achei 1 assinatura nova')
+    expect(ambos.description).toContain('Aluguel e Condomínio saíram da lista: são contas fixas')
+    expect(JSON.stringify([nada, achou, aluguel, ambos])).not.toContain('—')
   })
 })
