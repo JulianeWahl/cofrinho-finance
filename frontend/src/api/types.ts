@@ -600,3 +600,42 @@ export interface RendimentoPatrimonio {
   emEuro: number
   indices: { mes: string; cdi: number; ipca: number | null }[]
 }
+
+// ------------------------------------------------------------------- potes
+
+export type SituacaoPote = 'COMPLETO' | 'GUARDAR' | 'ATRASADO' | 'SEM_PRAZO' | 'SEM_META'
+
+export interface Pote {
+  id: number
+  /** RESERVA acompanha a reserva de emergência do Patrimônio (sem aportes à mão) */
+  tipo: 'COMUM' | 'RESERVA'
+  nome: string
+  icone: string
+  cor: string | null
+  moeda: Moeda
+  meta: number | null
+  guardado: number
+  percentual: number | null
+  falta: number | null
+  /** "2027-07" */
+  prazo: string | null
+  meses: number | null
+  porMes: number | null
+  situacao: SituacaoPote
+  concluidoEm: string | null
+}
+
+export interface MovimentoPote {
+  id: number
+  valor: number
+  origem: 'APP' | 'TELEGRAM'
+  descricao: string | null
+  data: string
+  criadoEm: string
+}
+
+export interface PoteMovimentado {
+  pote: Pote
+  movimento: MovimentoPote
+  chegouNaMeta: boolean
+}

@@ -48,7 +48,7 @@ describe('menu lateral recolhível', () => {
     expect(alvo?.tagName).toBe('NAV')
     // aberto: ícone + nome
     expect(within(alvo!).getByRole('link', { name: /Panorama/ }).textContent).toContain('Panorama')
-    expect(within(alvo!).getByRole('link', { name: /Potes/ }).textContent).toContain('em breve')
+    expect(within(alvo!).getByRole('link', { name: 'Potes' }).textContent).toContain('Potes')
   })
 
   it('recolhe no clique, lembra no localStorage e os ícones ganham nome acessível', () => {
@@ -57,7 +57,7 @@ describe('menu lateral recolhível', () => {
     const botao = within(menu()).getByRole('button', { name: 'Menu lateral' })
     expect(botao).toHaveProperty('ariaExpanded', 'false')
     expect(localStorage.getItem(SIDEBAR_KEY)).toBe('true')
-    const link = within(menu()).getByRole('link', { name: 'Potes (em breve)' })
+    const link = within(menu()).getByRole('link', { name: 'Potes' })
     expect(link.textContent).toBe('')
     expect(within(menu()).getByRole('link', { name: 'Panorama' }).getAttribute('aria-current')).toBe('page')
   })

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect } from 'react'
 import type { JSX } from 'react'
 
 import { BotPage } from '../pages/BotPage'
-import { PotesPreview } from '../pages/previa/PotesPreview'
+import { PotesPage } from '../pages/PotesPage'
 import { ConfigPage } from '../pages/ConfigPage'
 import { PanoramaPage } from '../pages/PanoramaPage'
 import { PatrimonioPage } from '../pages/PatrimonioPage'
@@ -22,7 +22,7 @@ const PAGES: Record<Route, () => JSX.Element> = {
   '/panorama/categorias': () => <PanoramaPage aba="categorias" />,
   '/panorama/cartoes': () => <PanoramaPage aba="cartoes" />,
   '/patrimonio': PatrimonioPage,
-  '/potes': PotesPreview,
+  '/potes': PotesPage,
   '/bot': BotPage,
   '/config': ConfigPage,
 }

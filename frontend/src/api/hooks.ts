@@ -18,11 +18,13 @@ import type {
   InvoiceDetail,
   InvoiceSummary,
   Monthly,
+  MovimentoPote,
   Nivel,
   OpenFinanceStatus,
   Owner,
   Page,
   PatrimonioResumo,
+  Pote,
   PreviaImportacao,
   RendimentoPatrimonio,
   ScopeParams,
@@ -281,6 +283,16 @@ export function useRendimento() {
 
 export function useInvestimentos() {
   return useQuery({ queryKey: ['investimentos'], queryFn: () => api<Investimento[]>('/investimentos') })
+}
+
+// ------------------------------------------------------------------- potes
+
+export function usePotes() {
+  return useQuery({ queryKey: ['potes'], queryFn: () => api<Pote[]>('/potes') })
+}
+
+export function useMovimentosDoPote(id: number, enabled: boolean) {
+  return useQuery({ queryKey: ['potes', id, 'movimentos'], queryFn: () => api<MovimentoPote[]>(`/potes/${id}/movimentos`), enabled })
 }
 
 export function useOpenFinance() {

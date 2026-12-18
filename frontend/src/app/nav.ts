@@ -16,7 +16,7 @@ export interface Section {
 export const SECTIONS: Section[] = [
   { id: 'panorama', label: 'Panorama', route: '/panorama', icon: IconChart },
   { id: 'patrimonio', label: 'Patrimônio', route: '/patrimonio', icon: IconCoins },
-  { id: 'potes', label: 'Potes', route: '/potes', icon: IconJar, soon: true },
+  { id: 'potes', label: 'Potes', route: '/potes', icon: IconJar },
   { id: 'bot', label: 'Bot', route: '/bot', icon: IconBot },
 ]
 

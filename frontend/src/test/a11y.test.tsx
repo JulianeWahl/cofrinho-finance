@@ -34,7 +34,6 @@ import {
   ToastProvider,
   useToast,
 } from '../components/ui'
-import { PotesPreview } from '../pages/previa/PotesPreview'
 import { polyfillDom } from './dom'
 
 async function semViolacoes(alvo: Element = document.body) {
@@ -256,18 +255,5 @@ describe('teclado', () => {
     act(() => fireEvent.click(screen.getByRole('button', { name: 'erro' })))
     expect(urgente.textContent).toContain('Não deu')
     expect(educada.textContent).not.toContain('Não deu')
-  })
-
-  it('prévia de Potes: selo primeiro, barras com nome e sem violações', async () => {
-    for (const Tela of [PotesPreview]) {
-      const { unmount } = montar(<Tela />)
-      const selo = screen.getByText('Prévia: dados de exemplo')
-      const titulo = screen.getByRole('heading', { level: 1 })
-      // o selo vem logo depois do título, antes de qualquer número
-      expect(titulo.compareDocumentPosition(selo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      for (const barra of screen.getAllByRole('progressbar')) expect(barra.getAttribute('aria-label')).toBeTruthy()
-      await semViolacoes()
-      unmount()
-    }
   })
 })
