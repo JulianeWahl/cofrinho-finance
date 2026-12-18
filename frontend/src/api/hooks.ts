@@ -9,6 +9,7 @@ import type {
   Category,
   CategoryComparison,
   CategoryTreeNode,
+  Convite,
   Heatmap,
   Insights,
   InstallmentList,
@@ -245,8 +246,19 @@ function stripRouting<T>(body: T): unknown {
 
 // ------------------------------------------------------------- importação
 
-export function useBotInfo() {
-  return useQuery({ queryKey: ['bot-info'], queryFn: () => api<BotInfo>('/bot'), staleTime: Infinity })
+/** Com `esperandoVinculo`, confere a cada 3 s se o chat já foi ligado pelo /vincular. */
+export function useBotInfo(esperandoVinculo = false) {
+  return useQuery({
+    queryKey: ['bot-info'],
+    queryFn: () => api<BotInfo>('/bot'),
+    staleTime: esperandoVinculo ? 0 : Infinity,
+    refetchInterval: esperandoVinculo ? 3000 : false,
+  })
+}
+
+/** Convites de cadastro (só admin). */
+export function useConvites(enabled: boolean) {
+  return useQuery({ queryKey: ['convites'], queryFn: () => api<Convite[]>('/admin/convites'), enabled })
 }
 
 export function useOpenFinance() {

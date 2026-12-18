@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { ComponentType, SVGProps } from 'react'
 
-import { useApiMutation, useMe, useOpenFinance } from '../api/hooks'
-import type { Account, ConexaoBancaria } from '../api/types'
+import { useApiMutation, useConvites, useMe, useOpenFinance } from '../api/hooks'
+import type { Account, ConexaoBancaria, ConviteCriado, Mensagem, SituacaoConvite } from '../api/types'
 import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
 import { useAuth } from '../auth/AuthContext'
 import { AccountForm, TIPO_NOME } from '../components/accounts/AccountForm'
+import { CampoSenha } from '../components/auth/CampoSenha'
 import { ThemeToggle } from '../components/fancy/ThemeToggle'
-import { IconBank, IconLogout, IconPalette, IconPlus, IconSync, IconUser, IconWallet } from '../components/icons'
+import { IconBank, IconLink, IconLogout, IconPalette, IconPlus, IconSync, IconUser, IconWallet } from '../components/icons'
 import {
   Badge,
   Button,
@@ -22,22 +23,30 @@ import {
   TextInput,
 } from '../components/ui'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
+import { medirSenha } from '../lib/senha'
 import { useTheme } from '../lib/theme'
+import { CopyButton } from './BotPage'
 import { ImportPage } from './ImportPage'
 
-type Secao = 'perfil' | 'aparencia' | 'contas' | 'importar'
+type Secao = 'perfil' | 'aparencia' | 'contas' | 'importar' | 'convites'
 
 const SECOES: { id: Secao; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   { id: 'perfil', label: 'Perfil', icon: IconUser },
   { id: 'aparencia', label: 'Aparência', icon: IconPalette },
   { id: 'contas', label: 'Contas e cartões', icon: IconWallet },
   { id: 'importar', label: 'Importar e bancos', icon: IconBank },
+  { id: 'convites', label: 'Convites', icon: IconLink },
 ]
+
+/** Convites só aparecem para quem administra o cofrinho. */
+const SO_ADMIN: Secao[] = ['convites']
 
 export function ConfigPage() {
   const q = useRouteQuery()
+  const me = useMe(true)
+  const secoes = SECOES.filter((s) => !SO_ADMIN.includes(s.id) || me.data?.admin)
   const pedida = q.get('secao')
-  const secao: Secao = SECOES.some((s) => s.id === pedida) ? (pedida as Secao) : 'perfil'
+  const secao: Secao = secoes.some((s) => s.id === pedida) ? (pedida as Secao) : 'perfil'
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row">
@@ -47,7 +56,7 @@ export function ConfigPage() {
           aria-label="Seções das configurações"
           className="-mx-4 flex gap-2 overflow-x-auto overflow-y-hidden px-4 pb-1 scrollbar-none lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0"
         >
-          {SECOES.map((s) => {
+          {secoes.map((s) => {
             const ativa = s.id === secao
             return (
               <a
@@ -71,6 +80,7 @@ export function ConfigPage() {
         {secao === 'aparencia' && <Aparencia />}
         {secao === 'contas' && <Contas abrirNova={q.get('nova') === '1'} />}
         {secao === 'importar' && <ImportPage />}
+        {secao === 'convites' && <Convites />}
       </div>
     </div>
   )
@@ -103,7 +113,7 @@ function Perfil() {
             <Field label="Nome">
               <TextInput required maxLength={100} value={valor} onChange={(e) => setNome(e.target.value)} />
             </Field>
-            <Field label="E-mail de acesso" hint="O e-mail e a senha ficam no arquivo .env do servidor.">
+            <Field label="E-mail de acesso" hint="É o seu login e não muda por aqui.">
               <TextInput value={me.data?.email ?? ''} readOnly disabled />
             </Field>
           </div>
@@ -119,6 +129,171 @@ function Perfil() {
             </div>
           </div>
         </form>
+      </Card>
+      <TrocarSenha email={me.data?.email ?? ''} />
+    </>
+  )
+}
+
+/** Pede a senha atual; os outros aparelhos conectados saem (a sessão daqui continua). */
+function TrocarSenha({ email }: { email: string }) {
+  const [atual, setAtual] = useState('')
+  const [nova, setNova] = useState('')
+  const [erroLocal, setErroLocal] = useState<string | null>(null)
+  const trocar = useApiMutation<{ senhaAtual: string; senhaNova: string }, Mensagem>('PUT', () => '/auth/senha', {
+    salvo: (r) => r.mensagem,
+  })
+  const forca = medirSenha(nova, email)
+
+  return (
+    <Card title="Senha" subtitle="Ao trocar, os outros aparelhos conectados saem da conta.">
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!forca.aceita) {
+            setErroLocal(forca.dica ?? 'Escolha uma senha mais forte.')
+            return
+          }
+          setErroLocal(null)
+          trocar.mutate(
+            { senhaAtual: atual, senhaNova: nova },
+            {
+              onSuccess: () => {
+                setAtual('')
+                setNova('')
+              },
+            },
+          )
+        }}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <CampoSenha label="Senha atual" autoComplete="current-password" required value={atual} onChange={setAtual} />
+          <CampoSenha label="Senha nova" autoComplete="new-password" required medir email={email} value={nova} onChange={setNova} />
+        </div>
+        {erroLocal ? <ErrorState error={new Error(erroLocal)} /> : trocar.error ? <ErrorState error={trocar.error} /> : null}
+        <div className="flex justify-end">
+          <Button type="submit" variant="primary" loading={trocar.isPending} disabled={!atual || !nova}>
+            {trocar.isPending ? 'Trocando…' : 'Trocar senha'}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  )
+}
+
+// ------------------------------------------------------------- convites
+
+const SITUACAO: Record<SituacaoConvite, { rotulo: string; tom: 'brand' | 'positive' | 'neutral' }> = {
+  PENDENTE: { rotulo: 'Esperando', tom: 'brand' },
+  USADO: { rotulo: 'Usado', tom: 'positive' },
+  VENCIDO: { rotulo: 'Vencido', tom: 'neutral' },
+}
+
+/** "2026-12-25T13:05:00Z" → "25/12 às 10:05" (no fuso deste aparelho). */
+function quando(instante: string): string {
+  const d = new Date(instante)
+  const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  return `${dia} às ${hora}`
+}
+
+function Convites() {
+  const convites = useConvites(true)
+  const [email, setEmail] = useState('')
+  const [criado, setCriado] = useState<ConviteCriado | null>(null)
+  const gerar = useApiMutation<{ email: string | null }, ConviteCriado>('POST', () => '/admin/convites', {
+    salvo: (r) => (r.email ? `Convite para ${r.email} criado.` : 'Convite criado.'),
+  })
+  const cancelar = useApiMutation<{ id: number }>('DELETE', (b) => `/admin/convites/${b.id}`, {
+    salvo: 'Convite cancelado.',
+  })
+
+  return (
+    <>
+      <PageHeader
+        as="h2"
+        title="Convites"
+        subtitle="Quem recebe o link cria uma conta neste cofrinho, com dados só dela. Cada link vale 7 dias e uma vez."
+      />
+      <Card>
+        <form
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault()
+            gerar.mutate(
+              { email: email.trim() || null },
+              {
+                onSuccess: (r) => {
+                  setCriado(r)
+                  setEmail('')
+                },
+              },
+            )
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <Field label="E-mail de quem vai receber (opcional)" hint="Com e-mail, o link só serve para ele.">
+              <TextInput type="email" maxLength={255} value={email} onChange={(e) => setEmail(e.target.value)} />
+            </Field>
+          </div>
+          <Button type="submit" variant="primary" icon={IconPlus} loading={gerar.isPending} className="sm:mb-6">
+            Gerar convite
+          </Button>
+        </form>
+        {gerar.error ? <ErrorState error={gerar.error} /> : null}
+        {criado && (
+          <div className="mt-4 space-y-2 rounded-control bg-fill p-4">
+            <p className="text-body font-semibold">Link do convite</p>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate text-body text-brand-text">{criado.link}</code>
+              <CopyButton texto={criado.link} />
+            </div>
+            <p className="text-caption text-text-muted">
+              Mande por onde preferir. Vale até {quando(criado.expiraEm)}. Ele não aparece de novo depois que você sair daqui.
+            </p>
+          </div>
+        )}
+      </Card>
+
+      <Card title="Convites gerados">
+        {convites.isPending ? (
+          <p className="text-body text-text-muted">Carregando…</p>
+        ) : convites.error ? (
+          <ErrorState error={convites.error} />
+        ) : convites.data.length === 0 ? (
+          <p className="text-body text-text-muted">Nenhum convite ainda.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {convites.data.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 first:pt-0 last:pb-0">
+                <span className="min-w-0 flex-1 basis-48">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-body font-semibold">{c.email ?? 'Qualquer e-mail'}</span>
+                    <Badge tone={SITUACAO[c.situacao].tom}>{SITUACAO[c.situacao].rotulo}</Badge>
+                  </span>
+                  <span className="block truncate text-caption text-text-muted">
+                    {c.situacao === 'USADO' && c.usadoEm
+                      ? `${c.usadoPor ?? 'Conta apagada'} entrou em ${quando(c.usadoEm)}`
+                      : c.situacao === 'PENDENTE'
+                        ? `Vale até ${quando(c.expiraEm)}`
+                        : `Venceu em ${quando(c.expiraEm)}`}
+                  </span>
+                </span>
+                {c.situacao !== 'USADO' && (
+                  <Button
+                    variant="danger-quiet"
+                    size="sm"
+                    loading={cancelar.isPending && cancelar.variables?.id === c.id}
+                    onClick={() => cancelar.mutate({ id: c.id })}
+                  >
+                    {c.situacao === 'PENDENTE' ? 'Cancelar' : 'Apagar'}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
     </>
   )

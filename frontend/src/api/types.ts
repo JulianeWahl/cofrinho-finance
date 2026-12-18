@@ -8,6 +8,41 @@ export interface Owner {
   id: number
   nome: string
   email: string
+  /** pode gerar convites de cadastro */
+  admin: boolean
+}
+
+export type ModoCadastro = 'ABERTO' | 'CONVITE' | 'FECHADO'
+
+/** Resposta das rotas que mandam código por e-mail (igual exista o e-mail ou não). */
+export interface Mensagem {
+  mensagem: string
+}
+
+export type SituacaoConvite = 'PENDENTE' | 'USADO' | 'VENCIDO'
+
+export interface Convite {
+  id: number
+  email: string | null
+  situacao: SituacaoConvite
+  criadoEm: string
+  expiraEm: string
+  usadoEm: string | null
+  usadoPor: string | null
+}
+
+export interface ConviteCriado {
+  id: number
+  email: string | null
+  link: string
+  expiraEm: string
+}
+
+export interface VinculoBot {
+  codigo: string
+  expiraEm: string
+  /** t.me/bot?start=codigo, ou null sem TELEGRAM_BOT_USERNAME */
+  link: string | null
 }
 
 export interface LoginResponse {
@@ -450,4 +485,6 @@ export interface Sincronizacao {
 export interface BotInfo {
   usuario: string | null
   link: string | null
+  /** o chat do Telegram desta conta já está ligado */
+  vinculado: boolean
 }

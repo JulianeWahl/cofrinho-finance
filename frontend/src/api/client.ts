@@ -35,10 +35,13 @@ export const tokenStore = {
 
 export class ApiError extends Error {
   readonly status: number
+  /** "codigo" do problema, quando o servidor manda (ex.: EMAIL_NAO_CONFIRMADO) */
+  readonly codigo: string | undefined
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, codigo?: string) {
     super(message)
     this.status = status
+    this.codigo = codigo
   }
 }
 
@@ -81,13 +84,15 @@ export async function api<T>(
   }
   if (!res.ok) {
     let message = `Erro ${res.status}`
+    let codigo: string | undefined
     try {
       const problem = await res.json()
       if (problem?.detail) message = problem.detail
+      if (typeof problem?.codigo === 'string') codigo = problem.codigo
     } catch {
       /* corpo vazio */
     }
-    throw new ApiError(res.status, message)
+    throw new ApiError(res.status, message, codigo)
   }
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
