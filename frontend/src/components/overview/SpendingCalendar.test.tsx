@@ -66,6 +66,74 @@ describe('calendário de gastos', () => {
     })
     expect(document.activeElement).toBe(dia('2026-12-15'))
     expect(dia('2026-12-15').tabIndex).toBe(0)
-    expect(screen.getByText('Dia selecionado · hoje')).toBeTruthy()
+    // andar com as setas não escolhe: o painel continua no dia mais caro
+    expect(painel()).toContain('Dia mais caro')
+    // Enter/Espaço num botão viram clique: aí sim escolhe
+    act(() => {
+      fireEvent.click(dia('2026-12-15'))
+    })
+    expect(painel()).toContain('Dia selecionado · hoje')
+  })
+
+  const painel = () => document.querySelector('[aria-live="polite"]')!.textContent ?? ''
+  const comAnel = () => [...document.querySelectorAll('[data-dia]')].filter((b) => /(^| )ring-text( |$)/.test(b.className))
+  /**
+   * O mouse atravessando o quadrado: confere o painel e o anel EM CIMA do dia e
+   * DEPOIS de sair dele (o espaço entre um quadrado e outro).
+   */
+  const passar = (iso: string, esperado: { painel: string; anel: string | null }) => {
+    const b = dia(iso)
+    const conferir = () => {
+      expect(painel()).toContain(esperado.painel)
+      expect(comAnel().map((x) => x.getAttribute('data-dia'))).toEqual(esperado.anel ? [esperado.anel] : [])
+    }
+    fireEvent.mouseOver(b)
+    fireEvent.mouseEnter(b)
+    fireEvent.mouseMove(b)
+    conferir()
+    fireEvent.mouseLeave(b)
+    fireEvent.mouseOut(b)
+    conferir()
+  }
+
+  it('passar o mouse por vários dias seguidos não muda o dia escolhido nem volta para o dia 1', () => {
+    montar()
+    // nada escolhido: o painel mostra o dia mais caro, e nenhum dia tem o anel de seleção
+    for (const iso of ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-15'])
+      passar(iso, { painel: '10 de dezembro', anel: null })
+    expect(painel()).toContain('Dia mais caro')
+    expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0)
+
+    act(() => {
+      fireEvent.click(dia('2026-12-03'))
+    })
+    for (const iso of ['2026-12-14', '2026-12-15', '2026-12-01', '2026-12-02', '2026-12-10'])
+      passar(iso, { painel: '3 de dezembro', anel: '2026-12-03' })
+    expect(dia('2026-12-03').getAttribute('aria-pressed')).toBe('true')
+    expect(dia('2026-12-01').getAttribute('aria-pressed')).toBe('false')
+    expect(painel()).toContain('Dia selecionado')
+    expect(painel()).toContain('3 de dezembro')
+    expect(dia('2026-12-01').className).not.toContain('ring-text')
+  })
+
+  it('Esc volta para o dia mais caro; o mais caro tem marca própria e o plural é de verdade', () => {
+    montar()
+    expect(dia('2026-12-10').getAttribute('aria-label')).toContain('(dia mais caro)')
+    expect(dia('2026-12-10').querySelector('span[aria-hidden]')).toBeTruthy()
+    expect(dia('2026-12-10').getAttribute('aria-pressed')).toBe('false')
+    expect(dia('2026-12-10').getAttribute('aria-label')).toContain('em 2 gastos')
+    expect(dia('2026-12-03').getAttribute('aria-label')).toContain('em 1 gasto')
+    expect(painel()).toContain('2 gastos')
+    expect(document.body.textContent).not.toContain('gasto(s)')
+
+    act(() => {
+      fireEvent.click(dia('2026-12-15'))
+    })
+    expect(painel()).toContain('3 gastos')
+    act(() => {
+      fireEvent.keyDown(dia('2026-12-15'), { key: 'Escape' })
+    })
+    expect(painel()).toContain('Dia mais caro')
+    expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0)
   })
 })
