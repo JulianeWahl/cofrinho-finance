@@ -36,6 +36,8 @@ export function OverviewKpis({
   const limite = cartoes.reduce((t, c) => t + c.limite, 0)
   const disponivel = cartoes.reduce((t, c) => t + Math.max(0, c.disponivel), 0)
   const usadoPct = limite > 0 ? (1 - disponivel / limite) * 100 : undefined
+  const nParcelas = parcelas?.emAndamento ?? 0
+  const nAssinaturas = assinaturas?.ativas ?? 0
   const falhas = [summary, cards, installments, subscriptions].filter((q) => q.error && q.data === undefined)
   const recarregar = () => falhas.forEach((q) => void q.refetch?.())
 
@@ -88,7 +90,7 @@ export function OverviewKpis({
           href={href('/panorama/parcelas')}
           loading={installments.isPending || subscriptions.isPending}
           value={m((parcelas?.parcelasDoMes ?? 0) + (assinaturas?.gastoMensal ?? 0))}
-          hint={`${parcelas?.emAndamento ?? 0} parcelamento(s) · ${assinaturas?.ativas ?? 0} assinatura(s)`}
+          hint={`${nParcelas} ${nParcelas === 1 ? 'parcelamento' : 'parcelamentos'} · ${nAssinaturas} ${nAssinaturas === 1 ? 'assinatura' : 'assinaturas'}`}
         />
       </div>
     </section>
