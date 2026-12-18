@@ -99,11 +99,18 @@ describe('guarda do design system', () => {
     expect(achados).toEqual([])
   })
 
+  it('sem plural de mentira "(s)" em texto de tela (ex.: "2 gasto(s)")', () => {
+    expect(procurar(/['"`][^'"`]*?[a-zà-ú]\((?:s|es|ns|is)\)/g, (a) => a.endsWith('.ts') || a.endsWith('.tsx'))).toEqual([])
+  })
+
   it('a própria guarda pega os casos ruins', () => {
     const ruim = 'className="w-[13px] text-sm bg-[#fff] text-ink" style={{ color: "red" }}'
     expect(ruim.match(/(?<![\w$])[a-z][\w:-]*-\[[^\]\s]+\]/g)).toEqual(['w-[13px]', 'bg-[#fff]'])
     expect(ruim.match(/(?<![\w-])text-(?:xs|sm|base|lg|xl|[2-9]xl)\b/g)).toEqual(['text-sm'])
     expect('#ff6fa3 #/panorama &#123;'.match(/(?<![&\w/])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b(?![/\w-])/g)).toEqual(['#ff6fa3'])
+    const plural = /['"`][^'"`]*?[a-zà-ú]\((?:s|es|ns|is)\)/g
+    expect('`${n} gasto(s)`'.match(plural)).toEqual(['`${n} gasto(s)'])
+    expect('const n = /x/.test(s)'.match(plural)).toBeNull()
     expect('text-text-muted text-muted'.match(/(?<![\w-])text-muted(?![\w-])/g)).toEqual(['text-muted'])
   })
 })

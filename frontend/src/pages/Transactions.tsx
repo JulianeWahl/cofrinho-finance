@@ -199,7 +199,7 @@ function TransactionsContent() {
       <Card
         padding="none"
         title={f.todo ? 'Todo o período' : <span className="first-letter:uppercase">{monthLabel(f.mes)}</span>}
-        subtitle={list.data ? `${total} lançamento(s)${f.q ? ` com "${f.q}"` : ''}` : undefined}
+        subtitle={list.data ? `${total} ${total === 1 ? 'lançamento' : 'lançamentos'}${f.q ? ` com "${f.q}"` : ''}` : undefined}
       >
         {list.error && list.data === undefined ? (
           <div className="px-5 pb-5">

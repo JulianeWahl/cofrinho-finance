@@ -36,7 +36,8 @@ class OpenFinanceScheduler {
             Long ownerId = (Long) par[1];
             try {
                 OpenFinanceService.Sincronizacao r = service.sincronizar(ownerId, conexaoId);
-                log.info("Sincronização diária da conexão {}: {} lançamento(s) novo(s).", conexaoId, r.importadas());
+                log.info("Sincronização diária da conexão {}: {} {}.", conexaoId, r.importadas(),
+                        r.importadas() == 1 ? "lançamento novo" : "lançamentos novos");
             } catch (RuntimeException e) {
                 log.warn("Sincronização diária da conexão {} falhou: {}", conexaoId, e.getMessage());
             }

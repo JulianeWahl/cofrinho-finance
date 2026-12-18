@@ -1,385 +1,232 @@
-# cofrinho-finance
+# cofrinho
 
-Controle de finanças pessoais em **BRL e EUR**: lançamentos rápidos por um **bot do Telegram**,
-extratos importados do banco e análises num **app web** (tema claro e escuro, funciona no celular).
+**Suas finanças, sem drama.** Lance um gasto pelo Telegram em segundos e entenda para onde foi o seu dinheiro num app bonito, claro e escuro, no computador e no celular.
 
-![Visão geral com dados fictícios](docs/img/dashboard.png)
+![Visão geral do cofrinho no tema escuro, com dados fictícios](docs/screenshots/capa-visao-geral-escuro.webp)
 
-O que o cofrinho faz:
+> Todas as imagens usam dados fictícios (a usuária de exemplo "Ana Demo").
 
-- **Visão geral** — saldo de hoje, entradas e saídas do mês, ritmo de gastos comparado ao mês
-  anterior, categorias que mais cresceram, calendário de gastos e **insights** automáticos
-  ("você já gastou 80% do que gastou no mês passado inteiro").
-- **Transações** — agrupadas por dia, com busca, filtros, totais, transferências entre contas
-  e a opção de **ocultar** um lançamento das análises (ex.: pagamento de fatura).
-- **Cartões** — fatura aberta e fechada, vencimento, limite usado e histórico de faturas.
-- **Parcelamentos** — cada parcela vira um lançamento no mês certo; mostra quanto falta.
-- **Assinaturas** — cadastro ou **detecção automática** de cobranças recorrentes, com gasto
-  mensal e próximas cobranças.
-- **Categorias** em dois níveis (grupo → categoria), com emoji.
-- **Importar extrato** — arquivo **OFX** de qualquer banco, ou **Open Finance** (Pluggy) para
-  receber os lançamentos sozinho. Nada é duplicado.
-- **Bot do Telegram** — registrar gastos e parcelados, ver resumo, fatura e assinaturas, e
-  receber **avisos diários** (fatura vencendo, assinatura cobrando amanhã, última parcela).
+## O que é
 
-## Sumário
+O cofrinho é um app de finanças pessoais para quem tem dinheiro em **reais e em euros**.
+Você registra gastos pelo **bot do Telegram**, importa o extrato do banco (arquivo OFX ou Open Finance pela Pluggy)
+e o app mostra saldo, faturas, parcelas, assinaturas e o que mudou no mês. Roda no seu próprio servidor, com Docker.
 
-- [Arquitetura](#arquitetura)
-- [Configuração (.env)](#configuração-env)
-- [Rodando localmente](#rodando-localmente)
-- [Bot do Telegram](#bot-do-telegram)
-- [Importar extratos e Open Finance](#importar-extratos-e-open-finance)
-- [Deploy numa VPS](#deploy-numa-vps)
-- [Operação: atualizar, backup, logs](#operação)
-- [Problemas comuns](#problemas-comuns)
-- [Segurança](#segurança)
-- [Documentação adicional](#documentação-adicional)
+### Principais recursos
 
-## Arquitetura
+- 📊 **Visão geral**: patrimônio, saldo, fluxo do mês, ritmo de gastos comparado ao mês anterior, calendário de gastos e avisos automáticos ("56% dos gastos num dia só").
+- 🧾 **Extrato**: lançamentos por dia, com busca sem acento, filtros, totais, transferências e a opção de ocultar um lançamento das análises.
+- 💳 **Cartões**: fatura aberta e fechada, vencimento, limite usado e faturas mês a mês (inclusive as futuras, só com as parcelas).
+- 🗓️ **Parcelas**: cada parcela cai no mês certo; mostra quanto falta pagar.
+- 🔁 **Assinaturas**: cadastro ou busca automática de cobranças que se repetem; contas fixas (como aluguel) ficam de fora.
+- 🏷️ **Categorias** em dois níveis, com ícone e cor.
+- 🏦 **Importar**: arquivo **OFX** de qualquer banco ou **Open Finance** pela Pluggy, sem duplicar nada.
+- 🤖 **Bot do Telegram**: lançar gastos e parcelados, ver resumo, fatura e assinaturas, e receber avisos diários.
+- 🙈 **Esconder valores** com um clique, para abrir o app em público.
 
-```
-                   ┌──────────── VPS ──────────────────────────────────────────┐
- navegador ──HTTPS─┤ Traefik v3 ──/api/*──▶ backend (Spring Boot) ──▶ Postgres 17 │
- Telegram ───HTTPS─┤   (Let's Encrypt) ─/*─▶ frontend (nginx + React)            │
-                   └───────────────────────────────────────────────────────────┘
-```
+## Prints
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/extrato.webp" alt="Extrato com lançamentos de dezembro"></td>
+    <td><img src="docs/screenshots/cartoes.webp" alt="Cartões com fatura aberta, limite e faturas mês a mês"></td>
+  </tr>
+  <tr>
+    <td align="center">Extrato</td>
+    <td align="center">Cartões</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/assinaturas.webp" alt="Assinaturas ativas e próximas cobranças"></td>
+    <td><img src="docs/screenshots/configuracoes.webp" alt="Configurações: contas e cartões"></td>
+  </tr>
+  <tr>
+    <td align="center">Assinaturas</td>
+    <td align="center">Configurações</td>
+  </tr>
+</table>
+
+**Tema claro e escuro**
+
+![Visão geral no tema claro e no tema escuro, lado a lado](docs/screenshots/claro-e-escuro.webp)
+
+**No celular**
+
+<p>
+  <img src="docs/screenshots/celular-visao-geral.webp" alt="Visão geral no celular, tema escuro" width="240">
+  <img src="docs/screenshots/celular-extrato.webp" alt="Extrato no celular" width="240">
+  <img src="docs/screenshots/celular-cartoes.webp" alt="Cartões no celular" width="240">
+</p>
+
+**Bot**: a página do app lista os comandos, com botão de copiar e um atalho para abrir o bot no Telegram.
+
+![Página do bot com os comandos](docs/screenshots/bot.webp)
+
+## Stack
 
 | Parte | Tecnologia |
 |---|---|
-| Backend | Java 21, Spring Boot 4.2 (Web, Data JPA/Hibernate, Security com JWT stateless) |
-| Banco | PostgreSQL 17 — schema versionado com **Flyway** ([`db/migration`](backend/src/main/resources/db/migration)), Hibernate em `ddl-auto=validate`, valores em `NUMERIC(15,2)`/`BigDecimal` |
-| Frontend | React 19 + TypeScript + Vite, Tailwind CSS 4, Recharts, TanStack Query |
-| Infra | Docker (builds multi-stage), docker-compose, Traefik v3 com HTTPS |
+| Frontend | TypeScript (strict), React 19, Vite, Tailwind CSS 4, TanStack Query, Recharts |
+| Backend | Java 21, Spring Boot 4.2 (Web, Data JPA, Security com JWT) |
+| Banco | PostgreSQL 17, migrações com Flyway |
+| Infra | Docker e Docker Compose; Traefik com HTTPS (Let's Encrypt) em produção |
+| Integrações | Pluggy (Open Finance) e Telegram Bot API |
 
-> A especificação original pedia Spring Boot 3; usamos a 4.2 porque a linha 3.x não recebe mais
-> correções gratuitas desde jun/2026.
+## Como rodar
 
-```
-backend/      API REST + webhook do Telegram
-  src/main/resources/db/migration/   migrações Flyway (V1, V2, ...)
-frontend/     dashboard (SPA servida por nginx)
-docs/         API, modelo de dados, imagens
-docker-compose.yml        postgres + backend + frontend
-docker-compose.prod.yml   overlay de produção: Traefik + HTTPS
-.env.example              todas as variáveis, comentadas
-```
+### Pré-requisitos
 
-## Configuração (.env)
+- **Docker** com o Docker Compose.
+- Só para desenvolver: JDK 21 e Node 22 (o Maven vem junto, use `./mvnw`).
 
-Toda configuração vem de variáveis de ambiente; nenhum segredo fica no código.
+### Subir tudo
 
 ```bash
 cp .env.example .env
-```
-
-| Variável | Obrigatória | Descrição |
-|---|---|---|
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | sim | banco (`openssl rand -hex 24` para a senha) |
-| `JWT_SECRET` | sim | ≥ 32 bytes (`openssl rand -base64 48`); sem ele o backend não sobe |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | sim | seu usuário do dashboard, criado no 1º boot. Mudar a senha aqui e reiniciar troca a senha |
-| `TZ` | — | fuso de "hoje"/"mês corrente" (padrão `America/Sao_Paulo`) |
-| `JWT_EXPIRATION_MINUTES` | — | validade do login (padrão 720 = 12 h) |
-| `TELEGRAM_BOT_TOKEN` | p/ bot | token do @BotFather |
-| `TELEGRAM_WEBHOOK_SECRET` | p/ bot | `openssl rand -hex 32` (só `A-Z a-z 0-9 _ -`) |
-| `TELEGRAM_CHAT_ID` | p/ bot | o único chat que o bot atende |
-| `TELEGRAM_AVISOS_CRON` | — | horário dos avisos diários (padrão `0 0 8 * * *` = 8h; `-` desliga) |
-| `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET` | p/ Open Finance | credenciais da [Pluggy](#open-finance-pluggy) |
-| `PLUGGY_INCLUDE_SANDBOX` | — | mostra o banco de testes da Pluggy (padrão `true`) |
-| `PLUGGY_SYNC_CRON` | — | sincronização diária dos bancos (padrão `0 30 6 * * *` = 6h30; `-` desliga) |
-| `DOMAIN`, `ACME_EMAIL` | produção | domínio do app e e-mail do Let's Encrypt |
-| `CORS_ALLOWED_ORIGINS`, `TELEGRAM_WEBHOOK_URL` | — | em produção são derivadas do `DOMAIN` |
-| `POSTGRES_PORT`, `FRONTEND_PORT` | — | portas locais (só em `127.0.0.1`) |
-
-## Rodando localmente
-
-Pré-requisito: Docker. Para desenvolver também: JDK 21+ e Node 22+ (Maven não precisa — use `./mvnw`).
-
-### Opção A — tudo em Docker
-
-```bash
-cp .env.example .env    # preencha POSTGRES_PASSWORD, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+# no .env, preencha pelo menos: POSTGRES_PASSWORD, JWT_SECRET, ADMIN_EMAIL e ADMIN_PASSWORD
 docker compose up -d --build
 ```
 
-Abra **http://localhost:8081** e entre com `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
-O nginx do frontend repassa `/api` ao backend. Para parar: `docker compose down`
-(os dados ficam no volume; `down -v` apaga tudo).
+Abra **http://localhost:8081** e entre com o `ADMIN_EMAIL` e o `ADMIN_PASSWORD` que você colocou no `.env`
+(o usuário é criado no primeiro boot). Para testar, algo como `demo@cofrinho.local` e uma senha qualquer serve.
+O app começa vazio: crie uma conta em **Configurações → Contas e cartões**, importe um extrato ou lance pelo bot.
 
-### Opção B — desenvolvimento (hot reload)
+Para parar: `docker compose down` (os dados ficam no volume; `docker compose down -v` apaga tudo).
 
-```bash
-docker compose up -d postgres                   # só o banco
-
-cd backend && ./mvnw spring-boot:run            # API em :8080 (lê o ../.env sozinho)
-cd frontend && npm install && npm run dev       # http://localhost:5173 (proxy /api → :8080)
-```
-
-> Se já existir um PostgreSQL instalado na máquina usando a porta 5432, defina
-> `POSTGRES_PORT=5433` no `.env`.
-
-### Primeiros dados
-
-O banco já vem com categorias padrão (Mercado, Restaurante, Salário…). Crie uma conta pelo bot
-(`/add-conta Nubank BRL`) ou pela API:
+### Desenvolvimento (recarrega sozinho)
 
 ```bash
-TOKEN=$(curl -s localhost:8081/api/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"voce@exemplo.com","senha":"sua-senha"}' | jq -r .token)
-
-curl localhost:8081/api/accounts -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' -d '{"nome":"Nubank","moeda":"BRL","saldoInicial":1500}'
+docker compose up -d postgres                  # só o banco
+cd backend && ./mvnw spring-boot:run           # API em :8080 (lê o ../.env)
+cd frontend && npm install && npm run dev      # http://localhost:5173 (repassa /api para :8080)
 ```
 
-### Testes
+Testes: `cd backend && ./mvnw test` (precisa do Docker, usa um Postgres de verdade) e `cd frontend && npm test`.
 
-```bash
-cd backend && ./mvnw test     # precisa do Docker rodando (Postgres real via Testcontainers)
-cd frontend && npm test       # Vitest
-```
+### Em produção (VPS)
 
-Cobrem os comandos do bot e os avisos, os serviços de análise e insights, cartões e faturas,
-parcelamentos, assinaturas, a leitura de OFX, a integração com a Pluggy (contra um servidor
-falso), autenticação, isolamento entre usuários e a API ponta a ponta.
+Aponte um domínio para o servidor, preencha `DOMAIN` e `ACME_EMAIL` no `.env`, descomente
+`COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` e rode `docker compose up -d --build`.
+O Traefik pede o certificado HTTPS sozinho. Ficam abertas só as portas 80 e 443; o Postgres não é publicado.
+
+<details>
+<summary>Variáveis do <code>.env</code></summary>
+
+| Variável | Para quê |
+|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | banco de dados |
+| `POSTGRES_PORT`, `FRONTEND_PORT` | portas locais (só em `127.0.0.1`) |
+| `JWT_SECRET`, `JWT_EXPIRATION_MINUTES` | login (o segredo precisa de 32 bytes ou mais) |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | seu usuário, criado no primeiro boot |
+| `TZ` | fuso que define "hoje" e "mês corrente" |
+| `CORS_ALLOWED_ORIGINS` | endereços que podem chamar a API |
+| `TELEGRAM_*` | bot do Telegram (abaixo) |
+| `PLUGGY_*` | Open Finance (abaixo) |
+| `DOMAIN`, `ACME_EMAIL`, `COMPOSE_FILE` | produção com HTTPS |
+
+O [`.env.example`](.env.example) explica cada uma e como gerar os segredos.
+</details>
+
+<details>
+<summary>Problemas comuns</summary>
+
+| Sintoma | Causa provável |
+|---|---|
+| Backend não sobe: `JWT_SECRET ausente ou curto demais` | `JWT_SECRET` vazio ou com menos de 32 bytes |
+| Login responde 401 com a senha certa | `ADMIN_PASSWORD` estava vazio no primeiro boot: preencha e reinicie o backend |
+| Login responde 429 | 5 senhas erradas em 15 min: espere ou reinicie o backend |
+| Porta 5432 em uso | já existe um Postgres na máquina: use `POSTGRES_PORT=5433` |
+| Bot não responde | confira o webhook, o `TELEGRAM_CHAT_ID` e `docker compose logs backend` |
+| "Conectar banco" só mostra instruções | `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` vazios, ou backend não recriado |
+| OFX recusado | o banco exportou CSV ou PDF com nome `.ofx`; exporte de novo escolhendo OFX |
+</details>
 
 ## Bot do Telegram
 
-1. No [@BotFather](https://t.me/BotFather): `/newbot` → copie o token para `TELEGRAM_BOT_TOKEN`.
-2. `TELEGRAM_WEBHOOK_SECRET=$(openssl rand -hex 32)`.
-3. **Descubra seu `chat_id`:** com o app no ar, mande qualquer mensagem ao bot e veja o log
-   (`docker compose logs backend | grep chat_id`): `chat não autorizado: chat_id=123456789`.
-   Coloque em `TELEGRAM_CHAT_ID` e recrie o backend (`docker compose up -d backend`).
+1. Crie o bot no [@BotFather](https://t.me/BotFather) (`/newbot`).
+2. Preencha no `.env`:
+   - `TELEGRAM_BOT_TOKEN`: o token que o BotFather mostra;
+   - `TELEGRAM_BOT_USERNAME`: o usuário do bot, sem `@` (vira o botão "Abrir no Telegram");
+   - `TELEGRAM_WEBHOOK_SECRET`: um segredo aleatório (`openssl rand -hex 32`);
+   - `TELEGRAM_CHAT_ID`: o seu chat. Não sabe qual é? Mande qualquer mensagem ao bot e procure `chat_id` em `docker compose logs backend`;
+   - `TELEGRAM_WEBHOOK_URL`: em produção é montada a partir do `DOMAIN`; localmente, use a URL de um túnel HTTPS terminando em `/api/integration/telegram-webhook`;
+   - `TELEGRAM_AVISOS_CRON` (opcional): horário dos avisos diários (`-` desliga).
+3. Recrie o backend: `docker compose up -d backend`. Ele registra o webhook e o menu de comandos sozinho.
 
-O Telegram só entrega mensagens a uma URL **HTTPS pública**. Em produção o backend registra o
-webhook e o menu de comandos sozinho ao subir. Para testar localmente, use um túnel
-(ex.: `ngrok http 8081`) e defina `TELEGRAM_WEBHOOK_URL=https://<seu-túnel>/api/integration/telegram-webhook`.
-
-**Registrar**
-
-| Comando | Exemplo |
-|---|---|
-| `/gasto <valor> <categoria> [descrição]` | `/gasto 25,90 Mercado feira da semana` |
-| `/entrada <valor> <categoria> [descrição]` | `/entrada 1.500 Salário` |
-| `/parcelado <valor total> <N>x <categoria> [descrição]` | `/parcelado 1.200 10x Compras fone novo` |
-| `@conta` (em qualquer posição) | `/gasto 12 Transporte @Wise` |
-| `/desfazer` | apaga o último lançamento feito pelo bot (o parcelamento inteiro, se for um) |
-
-**Consultar**
-
-| Comando | O que mostra |
-|---|---|
-| `/resumo [mês]` | entradas, saídas, resultado, saldo, maiores gastos e o insight do mês. Ex.: `/resumo`, `/resumo novembro`, `/resumo 11/2026` |
-| `/fatura [@cartão]` | fatura fechada (e quando vence), fatura aberta e limite disponível |
-| `/assinaturas` | assinaturas ativas, gasto mensal e próximas cobranças |
-| `/contas` | contas com saldo atual |
-| `/categorias` | lista despesas e receitas |
-
-**Configurar**
+O bot só atende o chat cadastrado. Os comandos principais:
 
 | Comando | Exemplo |
 |---|---|
-| `/add-conta <nome> <BRL\|EUR>` | `/add-conta Nubank BRL` |
-| `/add-categoria <nome> <despesa\|receita>` | `/add-categoria Pet Shop despesa` |
-| `/sincronizar` | busca agora os lançamentos dos bancos conectados por Open Finance |
-| `/help` | ajuda |
+| `/gasto <valor> <categoria> [descrição]` | `/gasto 25,90 Mercado feira` |
+| `/entrada <valor> <categoria>` | `/entrada 3000 Salário` |
+| `/parcelado <total> <N>x <categoria> [descrição]` | `/parcelado 1200 10x Eletrônicos fone` |
+| `@conta` em qualquer posição | `/gasto 12 Transporte @Wise` |
+| `/desfazer` | apaga o último lançamento feito pelo bot |
+| `/resumo [mês]`, `/fatura [@cartão]`, `/assinaturas`, `/contas` | consultas |
+| `/add_conta`, `/add_categoria`, `/categorias`, `/sincronizar`, `/help` | configuração |
 
-- Valores no formato brasileiro: `25,90`, `1.234,56`, `1234` (`25.90` também vale).
-- Sem `@conta`, usa a **conta mais antiga**; o `/parcelado` usa o **primeiro cartão**.
-  Nomes com espaço: `@Conta_Conjunta`.
-- Categorias ignoram maiúsculas e acentos (`saude` = `Saúde`) e podem ter até 3 palavras.
-- O `/desfazer` vale por 24 horas.
-- O Telegram não aceita hífen no menu, por isso `/add_conta` e `/add_categoria` também funcionam.
+Valores no formato brasileiro (`25,90`, `1.234,56`). Categorias ignoram maiúsculas e acentos.
 
-**Avisos diários.** Todo dia às 8h (mude com `TELEGRAM_AVISOS_CRON`) o bot manda uma mensagem
-se houver algo a avisar — e fica quieto se não houver:
+## Open Finance (Pluggy)
 
+A [Pluggy](https://pluggy.ai) faz a ponte com os bancos; o cofrinho só tem acesso de **leitura**,
+e a senha do banco é digitada na janela da Pluggy, nunca passa pelo app.
+
+1. Crie uma aplicação em [dashboard.pluggy.ai](https://dashboard.pluggy.ai).
+2. Preencha no `.env`:
+   - `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET`: as credenciais da aplicação;
+   - `PLUGGY_INCLUDE_SANDBOX` (opcional): mostra o banco de testes da Pluggy; desligue em produção;
+   - `PLUGGY_SYNC_CRON` (opcional): horário da sincronização diária (`-` desliga).
+3. Recrie o backend e use **Configurações → Importar e bancos → Conectar banco**.
+
+Sem a Pluggy, dá para importar o extrato em **OFX** na mesma tela: o app sugere a categoria de cada
+lançamento e não duplica o que já foi importado ou lançado à mão.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  navegador([Navegador]) -->|HTTPS| traefik[Traefik]
+  telegram([Telegram]) -->|webhook| traefik
+  traefik -->|"/"| frontend["Frontend<br/>React + nginx"]
+  traefik -->|"/api"| backend["Backend<br/>Spring Boot"]
+  backend --> postgres[(PostgreSQL)]
+  backend -->|lançamentos| pluggy([Pluggy])
+  backend -->|respostas e avisos| telegram
 ```
-☀️ Bom dia! Avisos do cofrinho:
 
-💳 Fatura do Nubank (R$ 1.234,56) vence em 3 dias (10/12)
-🔁 Streaming cobra amanhã: R$ 39,90
-🎉 Hoje é a última parcela de Fone (R$ 120,00)
-```
+O backend é a única peça que fala com o banco, com a Pluggy e com o Telegram. O schema muda só
+por migrações Flyway (`backend/src/main/resources/db/migration`), aplicadas sozinhas ao subir.
 
-## Importar extratos e Open Finance
+- Senhas com BCrypt, login com JWT e proteção contra força bruta.
+- Cada usuário só vê os próprios dados.
+- Webhook do Telegram com header secreto e só o chat cadastrado.
+- Nenhum segredo no repositório: tudo fica no `.env`, que o git ignora.
 
-Na tela **Importar** (ou no botão "Importar extrato" em Transações) há dois caminhos.
+Mais detalhes: [docs/api.md](docs/api.md) (API REST) e [docs/modelo-de-dados.md](docs/modelo-de-dados.md) (tabelas e regras).
 
-### Arquivo OFX
-
-1. No app ou internet banking do seu banco, exporte o extrato em **OFX** (às vezes chamado de
-   "Money" ou "Quicken"). Funciona com conta corrente e cartão de crédito.
-2. Escolha a conta do cofrinho que recebe o extrato e solte o arquivo.
-3. Confira a prévia: cada lançamento vem com uma **categoria sugerida** (pelo seu histórico ou por
-   palavras-chave), dá para trocar a categoria, desmarcar linhas e ocultar das análises.
-   O saldo informado pelo banco é comparado com o do cofrinho.
-4. Confirme.
-
-Reimportar o mesmo arquivo não duplica nada: lançamentos já importados aparecem como
-"já importado", e os que parecem ter sido lançados à mão (mesmo valor, até 3 dias de diferença)
-aparecem como "parecido" e vêm desmarcados. Pagamentos de fatura entram ocultos.
-
-### Open Finance (Pluggy)
-
-Com o [Open Finance](https://openfinancebrasil.org.br/) o cofrinho recebe os lançamentos direto do
-banco, sem arquivo. A conexão é feita pela [Pluggy](https://pluggy.ai), uma empresa autorizada que
-faz a ponte com os bancos; o cofrinho só tem acesso de **leitura**.
-
-1. Crie uma conta em [dashboard.pluggy.ai](https://dashboard.pluggy.ai) e uma aplicação. Copie o
-   **Client ID** e o **Client Secret** para `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` no `.env`
-   e recrie o backend (`docker compose up -d backend`).
-2. Em **Importar → Conectar banco**, escolha o banco e faça login na janela da Pluggy.
-   Para testar sem banco de verdade, use o **Pluggy Bank** (usuário `user-ok`, senha `password-ok`);
-   em produção, desligue-o com `PLUGGY_INCLUDE_SANDBOX=false`.
-3. Para cada conta do banco, escolha em **"Enviar para"** qual conta do cofrinho recebe os
-   lançamentos (cartão só vai para cartão, e a moeda precisa ser a mesma).
-4. Clique em **Sincronizar**. A primeira vez traz os últimos 90 dias.
-
-Depois disso, a sincronização roda sozinha todo dia às 6h30 (`PLUGGY_SYNC_CRON`), e o
-`/sincronizar` do bot faz o mesmo na hora. Se o banco pedir login de novo (senha trocada, token),
-o card da conexão mostra o aviso e o botão **Reconectar**. **Desconectar** apaga a conexão na
-Pluggy; os lançamentos já importados ficam.
-
-> O plano gratuito da Pluggy serve para testar; para usar com bancos reais, veja os planos e
-> limites no painel deles.
-
-## Deploy numa VPS
-
-Pensado para Ubuntu 24.04, mas qualquer Linux com Docker serve. Mínimo 1 vCPU / 1 GB RAM (2 GB recomendado).
-
-**1. DNS** — crie um registro `A` (e `AAAA`, se tiver IPv6) de `financas.seudominio.com` para o IP
-da VPS. Espere propagar (`dig +short financas.seudominio.com`).
-
-**2. Docker e firewall**
+## Backups
 
 ```bash
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER && newgrp docker
-
-sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw enable
-```
-
-> As portas 80 e 443 precisam estar livres (nada de nginx/apache do sistema) e abertas também
-> no firewall do provedor.
-
-**3. Código e configuração**
-
-```bash
-git clone <url-do-repositório> cofrinho-finance && cd cofrinho-finance
-cp .env.example .env && chmod 600 .env
-nano .env
-```
-
-Preencha no mínimo: `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_*`, `DOMAIN`, `ACME_EMAIL` e, para o
-bot, `TELEGRAM_BOT_TOKEN` e `TELEGRAM_WEBHOOK_SECRET`. Descomente também:
-
-```bash
-COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
-```
-
-(assim todo `docker compose ...` já inclui o Traefik; sem isso, passe `-f docker-compose.yml -f docker-compose.prod.yml`).
-
-**4. Subir**
-
-```bash
-docker compose up -d --build
-docker compose ps          # tudo "healthy" em ~1 min
-```
-
-O Traefik pede o certificado ao Let's Encrypt no primeiro acesso. Abra `https://DOMAIN`.
-
-**5. Conferir**
-
-```bash
-curl -I https://DOMAIN                              # 200, com Strict-Transport-Security
-curl -s -o /dev/null -w '%{http_code}\n' https://DOMAIN/api/accounts   # 401 (precisa de login)
-docker compose logs backend | grep -i telegram       # "Webhook do Telegram registrado em ..."
-```
-
-Depois faça o passo 3 do [bot](#bot-do-telegram) para cadastrar seu `chat_id`.
-
-Em produção ficam expostas **só as portas 80 e 443**: HTTP redireciona para HTTPS, o Postgres não é
-publicado e `/actuator` não é roteado.
-
-## Operação
-
-**Atualizar**
-
-```bash
-# 1. backup antes (veja abaixo)
-# 2. código novo e rebuild; as migrações do banco rodam sozinhas ao subir
-git pull && docker compose up -d --build
-docker compose ps                      # tudo "healthy"
-docker compose logs backend | grep -i flyway   # "Successfully applied N migrations" ou "up to date"
-```
-
-Se algo der errado, volte o código (`git checkout <commit-anterior>`), restaure o backup e suba de novo.
-
-**Backup e restauração**
-
-```bash
-# backup (agende no cron, ex.: diário)
+# backup (agende no cron, por exemplo uma vez por dia)
 docker compose exec -T postgres sh -c 'pg_dump --clean --if-exists -U "$POSTGRES_USER" "$POSTGRES_DB"' \
   | gzip > backup-$(date +%F).sql.gz
 
-# restauração (o --clean do backup apaga e recria as tabelas)
+# restaurar (o --clean apaga e recria as tabelas)
 gunzip -c backup-AAAA-MM-DD.sql.gz | docker compose exec -T postgres \
   sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
-Guarde os backups fora da VPS.
+Guarde os backups fora do servidor e faça um antes de cada atualização
+(`git pull && docker compose up -d --build`; as migrações rodam sozinhas).
 
-**Logs**
+## Créditos
 
-```bash
-docker compose logs -f backend      # API e bot
-docker compose logs -f traefik      # acessos e certificados
-```
+Componentes adaptados do [Uiverse.io](https://uiverse.io) (licença MIT):
 
-**Mudanças no schema** — ficam em migrações Flyway (`backend/src/main/resources/db/migration`), que o
-backend aplica sozinho ao subir: banco novo recebe todas, banco existente só as que faltam. Nunca
-edite uma migração já aplicada; crie a próxima (ex.: `V6__descricao.sql`). Bancos criados antes do Flyway
-(pelo antigo `creation.sql`) são reconhecidos automaticamente como versão 1. Antes de atualizar em
-produção, faça o backup acima.
+- Cartão que vira (cartões de crédito), de [Praashoo7](https://uiverse.io/Praashoo7/black-lizard-62)
+- Cartão de gráfico, de [Cobp](https://uiverse.io/Cobp/selfish-hound-50)
+- Botão de tema claro e escuro, de [RiccardoRapelli](https://uiverse.io/RiccardoRapelli/jolly-chicken-91)
 
-## Problemas comuns
+## Licença
 
-| Sintoma | Causa provável |
-|---|---|
-| Backend não sobe: `JWT_SECRET ausente ou curto demais` | defina `JWT_SECRET` com ≥ 32 bytes |
-| Login responde 401 com a senha certa | `ADMIN_PASSWORD` vazio no 1º boot (o usuário não foi criado): preencha e reinicie o backend |
-| Login responde 429 | 5 senhas erradas em 15 min: espere ou reinicie o backend |
-| "Todas as contas" não aparece no seletor | há contas em BRL e EUR — somar moedas diferentes não faz sentido; escolha uma conta |
-| Certificado inválido/"TRAEFIK DEFAULT CERT" | DNS ainda não aponta para a VPS, ou 80/443 bloqueadas. Veja `docker compose logs traefik \| grep -i acme` |
-| Bot não responde | confira `getWebhookInfo` (abaixo), o `TELEGRAM_CHAT_ID` e `docker compose logs backend` |
-| Porta 5432 em uso ao rodar localmente | já existe um Postgres na máquina: `POSTGRES_PORT=5433` |
-| "Conectar banco" só mostra instruções | `PLUGGY_CLIENT_ID`/`PLUGGY_CLIENT_SECRET` vazios ou backend não recriado |
-| Janela da Pluggy não abre | bloqueador de anúncios/CSP barrando `cdn.pluggy.ai`; em produção a CSP do Traefik já libera |
-| Avisos diários não chegam | precisa de `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID`; sem nada a avisar o bot não manda mensagem |
-| OFX recusado ("não parece ser um extrato OFX") | alguns bancos exportam CSV ou PDF com nome `.ofx`; exporte de novo escolhendo OFX/Money |
-
-```bash
-# estado do webhook no Telegram (não cole o token em lugar público)
-curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getWebhookInfo"
-```
-
-## Segurança
-
-- Senhas com **BCrypt**; JWT **HS256** stateless, com expiração e emissor validados.
-- Login com proteção contra força bruta (5 falhas/15 min) e mesma resposta para e-mail
-  inexistente e senha errada.
-- Cada usuário só enxerga as próprias contas e transações (o resto responde 404).
-- **CORS** restrito ao domínio do frontend.
-- Webhook do Telegram exige o header secreto (comparação em tempo constante) e só atende o
-  `chat_id` cadastrado; updates repetidos não duplicam lançamentos.
-- Traefik com HSTS, CSP rígida, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`.
-- Containers sem root; Postgres numa rede separada, só acessível pelo backend.
-- Nenhum segredo no repositório: tudo no `.env` (ignorado pelo git).
-- Open Finance só com acesso de leitura; as credenciais da Pluggy ficam no servidor e nunca vão
-  ao navegador (o widget recebe um token temporário de 30 min). Senhas do banco são digitadas
-  na janela da Pluggy, nunca passam pelo cofrinho.
-- Upload de OFX limitado a 6 MB e 5.000 lançamentos.
-
-## Documentação adicional
-
-- [docs/api.md](docs/api.md) — referência completa da API REST
-- [docs/modelo-de-dados.md](docs/modelo-de-dados.md) — tabelas e regras do banco
+[MIT](LICENSE).
