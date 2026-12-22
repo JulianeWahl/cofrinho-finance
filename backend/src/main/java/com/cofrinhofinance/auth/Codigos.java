@@ -98,8 +98,8 @@ class Codigos {
 
     private static String assunto(String codigo, Finalidade f) {
         return f == Finalidade.CONFIRMAR_EMAIL
-                ? codigo + " é o código para confirmar seu e-mail no cofrinho"
-                : codigo + " é o código para criar uma senha nova no cofrinho";
+                ? "Seu código do Cofrinho: " + codigo
+                : "Seu código do Cofrinho para a senha nova: " + codigo;
     }
 
     private static String texto(Owner o, String codigo, Finalidade f) {

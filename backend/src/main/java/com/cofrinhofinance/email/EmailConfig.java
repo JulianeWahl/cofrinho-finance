@@ -21,6 +21,8 @@ class EmailConfig {
 
     private static final Logger log = LoggerFactory.getLogger(EmailConfig.class);
 
+    static final String NOME_REMETENTE = "Cofrinho";
+
     @Bean
     Emails emails(AppProperties props) {
         AppProperties.Mail mail = props.mail();
@@ -44,8 +46,10 @@ class EmailConfig {
         p.put("mail.smtp.connectiontimeout", "10000");
         p.put("mail.smtp.timeout", "10000");
         p.put("mail.smtp.writetimeout", "10000");
-        String from = StringUtils.hasText(mail.from()) ? mail.from() : mail.username();
-        log.info("E-mails saem por {}:{} como {}.", mail.host(), mail.port(), from);
+        String endereco = StringUtils.hasText(mail.from()) ? mail.from() : mail.username();
+        // "Cofrinho <endereco>": é o nome que aparece na caixa de entrada
+        String from = endereco.contains("<") ? endereco : NOME_REMETENTE + " <" + endereco + ">";
+        log.info("E-mails saem por {}:{} como {}.", mail.host(), mail.port(), Emails.mascarar(endereco));
 
         // em outra thread: o tempo de envio não pode denunciar se o e-mail existe
         return (para, assunto, texto) -> Thread.ofVirtual().name("email").start(() -> {
