@@ -4,13 +4,8 @@ import { useApiMutation } from '../../api/hooks'
 import type { Account, Moeda, TipoConta } from '../../api/types'
 import { parseMoney } from '../../lib/money'
 import { DialogForm, Field, inputClass, Segmented, TextInput } from '../ui'
+import { TIPO_NOME } from './tipos'
 
-export const TIPO_NOME: Record<TipoConta, string> = {
-  CORRENTE: 'Conta corrente',
-  POUPANCA: 'Poupança',
-  CARTEIRA: 'Carteira',
-  CARTAO: 'Cartão de crédito',
-}
 
 /** Atalhos de conta manual: preenchem nome, banco, tipo e moeda de uma vez. */
 const ATALHOS: { label: string; nome: string; instituicao: string; tipo: TipoConta; moeda: Moeda }[] = [

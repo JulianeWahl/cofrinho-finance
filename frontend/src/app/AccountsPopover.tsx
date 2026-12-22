@@ -7,7 +7,8 @@ import { Button, ButtonLink, Money, Popover, Select, usePopoverClose } from '../
 import { href } from '../lib/router'
 import { haQuanto } from '../lib/sync'
 import { useConnectAccount } from './connect/ConnectAccount'
-import { parseScopeKey, scopeKey, useScope } from './scope'
+import { useScope } from './scope'
+import { parseScopeKey, scopeKey } from './scopeKey'
 
 const MOEDA_NOME: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros' }
 const GRUPO_NOME: Record<Moeda, string> = { BRL: 'Reais (BRL)', EUR: 'Euros (EUR)' }

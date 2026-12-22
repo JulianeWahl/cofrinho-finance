@@ -4,8 +4,9 @@
  */
 export { Badge } from './Badge'
 export type { Tone } from './Badge'
-export { Button, ButtonLink, buttonStyles, IconButton } from './Button'
-export type { ButtonSize, ButtonVariant } from './Button'
+export { Button, ButtonLink, IconButton } from './Button'
+export { buttonStyles } from './buttonStyles'
+export type { ButtonSize, ButtonVariant } from './buttonStyles'
 export { Card, PageHeader } from './Card'
 export { ConfirmDialog, Dialog, DialogForm } from './Dialog'
 export { Empty, EmptyState, ErrorState, QueryState, Skeleton, Spin, Spinner } from './Feedback'

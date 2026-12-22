@@ -1,11 +1,7 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import type { JSX } from 'react'
 
-import { BotPage } from '../pages/BotPage'
-import { PotesPage } from '../pages/PotesPage'
-import { ConfigPage } from '../pages/ConfigPage'
-import { PanoramaPage } from '../pages/PanoramaPage'
-import { PatrimonioPage } from '../pages/PatrimonioPage'
+import { Spinner } from '../components/ui'
 import { useValuesHidden } from '../lib/privacy'
 import { replaceHash, resolveRedirect, useRawHash, useRoute } from '../lib/router'
 import type { Route } from '../lib/router'
@@ -14,6 +10,13 @@ import { ConnectAccountProvider } from './connect/ConnectAccount'
 import { routeTitle } from './nav'
 import { ScopeProvider } from './scope'
 
+// Cada tela é baixada só quando é aberta (o Recharts vem junto com quem usa).
+const PanoramaPage = lazy(() => import('../pages/PanoramaPage').then((m) => ({ default: m.PanoramaPage })))
+const PatrimonioPage = lazy(() => import('../pages/PatrimonioPage').then((m) => ({ default: m.PatrimonioPage })))
+const PotesPage = lazy(() => import('../pages/PotesPage').then((m) => ({ default: m.PotesPage })))
+const BotPage = lazy(() => import('../pages/BotPage').then((m) => ({ default: m.BotPage })))
+const ConfigPage = lazy(() => import('../pages/ConfigPage').then((m) => ({ default: m.ConfigPage })))
+
 const PAGES: Record<Route, () => JSX.Element> = {
   '/panorama': () => <PanoramaPage aba="visao-geral" />,
   '/panorama/extrato': () => <PanoramaPage aba="extrato" />,
@@ -21,10 +24,10 @@ const PAGES: Record<Route, () => JSX.Element> = {
   '/panorama/assinaturas': () => <PanoramaPage aba="assinaturas" />,
   '/panorama/categorias': () => <PanoramaPage aba="categorias" />,
   '/panorama/cartoes': () => <PanoramaPage aba="cartoes" />,
-  '/patrimonio': PatrimonioPage,
-  '/potes': PotesPage,
-  '/bot': BotPage,
-  '/config': ConfigPage,
+  '/patrimonio': () => <PatrimonioPage />,
+  '/potes': () => <PotesPage />,
+  '/bot': () => <BotPage />,
+  '/config': () => <ConfigPage />,
 }
 
 export default function AuthenticatedApp() {
@@ -52,7 +55,7 @@ export default function AuthenticatedApp() {
   return (
     <ScopeProvider>
       <ConnectAccountProvider>
-        <AppShell>{destino ? null : <Page />}</AppShell>
+        <AppShell>{destino ? null : <Suspense fallback={<Spinner />}><Page /></Suspense>}</AppShell>
       </ConnectAccountProvider>
     </ScopeProvider>
   )
