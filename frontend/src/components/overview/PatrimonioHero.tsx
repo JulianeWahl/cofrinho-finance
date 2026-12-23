@@ -3,7 +3,7 @@ import { useScope } from '../../app/scope'
 import { descreverCotacao, useRates } from '../../lib/fx'
 import { patrimonio, totalsByCurrency } from '../../lib/patrimonio'
 import { HideValuesButton } from '../HideValuesButton'
-import { Money } from '../ui'
+import { InfoDica, Money } from '../ui'
 import { VoceTambemTem } from './VoceTambemTem'
 
 /**
@@ -27,11 +27,13 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
   const totais = totalsByCurrency(accounts)
   if (totais.length === 0) return null
 
-  const cabecalho = (
+  // os detalhes (sem cartões, cotação usada) ficam no ⓘ ao lado do título
+  const cabecalho = (detalhe: string) => (
     <div className="flex items-center gap-1">
       <h2 id="patrimonio-titulo" className="text-title text-text-muted">
         Patrimônio
       </h2>
+      <InfoDica rotulo="Como o patrimônio é calculado">{detalhe}</InfoDica>
       <HideValuesButton size="sm" side="right" />
     </div>
   )
@@ -41,11 +43,10 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
     const outras = totais.filter(([m]) => m !== daAba[0])
     return (
       <section aria-labelledby="patrimonio-titulo" className={MOLDURA}>
-        {cabecalho}
+        {cabecalho(`Soma das contas em ${NOME_PLURAL[daAba[0]]}, sem os cartões. As outras moedas aparecem à parte, sem conversão.`)}
         <p className="mt-1 text-display tabular-nums lg:text-hero">
           <Money value={daAba[1]} currency={daAba[0]} />
         </p>
-        <p className="mt-2 text-caption text-text-subtle">Soma das contas em {NOME_PLURAL[daAba[0]]}, sem os cartões.</p>
         <VoceTambemTem outras={outras} />
       </section>
     )
@@ -54,7 +55,10 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
   const p = patrimonio(totais, display, rates.data)
   return (
     <section aria-labelledby="patrimonio-titulo" className={MOLDURA}>
-      {cabecalho}
+      {cabecalho(
+        'Soma das contas, sem os cartões.' +
+          (p.inclui.length > 0 ? ` Convertido pela ${descreverCotacao(rates.data?.fonte, rates.data?.date)}, só para exibição.` : ''),
+      )}
       <p className="mt-1 text-display tabular-nums lg:text-hero">
         <Money value={p.total} currency={p.moeda} />
       </p>
@@ -80,10 +84,6 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
           ))}
         </p>
       )}
-      <p className="mt-2 text-caption text-text-subtle">
-        Soma das contas, sem os cartões.
-        {p.inclui.length > 0 && ` Convertido pela ${descreverCotacao(rates.data?.fonte, rates.data?.date)}, só para exibição.`}
-      </p>
     </section>
   )
 }
