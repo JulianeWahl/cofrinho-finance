@@ -9,7 +9,7 @@ import { useScope } from '../app/scope'
 import { FlipCard } from '../components/fancy/FlipCard'
 import { AccountSelect, Dialog, DialogForm, Field, TextInput } from '../components/forms'
 import { IconArrowIn, IconCalendar, IconCard, IconChevronLeft, IconChevronRight, IconPlus, IconTag, IconTransfer, IconWallet } from '../components/icons'
-import { Badge, Button, Card, Empty, EmptyState, IconButton, inputClass, Money as MoneyValue, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
+import { Badge, Button, Card, Faixa, Empty, EmptyState, IconButton, inputClass, Money as MoneyValue, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
 import { ChartTable, ChartTooltip, useChartAxes } from '../components/charts'
 import { useChartTheme } from '../lib/chartTheme'
 import { useMoney } from '../lib/fx'
@@ -154,43 +154,48 @@ function CardOverview({
     <>
       <div className="flex flex-col gap-4 lg:flex-row">
         <CardVisual card={card} money={money} />
-        <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
-          <Stat
-            icon={IconCard}
-            label="Fatura aberta"
-            value={m(card.faturaAtual.total)}
-            hint={`fecha em ${formatDayMonth(card.faturaAtual.fechamento)} · ${card.faturaAtual.quantidade} compras`}
-          />
-          {fechada ? (
+        <div className="min-w-0 flex-1">
+          <Faixa colunas={2} label="Números do cartão">
             <Stat
-              icon={IconCalendar}
-              label="Fatura fechada"
-              value={m(fechada.total)}
-              tone={fechada.diasAteVencer <= 3 ? 'warning' : 'default'}
-              hint={venceEm(fechada)}
+              icon={IconCard}
+              label="Fatura aberta"
+              value={m(card.faturaAtual.total)}
+              hint={`fecha em ${formatDayMonth(card.faturaAtual.fechamento)} · ${card.faturaAtual.quantidade} compras`}
             />
-          ) : (
+            {fechada ? (
+              <Stat
+                icon={IconCalendar}
+                label="Fatura fechada"
+                value={m(fechada.total)}
+                tone={fechada.diasAteVencer <= 3 ? 'warning' : 'default'}
+                hint={venceEm(fechada)}
+              />
+            ) : (
+              <Stat
+                icon={IconCalendar}
+                label="Próximo vencimento"
+                value={formatDate(card.faturaAtual.vencimento)}
+                hint={venceEm(card.faturaAtual)}
+              />
+            )}
             <Stat
-              icon={IconCalendar}
-              label="Próximo vencimento"
-              value={formatDate(card.faturaAtual.vencimento)}
-              hint={venceEm(card.faturaAtual)}
+              icon={IconWallet}
+              label="Limite disponível"
+              value={m(Math.max(0, card.disponivel))}
+              tone={pct >= 80 ? 'negative' : 'default'}
+              hint={<>de {m(card.limite)}</>}
             />
-          )}
-          <Stat
-            icon={IconWallet}
-            label="Limite disponível"
-            value={m(Math.max(0, card.disponivel))}
-            tone={pct >= 80 ? 'negative' : 'default'}
-            hint={<>de {m(card.limite)}</>}
-          />
-          <div className="flex min-w-0 flex-col justify-between gap-3 rounded-card border border-border bg-surface p-4 shadow-raised sm:p-5">
-            <p className="text-caption text-text-muted">Em dívida hoje</p>
-            <p className="truncate text-title sm:text-h2">{m(Math.max(0, -card.saldoAtual))}</p>
-            <Button variant="primary" onClick={() => setPagar(true)} disabled={origens.length === 0}>
-              Pagar fatura
-            </Button>
-          </div>
+            <div className="flex min-w-0 flex-col justify-between gap-3 bg-surface p-4 sm:p-5">
+              <p className="flex items-center gap-2 text-caption text-text-muted">
+                <IconWallet className="size-4 shrink-0" />
+                Em dívida hoje
+              </p>
+              <p className="truncate text-title tabular-nums">{m(Math.max(0, -card.saldoAtual))}</p>
+              <Button variant="primary" onClick={() => setPagar(true)} disabled={origens.length === 0}>
+                Pagar fatura
+              </Button>
+            </div>
+          </Faixa>
         </div>
       </div>
 
@@ -418,7 +423,7 @@ function InvoiceDetailCard({
                       value={t.tipo === 'RECEITA' ? money.value(t.valor) : -money.value(t.valor)}
                       currency={money.currency}
                       sign="always"
-                      tone={t.tipo === 'RECEITA'}
+                      tone
                     />
                   </span>
                 </li>

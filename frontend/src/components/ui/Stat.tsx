@@ -37,14 +37,14 @@ const NaFaixa = createContext(false)
 
 /**
  * Faixa de números: um card só, com os quadros (Stat) separados por divisórias finas.
- * 2×2 no celular e 4 lado a lado no computador (ou 3, com colunas={3}).
+ * 2×2 no celular e 4 lado a lado no computador (ou 3; com colunas={2}, sempre 2×2).
  * As divisórias são o fundo aparecendo entre as células (gap de 1px), em qualquer arranjo.
  */
-export function Faixa({ children, colunas = 4, label }: { children: ReactNode; colunas?: 3 | 4; label?: string }) {
+export function Faixa({ children, colunas = 4, label }: { children: ReactNode; colunas?: 2 | 3 | 4; label?: string }) {
   return (
     <section
       aria-label={label}
-      className={`grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border shadow-raised ${colunas === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}
+      className={`grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border shadow-raised ${colunas === 2 ? '' : colunas === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}
     >
       <NaFaixa.Provider value>{children}</NaFaixa.Provider>
     </section>

@@ -99,12 +99,6 @@
   --color-cat-7-dark: #9887ef;
 
   /* brilho colorido da saudação */
-  --color-glow-pink: #ff6fa3;
-  --color-glow-violet: #8b5cf6;
-  --color-glow-amber: #ffb347;
-  --color-glow-pink-dark: #ff3d7f;
-  --color-glow-violet-dark: #7c3aed;
-  --color-glow-amber-dark: #f97316;
 }
 
 /* ------------------------------------------------------------ 2. semânticos */
@@ -178,9 +172,6 @@
   --color-on-heat-3: var(--color-brand-ink);
   --color-on-heat-4: var(--color-white);
 
-  --color-glow-1: var(--color-glow-pink);
-  --color-glow-2: var(--color-glow-violet);
-  --color-glow-3: var(--color-glow-amber);
 
   /* tiles das categorias: fundo claro da cor e ícone na mesma cor, mais forte (contraste ≥ 3:1) */
   --color-tile-azul: color-mix(in oklab, var(--color-cat-1-light) 14%, var(--color-white));
@@ -335,9 +326,6 @@
   --color-on-heat-3: var(--color-white);
   --color-on-heat-4: var(--color-brand-ink);
 
-  --color-glow-1: var(--color-glow-pink-dark);
-  --color-glow-2: var(--color-glow-violet-dark);
-  --color-glow-3: var(--color-glow-amber-dark);
 
   /* tiles das categorias: fundo claro da cor e ícone na mesma cor, mais forte (contraste ≥ 3:1) */
   --color-tile-azul: color-mix(in oklab, var(--color-cat-1-dark) 22%, var(--color-gray-900));

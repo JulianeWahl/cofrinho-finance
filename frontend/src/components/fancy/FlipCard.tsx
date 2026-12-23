@@ -64,14 +64,7 @@ export function FlipCard({
       <div className="cf-flip-inner">
         <div className="cf-flip-front">
           {banco && <p className="cf-flip-heading">{banco.toUpperCase()}</p>}
-          <svg className="cf-flip-logo" viewBox="0 0 48 48" aria-hidden>
-            <path className="cf-flip-logo-a" d="M32 10A14 14 0 1 0 32 38A14 14 0 1 0 32 10Z" />
-            <path className="cf-flip-logo-b" d="M16 10A14 14 0 1 0 16 38A14 14 0 1 0 16 10Z" />
-            <path
-              className="cf-flip-logo-c"
-              d="M18,24c0,4.755,2.376,8.95,6,11.48c3.624-2.53,6-6.725,6-11.48s-2.376-8.95-6-11.48 C20.376,15.05,18,19.245,18,24z"
-            />
-          </svg>
+          {/* sem bandeira: nada de logo oficial (Visa, Mastercard); o nome do banco já identifica o cartão */}
           <img className="cf-flip-chip" src={CHIP_PNG} alt="" />
           <img className="cf-flip-contactless" src={CONTACTLESS_PNG} alt="" />
           <p className="cf-flip-number">{money.format(fatura.total)}</p>

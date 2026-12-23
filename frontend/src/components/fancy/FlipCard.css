@@ -23,17 +23,6 @@
   outline-offset: 4px;
 }
 
-/* logo de dois círculos: rosa da marca, violeta do brilho e a mistura no meio */
-.cf-flip-logo-a {
-  fill: var(--color-mascot-blush);
-}
-.cf-flip-logo-b {
-  fill: var(--color-glow-2);
-}
-.cf-flip-logo-c {
-  fill: color-mix(in oklab, var(--color-mascot-blush) 55%, var(--color-glow-2));
-}
-
 .cf-flip p {
   margin: 0;
   white-space: nowrap;
@@ -48,14 +37,6 @@
   max-width: 14em;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.cf-flip-logo {
-  position: absolute;
-  top: 6.8em;
-  left: 11.7em;
-  width: 2.25em;
-  height: 2.25em;
 }
 
 .cf-flip-chip {
