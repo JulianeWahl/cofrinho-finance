@@ -1,6 +1,6 @@
 import { useMe } from '../api/hooks'
 import { useAuth } from '../auth/AuthContext'
-import { ThemeToggle } from '../components/fancy/ThemeToggle'
+import { ThemeSwitch } from '../components/ThemeSwitch'
 import { IconAlert, IconLogout, IconPanel, IconSettings } from '../components/icons'
 import { CatMark, Logo } from '../components/Logo'
 import { Badge, Tooltip } from '../components/ui'
@@ -103,7 +103,7 @@ function SidebarFooter({ route, fechado }: { route: Route | null; fechado: boole
       {!fechado && (
         <div className="flex items-center justify-between px-3">
           <span className="text-caption font-semibold text-text-muted">Tema</span>
-          <ThemeToggle />
+          <ThemeSwitch />
         </div>
       )}
 

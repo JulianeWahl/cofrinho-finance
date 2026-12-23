@@ -229,7 +229,6 @@ Componentes adaptados do [Uiverse.io](https://uiverse.io) (licença MIT):
 
 - Cartão que vira (cartões de crédito), de [Praashoo7](https://uiverse.io/Praashoo7/black-lizard-62)
 - Cartão de gráfico, de [Cobp](https://uiverse.io/Cobp/selfish-hound-50)
-- Botão de tema claro e escuro, de [RiccardoRapelli](https://uiverse.io/RiccardoRapelli/jolly-chicken-91)
 
 ## Licença
 

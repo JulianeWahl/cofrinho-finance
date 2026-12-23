@@ -15,8 +15,6 @@ const codigo = Object.entries(fontes).map(([caminho, texto]) => ({ arquivo: cami
 
 /** Exceções conscientes, com o motivo (arquivo → trecho exato permitido). */
 const PERMITIDO: Record<string, string[]> = {
-  // brilho do botão do tema (Uiverse): um reflexo branco translúcido sobre a lua
-  'components/fancy/ThemeToggle.css': ['rgb(255 255 255 / 0.14)'],
 }
 
 type Achado = string

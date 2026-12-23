@@ -9,7 +9,7 @@ import { useAuth } from '../auth/AuthContext'
 import { AccountForm } from '../components/accounts/AccountForm'
 import { TIPO_NOME } from '../components/accounts/tipos'
 import { CampoSenha } from '../components/auth/CampoSenha'
-import { ThemeToggle } from '../components/fancy/ThemeToggle'
+import { ThemeSwitch } from '../components/ThemeSwitch'
 import { IconBank, IconLink, IconLogout, IconPalette, IconPlus, IconSync, IconUser, IconWallet } from '../components/icons'
 import {
   Badge,
@@ -316,7 +316,7 @@ function Aparencia() {
             <p className="text-body font-semibold">Tema {resolved === 'dark' ? 'escuro' : 'claro'}</p>
             <p className="text-caption text-text-muted">Toque no interruptor para trocar.</p>
           </div>
-          <ThemeToggle />
+          <ThemeSwitch />
         </div>
       </Card>
       <Conversao />

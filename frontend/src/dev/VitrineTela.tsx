@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
-import { ThemeToggle } from '../components/fancy/ThemeToggle'
+import { ThemeSwitch } from '../components/ThemeSwitch'
 import { IconArrowIn, IconArrowOut, IconCheck, IconPencil, IconPlus, IconSearch, IconTrash, IconWallet } from '../components/icons'
 import {
   Badge,
@@ -47,7 +47,7 @@ export function Vitrine() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 px-4 py-8 sm:px-6">
-      <PageHeader title="Componentes" subtitle="Base do cofrinho: só tokens semânticos." actions={<ThemeToggle />} />
+      <PageHeader title="Componentes" subtitle="Base do cofrinho: só tokens semânticos." actions={<ThemeSwitch />} />
 
       <Secao titulo="Botões">
         <Button variant="primary" icon={IconPlus}>
