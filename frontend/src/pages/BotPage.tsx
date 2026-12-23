@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { useApiMutation, useBotInfo } from '../api/hooks'
+import { useApiMutation, useBancoAtivo, useBotInfo } from '../api/hooks'
 import type { VinculoBot } from '../api/types'
 import { IconBot, IconCheck, IconCopy, IconLink, IconSend } from '../components/icons'
 import { Button, ButtonLink, Card, ConfirmDialog, ErrorState, PageHeader, Skeleton, useToastSeHouver } from '../components/ui'
@@ -24,6 +24,9 @@ const COMANDOS: [string, string][] = [
 export function BotPage() {
   const [codigo, setCodigo] = useState<VinculoBot | null>(null)
   const bot = useBotInfo(codigo !== null)
+  // /sincronizar só faz sentido com a conexão com bancos ligada (instalação local)
+  const bancoAtivo = useBancoAtivo() === true
+  const comandos = bancoAtivo ? COMANDOS : COMANDOS.filter(([cmd]) => cmd !== '/sincronizar')
   const link = bot.data?.link
 
   useEffect(() => {
@@ -62,7 +65,7 @@ export function BotPage() {
         }
       >
         <ul className="divide-y divide-border">
-          {COMANDOS.map(([cmd, desc]) => (
+          {comandos.map(([cmd, desc]) => (
             <li key={cmd} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-4">
                 <code className="shrink-0 text-body font-semibold text-text sm:w-72">{cmd}</code>

@@ -18,9 +18,17 @@ e na de cadastro.
 - as sessões abertas (o aparelho, quando foi aberta e o último uso), para você poder sair de tudo.
 
 **O que você mesmo lança:** contas, cartões, lançamentos, categorias, parcelas, assinaturas,
-potes, investimentos e o que vier de um OFX ou do Open Finance. Isso é só seu: toda consulta
+potes, investimentos e o que vier de um OFX (ou do Open Finance, numa instalação que o ligue). Isso é só seu: toda consulta
 filtra pelo usuário logado, e um teste automático prova que uma pessoa não vê nem altera nada de
 outra.
+
+## De onde vêm os lançamentos
+
+No site público, os lançamentos entram só de três jeitos: à mão, pelo bot do Telegram ou pelo
+extrato do banco em arquivo OFX. Ninguém pede a senha do seu banco.
+
+A conexão automática com bancos (Open Finance, pela Pluggy) ainda está em desenvolvimento e fica
+desligada no site público. Ela só existe numa instalação própria que tenha as chaves da Pluggy.
 
 ## O que é medido (para o painel do Admin)
 
@@ -62,7 +70,8 @@ Só quando você usa o recurso:
 - **Google:** confere a sua identidade quando você entra pelo Google;
 - **o provedor de e-mail** configurado no servidor (por exemplo, o Brevo): recebe o seu e-mail
   para entregar os códigos de confirmação e de senha;
-- **Pluggy:** se você conectar um banco pelo Open Finance;
+- **Pluggy:** só numa instalação própria com a conexão com bancos ligada, se você conectar um banco
+  pelo Open Finance (no site público ela não existe);
 - **Telegram:** as mensagens que você troca com o bot.
 
 As cotações (Banco Central e Banco Central Europeu) são buscadas sem nenhum dado seu.

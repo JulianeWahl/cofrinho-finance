@@ -42,7 +42,9 @@ anotados só no fim do mês e extratos importados duas vezes. O Cofrinho resolve
   - investimentos e reserva de emergência com meta;
   - evolução de 12 meses e rendimento contra o CDI e o IPCA.
 - **Potes:** dinheiro separado por objetivo, com prazo e quanto guardar por mês.
-- **Importar:** arquivo OFX de qualquer banco ou Open Finance pela [Pluggy](https://pluggy.ai), sem duplicar.
+- **Importar:** arquivo OFX de qualquer banco, sem duplicar. A conta nasce do próprio arquivo, já na moeda certa.
+  - A conexão automática com bancos (Open Finance pela [Pluggy](https://pluggy.ai)) está em desenvolvimento. Ela só funciona numa instalação própria com as chaves da Pluggy.
+  - No site público, os lançamentos entram só à mão, pelo bot ou por extrato OFX.
 - **Bot do Telegram:**
   - lança gastos, entradas e compras parceladas;
   - consulta resumo, fatura, potes e patrimônio;
@@ -256,7 +258,7 @@ A Pluggy faz a ponte com os bancos. O Cofrinho só tem acesso de **leitura**, e 
    - `PLUGGY_SYNC_CRON` (opcional).
 3. Recrie o backend e use **Configurações → Importar e bancos → Conectar banco**.
 
-Sem a Pluggy, o OFX funciona na mesma tela.
+Sem a Pluggy, o app esconde tudo o que é de banco conectado e mostra só a importação de OFX. É assim no site público, onde a conexão com bancos fica desligada para todos.
 </details>
 
 <details>

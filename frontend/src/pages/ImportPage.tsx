@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 
-import { useApiMutation, useCategoryTree, useOfxPreview } from '../api/hooks'
+import { useApiMutation, useBancoAtivo, useCategoryTree, useOfxPreview } from '../api/hooks'
 import type { CategoryTreeNode, ItemPrevia, Moeda, NovaContaImportacao, PreviaImportacao, ResultadoImportacao, Tipo } from '../api/types'
 import { useScope } from '../app/scope'
 import { IconAlert, IconBank, IconCheck, IconEye, IconEyeOff, IconFile, IconInfo, IconUpload } from '../components/icons'
@@ -10,6 +10,7 @@ import { estadoDaLinha } from '../lib/importacao'
 import { formatDate, formatMoney } from '../lib/money'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
 import { NoAccounts, ScopeGate } from './common'
+import { EM_BREVE_BANCOS } from '../app/connect/ConnectAccount'
 import { OpenFinancePanel } from './OpenFinancePanel'
 import { erroArquivoOfx } from '../lib/limites'
 
@@ -17,6 +18,25 @@ type Aba = 'ofx' | 'banco'
 
 export function ImportPage() {
   const q = useRouteQuery()
+  const bancoAtivo = useBancoAtivo()
+  if (bancoAtivo === undefined) return <Skeleton className="h-64 w-full rounded-card" />
+  // sem a Pluggy no servidor (site público) só existe o OFX, sem abas e sem o botão de banco
+  if (!bancoAtivo) {
+    return (
+      <>
+        <PageHeader
+          as="h2"
+          title="Importar extrato"
+          subtitle="Baixe o extrato no app do banco e traga tudo de uma vez, sem digitar um por um."
+        />
+        {/* com zero contas também vale: a conta nasce do próprio arquivo */}
+        <ScopeGate empty={<OfxImport />}>
+          <OfxImport />
+        </ScopeGate>
+        <p className="text-caption text-text-muted">{EM_BREVE_BANCOS}</p>
+      </>
+    )
+  }
   const aba: Aba = q.get('aba') === 'banco' ? 'banco' : 'ofx'
   return (
     <>
@@ -44,8 +64,39 @@ export function ImportPage() {
           },
         ]}
       />
-      <ScopeGate empty={<NoAccounts />}>{aba === 'ofx' ? <OfxImport /> : <OpenFinancePanel />}</ScopeGate>
+      {aba === 'ofx' ? (
+        <ScopeGate empty={<OfxImport />}>
+          <OfxImport />
+        </ScopeGate>
+      ) : (
+        <ScopeGate empty={<NoAccounts />}>
+          <OpenFinancePanel />
+        </ScopeGate>
+      )}
     </>
+  )
+}
+
+/** Passo a passo curto para baixar o OFX no app ou site do banco. */
+export function ComoBaixarOfx() {
+  return (
+    <div className="mt-4 rounded-control bg-surface-sunken px-4 py-3">
+      <p className="flex items-center gap-1.5 text-body font-semibold">
+        <IconInfo className="size-4 text-text-muted" /> Como baixar o OFX no app do banco
+      </p>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-caption text-text-muted">
+        <li>
+          Abra o <strong>Extrato</strong> da conta. No cartão, abra a <strong>fatura</strong>.
+        </li>
+        <li>
+          Escolha o período e toque em <strong>Exportar</strong>, <strong>Compartilhar</strong> ou <strong>Salvar</strong>.
+        </li>
+        <li>
+          Escolha o formato <strong>OFX</strong>. Às vezes ele aparece como "Money" ou "Quicken".
+        </li>
+        <li>Traga o arquivo para cá. O que já entrou é pulado, então pode repetir o mesmo período.</li>
+      </ol>
+    </div>
   )
 }
 
@@ -130,16 +181,7 @@ function OfxImport() {
           </div>
           <DropZone arquivo={arquivo} onFile={(f) => enviar(f)} disabled={false} />
         </div>
-        <details className="mt-4 text-caption text-text-muted">
-          <summary className="summary-plain inline-flex min-h-11 items-center gap-1 font-semibold underline-offset-2 hover:underline pointer-fine:min-h-0">
-            <IconInfo className="size-4" /> Como baixo o OFX do meu banco?
-          </summary>
-          <p className="mt-2 max-w-2xl">
-            No site ou app do banco, procure <strong>Extrato</strong> → <strong>Exportar</strong> (ou "Salvar como") e escolha o
-            formato <strong>OFX</strong> (às vezes aparece como "Money" ou "Quicken"). Para cartão, exporte a fatura em OFX. Pode
-            importar o mesmo período mais de uma vez, porque o que já entrou é pulado.
-          </p>
-        </details>
+        <ComoBaixarOfx />
       </Card>
 
       {previa.isPending && (

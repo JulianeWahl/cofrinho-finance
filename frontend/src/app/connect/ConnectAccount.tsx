@@ -37,7 +37,10 @@ interface ConnectApi {
 
 const ConnectContext = createContext<ConnectApi | null>(null)
 
-const AVISO_SEM_PLUGGY = 'Conexão com banco indisponível no momento.'
+/** Texto da conta manual (o caminho de todo mundo no site público, onde a conexão com bancos está desligada). */
+export const TEXTO_CONTA_MANUAL =
+  'Nubank, Wise, poupança, carteira… em reais, euros ou dólares. Você lança pelo bot ou importa o extrato do banco (OFX).'
+export const EM_BREVE_BANCOS = 'Conexão automática com bancos: em breve.'
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useConnectAccount(): ConnectApi {
@@ -222,7 +225,9 @@ export function ConnectAccountProvider({ children }: { children: ReactNode }) {
           </button>
         )}
 
-        {passo === 'escolher' && <Escolher status={of.data} carregando={of.isPending} onEscolher={setPasso} />}
+        {(passo === 'escolher' || (passo === 'banco' && of.data?.configurado === false)) && (
+          <Escolher status={of.data} carregando={of.isPending} onEscolher={setPasso} />
+        )}
 
         {passo === 'manual' && (
           <AccountForm
@@ -239,7 +244,7 @@ export function ConnectAccountProvider({ children }: { children: ReactNode }) {
           />
         )}
 
-        {passo === 'banco' && (
+        {passo === 'banco' && of.data?.configurado !== false && (
           <PassoBanco
             fase={fase}
             erro={erro}
@@ -295,42 +300,39 @@ function Escolher({
   carregando: boolean
   onEscolher: (p: Passo) => void
 }) {
-  const semPluggy = !carregando && !status?.configurado
-  // para quem usa, uma frase simples; o detalhe de configuração fica só no console em modo dev
+  // sem a Pluggy no servidor (site público) o card do banco nem aparece: nada de botão morto
+  const comBanco = !carregando && status?.configurado === true
   useEffect(() => {
-    if (semPluggy && import.meta.env.DEV) {
+    if (!carregando && !comBanco && import.meta.env.DEV) {
       console.info('[cofrinho] Conexão com banco desligada: preencha PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET no .env do servidor.')
     }
-  }, [semPluggy])
+  }, [carregando, comBanco])
   return (
-    <ul className="grid gap-3">
-      <li>
-        <Opcao
-          icon={IconBank}
-          titulo="Conectar banco (Open Finance)"
-          texto="Os lançamentos chegam sozinhos. Você entra no banco pela janela segura da Pluggy, e o cofrinho nunca vê sua senha."
-          aviso={
-            carregando
-              ? 'Verificando se a conexão com bancos está ativa…'
-              : semPluggy
-                ? AVISO_SEM_PLUGGY
-                : undefined
-          }
-          disabled={carregando || semPluggy}
-          autoFocus={!semPluggy && !carregando}
-          onClick={() => onEscolher('banco')}
-        />
-      </li>
-      <li>
-        <Opcao
-          icon={IconPencil}
-          titulo="Conta manual"
-          texto="Nubank, Wise, poupança, carteira… em reais ou euros. Você lança pelo bot ou importa o extrato (OFX)."
-          autoFocus={semPluggy}
-          onClick={() => onEscolher('manual')}
-        />
-      </li>
-    </ul>
+    <div className="grid gap-3">
+      <ul className="grid gap-3">
+        {comBanco && (
+          <li>
+            <Opcao
+              icon={IconBank}
+              titulo="Conectar banco (Open Finance)"
+              texto="Os lançamentos chegam sozinhos. Você entra no banco pela janela segura da Pluggy, e o cofrinho nunca vê sua senha."
+              autoFocus
+              onClick={() => onEscolher('banco')}
+            />
+          </li>
+        )}
+        <li>
+          <Opcao
+            icon={IconPencil}
+            titulo="Conta manual"
+            texto={TEXTO_CONTA_MANUAL}
+            autoFocus={!comBanco}
+            onClick={() => onEscolher('manual')}
+          />
+        </li>
+      </ul>
+      {!carregando && !comBanco && <p className="text-caption text-text-muted">{EM_BREVE_BANCOS}</p>}
+    </div>
   )
 }
 
@@ -338,16 +340,12 @@ function Opcao({
   icon: Icon,
   titulo,
   texto,
-  aviso,
-  disabled = false,
   autoFocus = false,
   onClick,
 }: {
   icon: typeof IconBank
   titulo: string
   texto: string
-  aviso?: string
-  disabled?: boolean
   autoFocus?: boolean
   onClick: () => void
 }) {
@@ -355,19 +353,17 @@ function Opcao({
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
       autoFocus={autoFocus}
-      className="group flex w-full items-start gap-4 rounded-card border border-border bg-surface p-4 text-left transition-colors duration-fast hover:border-border-strong hover:bg-fill disabled:cursor-not-allowed disabled:hover:border-border disabled:hover:bg-surface"
+      className="group flex w-full items-start gap-4 rounded-card border border-border bg-surface p-4 text-left transition-colors duration-fast hover:border-border-strong hover:bg-fill"
     >
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand-text group-disabled:bg-fill group-disabled:text-text-subtle">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand-text">
         <Icon className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-title group-disabled:text-text-muted">{titulo}</span>
+        <span className="block text-title">{titulo}</span>
         <span className="mt-1 block text-body text-text-muted">{texto}</span>
-        {aviso && <span className="mt-2 block text-caption text-text-subtle">{aviso}</span>}
       </span>
-      <IconChevronRight className="mt-3 size-5 text-text-subtle group-disabled:hidden" />
+      <IconChevronRight className="mt-3 size-5 text-text-subtle" />
     </button>
   )
 }

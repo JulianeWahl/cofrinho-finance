@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ComponentType, SVGProps } from 'react'
 
-import { useApiMutation, useMe, useOpenFinance, useTrocarAvatar } from '../api/hooks'
+import { useApiMutation, useBancoAtivo, useMe, useOpenFinance, useTrocarAvatar } from '../api/hooks'
 import type { Account, ConexaoBancaria, Mensagem, Moeda } from '../api/types'
 import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
@@ -12,7 +12,7 @@ import { CampoSenha } from '../components/auth/CampoSenha'
 import { GatinhoDaConta } from '../components/accounts/GatinhoDaConta'
 import { GradeDeGatinhos } from '../components/GradeDeGatinhos'
 import { ThemeSwitch } from '../components/ThemeSwitch'
-import { IconBank, IconLogout, IconPalette, IconPlus, IconSync, IconUser, IconWallet } from '../components/icons'
+import { IconBank, IconFile, IconLogout, IconPalette, IconPlus, IconSync, IconUser, IconWallet } from '../components/icons'
 import {
   Badge,
   Button,
@@ -46,7 +46,11 @@ const SECOES: { id: Secao; label: string; icon: ComponentType<SVGProps<SVGSVGEle
 
 export function ConfigPage() {
   const q = useRouteQuery()
-  const secoes = SECOES
+  // sem a conexão com bancos (site público) a seção é só de extrato
+  const bancoAtivo = useBancoAtivo()
+  const secoes = bancoAtivo === false
+    ? SECOES.map((s) => (s.id === 'importar' ? { ...s, label: 'Importar extrato', icon: IconFile } : s))
+    : SECOES
   const pedida = q.get('secao')
   const secao: Secao = secoes.some((s) => s.id === pedida) ? (pedida as Secao) : 'perfil'
 
@@ -301,7 +305,11 @@ function Contas({ abrirNova }: { abrirNova: boolean }) {
       <PageHeader
         as="h2"
         title="Contas e cartões"
-        subtitle="Renomeie, ajuste saldo inicial, limite e datas da fatura, ou entre de novo no banco."
+        subtitle={
+          of.data?.configurado
+            ? 'Renomeie, ajuste saldo inicial, limite e datas da fatura, ou entre de novo no banco.'
+            : 'Renomeie, ajuste saldo inicial, limite e datas da fatura.'
+        }
         actions={
           <Button variant="primary" icon={IconPlus} onClick={() => connect.open()}>
             Adicionar conta

@@ -51,6 +51,17 @@ export function PrivacidadePage({ autenticado }: { autenticado: boolean }) {
         />
       </Secao>
 
+      <Secao titulo="De onde vêm os lançamentos">
+        <p>
+          No site público, os lançamentos entram só de três jeitos. À mão, pelo bot do Telegram ou pelo extrato do banco em
+          arquivo OFX. Ninguém pede a senha do seu banco.
+        </p>
+        <p>
+          A conexão automática com bancos (Open Finance, pela Pluggy) ainda está em desenvolvimento e fica desligada no site
+          público. Ela só existe numa instalação própria que tenha as chaves da Pluggy.
+        </p>
+      </Secao>
+
       <Secao titulo="O que é medido">
         <p>Só o mínimo para saber se o app está sendo usado, sempre mostrado como números somados.</p>
         <Lista
@@ -93,7 +104,7 @@ export function PrivacidadePage({ autenticado }: { autenticado: boolean }) {
           itens={[
             'Google, para conferir quem você é ao entrar pelo Google.',
             'O provedor de e-mail do servidor, para entregar os códigos.',
-            'Pluggy, se você conectar um banco pelo Open Finance.',
+            'Pluggy, se você conectar um banco pelo Open Finance. Só numa instalação própria, porque no site público essa conexão não existe.',
             'Telegram, nas mensagens com o bot.',
           ]}
         />

@@ -199,11 +199,13 @@ describe('Patrimônio', () => {
     expect(screen.queryByText(/Você também tem/)).toBeNull()
   })
 
-  it('sem contas nem investimentos: convida a conectar o banco ou cadastrar', async () => {
+  it('sem contas nem investimentos (site público): cadastrar à mão ou importar o extrato, sem botão de banco', async () => {
     responder = servidor({ ...RESUMO, contas: [], porTipo: [], vencimentos: [] })
     abrir()
     expect(await screen.findByText('Nada por aqui ainda')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Conectar banco' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Importar extrato (OFX)' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Adicionar investimento' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Conectar banco' })).toBeNull()
     await semViolacoes()
   })
 
