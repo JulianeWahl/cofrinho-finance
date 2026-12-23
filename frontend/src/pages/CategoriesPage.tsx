@@ -79,7 +79,7 @@ export function CategoriesPage() {
                 key={g.id}
                 title={
                   <span className="flex items-center gap-2">
-                    <CategoryTile icone={g.icone} cor={g.cor} size="sm" />
+                    <CategoryTile icone={g.icone} cor={g.cor} size="md" ilustrada />
                     {g.nome}
                   </span>
                 }

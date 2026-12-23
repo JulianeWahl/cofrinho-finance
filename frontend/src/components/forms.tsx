@@ -122,7 +122,7 @@ export function IconPicker({ value, cor, onChange }: { value: string; cor: strin
           onClick={() => onChange(k)}
           className={opcaoClass(value === k)}
         >
-          <CategoryTile icone={k} cor={cor} size="sm" />
+          <CategoryTile icone={k} cor={cor} size="sm" ilustrada />
         </button>
       ))}
     </div>

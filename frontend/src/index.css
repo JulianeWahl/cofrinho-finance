@@ -199,6 +199,8 @@
   --color-tile-roxo: color-mix(in oklab, var(--color-cat-7-light) 14%, var(--color-white));
   --color-on-tile-roxo: color-mix(in oklab, var(--color-cat-7-light) 62%, var(--color-black));
   --color-tile-cinza: var(--color-gray-100);
+  /* fundinho claro atrás das ilustrações 3D das categorias (claro nos dois temas) */
+  --color-fundo-ilustracao: var(--color-gray-100);
   --color-on-tile-cinza: var(--color-gray-600);
 
   /* tipografia: Inter, escala 1,25 a partir de 14px */
@@ -355,6 +357,7 @@
   --color-tile-roxo: color-mix(in oklab, var(--color-cat-7-dark) 22%, var(--color-gray-900));
   --color-on-tile-roxo: color-mix(in oklab, var(--color-cat-7-dark) 72%, var(--color-white));
   --color-tile-cinza: var(--color-gray-800);
+  --color-fundo-ilustracao: color-mix(in oklab, var(--color-white) 90%, var(--color-gray-900));
   --color-on-tile-cinza: var(--color-gray-300);
 
   /* no escuro a sombra some no fundo: um brilho de 1px no topo marca a borda de cima */

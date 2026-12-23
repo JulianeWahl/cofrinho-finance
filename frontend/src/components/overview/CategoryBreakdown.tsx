@@ -82,7 +82,7 @@ function Lista({ data, money }: { data: CategoryComparison; money: MoneyFx }) {
           <>
             <div className="flex items-center gap-3">
               {/* "Outras" fica cinza: não é uma categoria */}
-              <CategoryTile icone={r.icone} cor={r.categoryId === null ? 'cinza' : corDe(r.categoryId)} size="sm" />
+              <CategoryTile icone={r.icone} cor={r.categoryId === null ? 'cinza' : corDe(r.categoryId)} size="sm" ilustrada />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-body font-semibold">{r.nome}</span>
