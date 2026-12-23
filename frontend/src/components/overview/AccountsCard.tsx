@@ -46,7 +46,7 @@ export function AccountsCard({ display }: { display: DisplayCurrency | null }) {
           </>
         ) : undefined
       }
-      className="flex h-full flex-col"
+      className="flex flex-col"
     >
       {accounts.length === 0 ? (
         <p className="mb-5 text-body text-text-muted">Nenhuma conta ainda. Conecte um banco ou crie uma conta manual.</p>

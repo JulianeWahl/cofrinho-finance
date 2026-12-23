@@ -10,7 +10,7 @@ import { VoceTambemTem } from './VoceTambemTem'
  * O card herói: o único com brilho (acabamento do gráfico 7D/1M). Ocupa a altura da coluna
  * de avisos ao lado e centraliza o conteúdo na vertical, para os dois lados ficarem iguais.
  */
-const MOLDURA = 'card-heroi flex h-full flex-col justify-center rounded-panel p-5 sm:p-6 lg:px-8 lg:py-7'
+const MOLDURA = 'card-heroi flex flex-col justify-center rounded-panel p-5 sm:p-6 lg:px-8 lg:py-7'
 
 const NOME_PLURAL: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros', USD: 'dólares' }
 

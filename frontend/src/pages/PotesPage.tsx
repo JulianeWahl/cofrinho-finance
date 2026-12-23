@@ -107,7 +107,7 @@ export function PotesPage() {
                 </Button>
               </Card>
             )}
-            <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-4 md:grid-cols-2 md:items-start xl:grid-cols-3">
               {lista.length === 0 && (
                 <li className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted md:col-span-2 xl:col-span-3">
                   Nenhum pote nesta moeda.
@@ -222,7 +222,7 @@ function PoteCard({
   const reserva = p.tipo === 'RESERVA'
   const pct = p.percentual ?? 0
   return (
-    <Card className="flex h-full flex-col">
+    <Card className="flex flex-col">
       <div className="flex items-center gap-3">
         <CategoryTile icone={chaveDoIcone(p.icone)} />
         <div className="min-w-0 flex-1">

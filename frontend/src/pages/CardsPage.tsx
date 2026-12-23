@@ -171,10 +171,10 @@ function CardOverview({
 
   return (
     <>
-      <div className="flex flex-col gap-4 lg:flex-row">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <CardVisual card={card} money={money} />
         <div className="min-w-0 flex-1">
-          <Faixa colunas={2} label="Números do cartão" className="lg:h-full">
+          <Faixa colunas={2} label="Números do cartão">
             <Stat
               icon={IconCard}
               label="Fatura aberta"

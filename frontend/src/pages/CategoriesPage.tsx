@@ -75,7 +75,7 @@ export function CategoriesPage() {
         }
       >
         {() => (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 md:items-start xl:grid-cols-3">
             {grupos.map((g) => (
               <Card
                 key={g.id}

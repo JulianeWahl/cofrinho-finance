@@ -62,7 +62,7 @@ function Conteudo({ p }: { p: PainelAdmin }) {
         <Stat label="Ativos em 30 dias" value={fmt(n.ativos30)} />
       </Faixa>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <Cadastros serie={serie} unidade={unidade} />
         <Ativos porDia={p.porDia} porSemana={p.porSemana} />
         <Logins serie={serie} unidade={unidade} />
@@ -76,7 +76,7 @@ function Conteudo({ p }: { p: PainelAdmin }) {
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <Funil funil={p.funil} />
         <Retencao retencao={p.retencao} />
       </div>

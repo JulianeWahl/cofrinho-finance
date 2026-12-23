@@ -10,6 +10,9 @@ import type { QueryLike } from '../ui'
 
 const pct = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 
+/** Só as maiores; o resto fica na tela de Categorias. */
+const MAIORES = 5
+
 /** Para onde foi o dinheiro: barras por categoria ou grupo, com a variação contra o mês anterior. */
 export function CategoryBreakdown({
   query,
@@ -44,7 +47,6 @@ export function CategoryBreakdown({
           ]}
         />
       }
-      className="h-full"
     >
       <QueryState
         query={query}
@@ -61,7 +63,7 @@ export function CategoryBreakdown({
             ))}
           </ul>
         }
-        isEmpty={(d) => rankCategories(d.categorias, d.total, 7).length === 0}
+        isEmpty={(d) => rankCategories(d.categorias, d.total, MAIORES).length === 0}
         empty={<Empty>Nenhuma despesa neste mês.</Empty>}
       >
         {(d) => <Lista data={d} money={money} />}
@@ -71,49 +73,58 @@ export function CategoryBreakdown({
 }
 
 function Lista({ data, money }: { data: CategoryComparison; money: MoneyFx }) {
-  const rows = rankCategories(data.categorias, data.total, 7)
+  const todas = rankCategories(data.categorias, data.total, Number.MAX_SAFE_INTEGER)
+  const rows = todas.slice(0, MAIORES)
   const anterior = monthName(addMonths(data.mes, -1))
   return (
-    <ul className="space-y-3">
-      {rows.map((r) => {
-        const content = (
-          <>
-            <div className="flex items-center gap-3">
-              {/* "Outras" fica cinza: não é uma categoria */}
-              <CategoryTile icone={r.icone} size="sm" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-body font-semibold">{r.nome}</span>
-                  <Money value={money.value(r.atual)} currency={money.currency} className="shrink-0 text-body font-semibold" />
-                </div>
-                <div className="mt-0.5 flex items-center justify-between gap-2 text-caption font-normal text-text-muted">
-                  <span>{pct.format(r.percentual)}% do total</span>
-                  <Variacao valor={r.variacao} anterior={anterior} />
+    <>
+      <ul className="space-y-3">
+        {rows.map((r) => {
+          const content = (
+            <>
+              <div className="flex items-center gap-3">
+                {/* "Outras" fica cinza: não é uma categoria */}
+                <CategoryTile icone={r.icone} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-body font-semibold">{r.nome}</span>
+                    <Money value={money.value(r.atual)} currency={money.currency} className="shrink-0 text-body font-semibold" />
+                  </div>
+                  <div className="mt-0.5 flex items-center justify-between gap-2 text-caption font-normal text-text-muted">
+                    <span>{pct.format(r.percentual)}% do total</span>
+                    <Variacao valor={r.variacao} anterior={anterior} />
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="mt-2 ml-12">
-              <Progress value={Math.max(r.barra, 2)} label={`${r.nome}: ${pct.format(r.percentual)}% das despesas`} />
-            </div>
-          </>
-        )
-        return (
-          <li key={r.categoryId ?? 'outras'}>
-            {r.categoryId === null ? (
-              <div className="p-1.5">{content}</div>
-            ) : (
-              <a
-                href={href('/panorama/extrato', { cat: r.categoryId, mes: data.mes, tipo: 'DESPESA' })}
-                className="block rounded-control p-1.5 transition-colors duration-fast hover:bg-fill"
-                title={`Ver as transações de ${r.nome}`}
-              >
-                {content}
-              </a>
-            )}
-          </li>
-        )
-      })}
-    </ul>
+              <div className="mt-2 ml-12">
+                <Progress value={Math.max(r.barra, 2)} label={`${r.nome}: ${pct.format(r.percentual)}% das despesas`} />
+              </div>
+            </>
+          )
+          return (
+            <li key={r.categoryId ?? 'outras'}>
+              {r.categoryId === null ? (
+                <div className="p-1.5">{content}</div>
+              ) : (
+                <a
+                  href={href('/panorama/extrato', { cat: r.categoryId, mes: data.mes, tipo: 'DESPESA' })}
+                  className="block rounded-control p-1.5 transition-colors duration-fast hover:bg-fill"
+                  title={`Ver as transações de ${r.nome}`}
+                >
+                  {content}
+                </a>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <a
+        href={href('/panorama/categorias')}
+        className="mt-3 inline-flex min-h-11 items-center px-1.5 text-body font-semibold text-brand-text underline-offset-2 hover:underline pointer-fine:min-h-9"
+      >
+        {todas.length > MAIORES ? `Ver todas as ${todas.length} categorias` : 'Ver todas as categorias'}
+      </a>
+    </>
   )
 }
 

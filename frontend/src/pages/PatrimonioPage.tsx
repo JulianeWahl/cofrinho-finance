@@ -72,7 +72,7 @@ export function PatrimonioPage() {
         empty={<Vazio onAdicionar={() => setJanela({ tipo: 'novo' })} />}
       >
         {(r) => (
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
             <div className="lg:col-span-3">
               <Evolucao resumo={r} />
             </div>
@@ -378,7 +378,7 @@ function Reserva({ resumo: r, onEscolher }: { resumo: PatrimonioResumo; onEscolh
   )
   if (res.itens === 0) {
     return (
-      <Card title="Reserva de emergência" action={acao} className="h-full">
+      <Card title="Reserva de emergência" action={acao}>
         <p className="text-body text-text-muted">
           Marque quais contas e investimentos são sua reserva para saber quantos meses de gastos ela cobre.
         </p>
@@ -387,7 +387,7 @@ function Reserva({ resumo: r, onEscolher }: { resumo: PatrimonioResumo; onEscolh
   }
   if (res.meses === null || res.gastoMensal === null) {
     return (
-      <Card title="Reserva de emergência" action={acao} className="h-full">
+      <Card title="Reserva de emergência" action={acao}>
         <p className="text-h1 tabular-nums">
           <Money value={res.valorBrl} currency="BRL" />
         </p>
@@ -399,7 +399,7 @@ function Reserva({ resumo: r, onEscolher }: { resumo: PatrimonioResumo; onEscolh
   }
   const passou = res.meses >= res.metaMeses
   return (
-    <Card title="Reserva de emergência" action={acao} className="h-full">
+    <Card title="Reserva de emergência" action={acao}>
       <p className="text-h1 tabular-nums">cobre {meses(res.meses)}</p>
       <p className="mt-1 text-body text-text-muted">
         <Money value={res.valorBrl} currency="BRL" /> guardados, para um gasto médio de{' '}
@@ -435,7 +435,7 @@ function PorTipo({
   const moedaUnica = itens.every((i) => i.moeda === itens[0]?.moeda) ? itens[0]?.moeda : undefined
   if (itens.length === 0) {
     return (
-      <Card title="Investimentos por tipo" className="h-full">
+      <Card title="Investimentos por tipo">
         <p className="text-body text-text-muted">
           {r.porTipo.length === 0 ? 'Nenhum investimento ainda.' : 'Nenhum investimento nesta moeda.'}
         </p>
@@ -455,7 +455,7 @@ function PorTipo({
     <>Somam {formatMoney(total, 'BRL')}, com as outras moedas em reais pela PTAX</>
   )
   return (
-    <Card title="Investimentos por tipo" subtitle={subtitulo} className="h-full">
+    <Card title="Investimentos por tipo" subtitle={subtitulo}>
       <ul className="space-y-4">
         {itens.map((i) => {
           const parte = total > 0 ? (emBrl(i) / total) * 100 : 0
@@ -488,7 +488,6 @@ function Rendimento() {
     <Card
       title="Rendimento × CDI e IPCA"
       subtitle="Quanto cada investimento em reais rendeu desde a aplicação, contra o CDI e o IPCA do mesmo período"
-      className="h-full"
     >
       <QueryState query={rendimento} loading={<Skeleton className="h-40 w-full" />}>
         {(r) => <RendimentoConteudo r={r} />}

@@ -153,12 +153,11 @@ function OverviewContent({ mes }: { mes: string }) {
   return (
     <>
       {/* o foco: patrimônio grande à esquerda, o que o cofrinho notou à direita */}
-      <div className="grid gap-5 lg:grid-cols-5 lg:items-stretch">
+      {/* cada cartão com a altura do próprio conteúdo: nenhum estica para acompanhar o vizinho */}
+      <div className="grid gap-5 lg:grid-cols-5 lg:items-start">
         {/* os detalhes da conversão ficam só no ⓘ do Patrimônio */}
-        <div className="flex flex-col lg:col-span-3">
-          <div className="flex-1">
-            <PatrimonioHero accounts={accounts} />
-          </div>
+        <div className="lg:col-span-3">
+          <PatrimonioHero accounts={accounts} />
         </div>
         <div className="lg:col-span-2">
           <ListaDeAvisos query={insights} />
@@ -176,7 +175,7 @@ function OverviewContent({ mes }: { mes: string }) {
         money={money}
       />
 
-      <div className="grid gap-5 lg:grid-cols-5">
+      <div className="grid gap-5 lg:grid-cols-5 lg:items-start">
         <div className="lg:col-span-3">
           <PaceChart query={pace} money={money} />
         </div>
@@ -213,7 +212,7 @@ function OverviewContent({ mes }: { mes: string }) {
         </section>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-5">
+      <div className="grid gap-5 lg:grid-cols-5 lg:items-start">
         <div className="lg:col-span-2">
           <CategoryBreakdown query={categorias} money={money} nivel={nivel} onNivel={setNivel} />
         </div>
@@ -222,7 +221,7 @@ function OverviewContent({ mes }: { mes: string }) {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-5">
+      <div className="grid gap-5 lg:grid-cols-5 lg:items-start">
         <div className="lg:col-span-3">
           <ChartCard params={params} ready={ready} money={money} />
         </div>

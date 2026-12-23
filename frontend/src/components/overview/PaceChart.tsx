@@ -25,7 +25,6 @@ export function PaceChart({ query, money }: { query: QueryLike<SpendingPace>; mo
     <Card
       title="Ritmo de gastos"
       subtitle={data ? `Acumulado até o dia ${data.diaReferencia}, comparado com ${anterior}` : undefined}
-      className="h-full"
     >
       <QueryState
         query={query}

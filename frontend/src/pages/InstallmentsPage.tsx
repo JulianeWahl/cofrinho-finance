@@ -200,7 +200,7 @@ function Conteudo({
         ) : mostrados.length === 0 ? (
           <Empty>{aba === 'ATIVO' ? 'Nenhum parcelamento em andamento: tudo quitado.' : 'Nenhum parcelamento terminou ainda.'}</Empty>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid gap-3 md:grid-cols-2 md:items-start">
             {mostrados.map((i) => (
               <InstallmentCard key={i.id} item={i} onDelete={() => onDelete(i)} />
             ))}
