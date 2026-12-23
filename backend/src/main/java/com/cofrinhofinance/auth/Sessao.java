@@ -39,6 +39,10 @@ class Sessao {
     @Column(name = "revogada_em")
     private Instant revogadaEm;
 
+    /** Quando a pessoa provou quem é (login ou senha de novo). */
+    @Column(name = "confirmada_em", nullable = false)
+    private Instant confirmadaEm;
+
     protected Sessao() {
     }
 
@@ -49,6 +53,13 @@ class Sessao {
         this.criadaEm = agora;
         this.ultimoUsoEm = agora;
         this.expiraEm = expiraEm;
+        this.confirmadaEm = agora;
+    }
+
+    Instant getConfirmadaEm() { return confirmadaEm; }
+
+    void confirmar(Instant agora) {
+        confirmadaEm = agora;
     }
 
     Long getId() { return id; }

@@ -17,8 +17,9 @@ export interface Owner {
   id: number
   nome: string
   email: string
-  /** pode gerar convites de cadastro */
+  /** administra o cofrinho (vê a área de Admin) */
   admin: boolean
+  papel: Papel
   /** false: conta só do Google (cria uma senha pelo "Esqueci a senha") */
   temSenha: boolean
   /** ligada a uma conta Google */
@@ -30,6 +31,80 @@ export interface Owner {
 }
 
 export type ModoCadastro = 'ABERTO' | 'CONVITE' | 'FECHADO'
+
+export type Papel = 'USER' | 'ADMIN'
+
+// ------------------------------------------------------------------ admin (só números e identificação)
+
+export interface AdminCadastro {
+  modo: ModoCadastro
+  /** o CADASTRO do .env: vale enquanto ninguém escolhe no Admin */
+  padrao: ModoCadastro
+}
+
+export type PeriodoAdmin = '7D' | '1M' | '3M' | '1A'
+
+export interface PontoAdmin {
+  /** o dia, ou a segunda-feira da semana */
+  inicio: string
+  cadastros: number
+  cadastrosEmail: number
+  cadastrosGoogle: number
+  ativos: number
+  logins: number
+}
+
+export interface PainelAdmin {
+  periodo: PeriodoAdmin
+  de: string
+  ate: string
+  numeros: { usuarios: number; novos7: number; ativosHoje: number; ativos7: number; ativos30: number }
+  porDia: PontoAdmin[]
+  porSemana: PontoAdmin[]
+  funil: { chave: string; nome: string; pessoas: number }[]
+  retencao: {
+    semana: string
+    cadastros: number
+    elegiveis7: number
+    voltaram7: number
+    elegiveis30: number
+    voltaram30: number
+  }[]
+  emails: { hoje: number; limite: number }
+}
+
+export type StatusUsuario = 'ATIVO' | 'PENDENTE' | 'DESATIVADO'
+
+export interface UsuarioAdmin {
+  id: number
+  nome: string
+  email: string
+  avatar: number
+  papel: Papel
+  cadastroEm: string
+  /** "2026-12-23"; null se nunca usou depois da etapa 22 */
+  ultimoAcesso: string | null
+  metodo: 'EMAIL' | 'GOOGLE'
+  google: boolean
+  status: StatusUsuario
+}
+
+export type AcaoAdmin =
+  | 'CONVITE_CRIADO'
+  | 'CONVITE_REVOGADO'
+  | 'MODO_CADASTRO'
+  | 'USUARIO_DESATIVADO'
+  | 'USUARIO_REATIVADO'
+  | 'CODIGO_REENVIADO'
+
+export interface LinhaRegistro {
+  id: number
+  admin: string
+  acao: AcaoAdmin
+  alvo: string | null
+  detalhe: string | null
+  em: string
+}
 
 /** Resposta das rotas que mandam código por e-mail (igual exista o e-mail ou não). */
 export interface Mensagem {

@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,9 +29,12 @@ class ConviteController {
     private final ConviteService service;
     private final CurrentOwner currentOwner;
 
-    ConviteController(ConviteService service, CurrentOwner currentOwner) {
+    private final LoginRecente loginRecente;
+
+    ConviteController(ConviteService service, CurrentOwner currentOwner, LoginRecente loginRecente) {
         this.service = service;
         this.currentOwner = currentOwner;
+        this.loginRecente = loginRecente;
     }
 
     /** Público: a tela de cadastro confere o link antes de mostrar o formulário. */
@@ -44,7 +49,8 @@ class ConviteController {
     /** Só admin. {@code {"email": null}} gera um convite que serve para qualquer e-mail. */
     @PostMapping("/api/admin/convites")
     @ResponseStatus(HttpStatus.CREATED)
-    ConviteCriado criar(@Valid @RequestBody(required = false) CriarRequest req) {
+    ConviteCriado criar(@Valid @RequestBody(required = false) CriarRequest req, @AuthenticationPrincipal Jwt jwt) {
+        loginRecente.exigir(jwt);
         return service.criar(currentOwner.id(), req == null ? null : req.email());
     }
 
@@ -54,7 +60,8 @@ class ConviteController {
     }
 
     @DeleteMapping("/api/admin/convites/{id}")
-    ResponseEntity<Void> cancelar(@PathVariable Long id) {
+    ResponseEntity<Void> cancelar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        loginRecente.exigir(jwt);
         service.cancelar(currentOwner.id(), id);
         return ResponseEntity.noContent().build();
     }

@@ -52,6 +52,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
+    /** A tela do Admin usa o "codigo" para pedir a senha de novo e repetir a ação. */
+    @ExceptionHandler(ReautenticacaoNecessariaException.class)
+    ProblemDetail reautenticar(ReautenticacaoNecessariaException ex) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        p.setProperty("codigo", "REAUTH");
+        return p;
+    }
+
     /** A tela de login usa o "codigo" para levar à confirmação do e-mail. */
     @ExceptionHandler(EmailNaoConfirmadoException.class)
     ProblemDetail emailNaoConfirmado(EmailNaoConfirmadoException ex) {

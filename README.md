@@ -49,7 +49,8 @@ anotados só no fim do mês e extratos importados duas vezes. O Cofrinho resolve
 - **Várias pessoas no mesmo servidor:**
   - cadastro aberto, só por convite ou fechado;
   - login com senha ou Google;
-  - um avatar de gatinho para cada pessoa.
+  - um avatar de gatinho para cada pessoa;
+  - área de Admin com métricas de uso, usuários, convites e registro das ações.
 - **Esconder valores** com um clique, para abrir o app em público.
 
 ## Prints
@@ -123,6 +124,12 @@ anotados só no fim do mês e extratos importados duas vezes. O Cofrinho resolve
   - os códigos por e-mail e os links de convite ficam guardados só como hash;
   - os códigos valem uma vez, por tempo limitado.
 
+**Admin sem acesso ao dinheiro de ninguém.**
+- Papel USER ou ADMIN no banco, sem e-mail fixo no código.
+- Todo `/api/admin/**` é barrado no backend para quem não é admin (403), com o papel lido no banco a cada pedido.
+- Ações sensíveis pedem a senha de novo depois de 15 minutos do login, e cada uma fica num registro.
+- As métricas são só contagens; um teste confere que nenhuma rota de admin devolve dado financeiro.
+
 **Login com Google.**
 - A tela recebe a credencial do Google Identity, e o backend confere a assinatura (chaves públicas do Google), o emissor, o destinatário (o `GOOGLE_CLIENT_ID`), a validade e se o e-mail é verificado pelo Google.
 - A conta é ligada pelo `sub` do Google, que não muda mesmo se o e-mail mudar.
@@ -141,6 +148,14 @@ anotados só no fim do mês e extratos importados duas vezes. O Cofrinho resolve
 - As telas passam pelo axe (acessibilidade).
 - Gráficos têm "ver como tabela".
 - Padrão em [docs/design-padrao.md](docs/design-padrao.md).
+
+## Privacidade
+
+- O que fica guardado: nome, e-mail, a senha só como hash e o que você lança.
+- O que é medido para o painel do Admin: os dias de uso (sem hora), os logins, a data dos primeiros passos e quantos e-mails saem por dia. Sempre mostrado como números somados.
+- O que não é medido: o IP não é guardado, não há rastreador nem analytics de terceiros, e nenhum valor entra nas métricas.
+- Quem administra não vê saldo, lançamento, conta ou categoria de ninguém, e não existe "entrar como" outra pessoa.
+- Texto completo em [docs/privacidade.md](docs/privacidade.md), também aberto no app em `/#/privacidade`.
 
 ## Como rodar
 
@@ -187,8 +202,8 @@ O Traefik pede o certificado HTTPS sozinho. Só as portas 80 e 443 ficam abertas
 |---|---|
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | banco de dados |
 | `JWT_SECRET`, `JWT_EXPIRATION_MINUTES` | login (o segredo precisa de 32 bytes ou mais) |
-| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | o primeiro usuário (admin), criado no primeiro boot |
-| `CADASTRO` | quem pode criar conta: `ABERTO`, `CONVITE` ou `FECHADO` |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | o primeiro usuário (papel ADMIN), criado no primeiro boot |
+| `CADASTRO` | quem pode criar conta: `ABERTO`, `CONVITE` ou `FECHADO` (só o padrão inicial: depois vale o que for escolhido no Admin) |
 | `GOOGLE_CLIENT_ID` | entrar com Google (vazio: o botão não aparece) |
 | `APP_URL` | endereço do app, usado nos links de convite |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | e-mails com os códigos (vazio: o código vai para o log, em desenvolvimento) |
@@ -275,6 +290,10 @@ flowchart LR
 
 O backend é a única peça que fala com o banco de dados e com os serviços de fora. O schema só muda por migrações Flyway (`backend/src/main/resources/db/migration`).
 Mais detalhes em [docs/api.md](docs/api.md) e [docs/modelo-de-dados.md](docs/modelo-de-dados.md).
+
+## Próximos passos
+
+- **Apagar a própria conta:** a pessoa apaga a conta e todos os dados dela, com confirmação. Até lá, quem administra o servidor faz isso por ela.
 
 ## Créditos
 

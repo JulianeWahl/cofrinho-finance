@@ -92,6 +92,9 @@ class TelegramWebhookController {
                 return responder(chatId, "❌ Erro inesperado. Tente de novo em instantes.");
             }
         }
+        if (owner.isDesativado()) {
+            return responder(chatId, "Esta conta do Cofrinho foi desativada. Fale com quem administra o cofrinho.");
+        }
         if (VinculoService.ehPedidoDeVinculo(texto)) {
             return responder(chatId, "Este chat já está ligado à conta de " + owner.getNome()
                     + ". Para ligar a outra conta, desvincule primeiro no app (Configurações › Bot).");

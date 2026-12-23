@@ -24,13 +24,15 @@ class EmailConfig {
     static final String NOME_REMETENTE = "Cofrinho";
 
     @Bean
-    Emails emails(AppProperties props) {
+    Emails emails(AppProperties props, ContadorDeEmails contador) {
         AppProperties.Mail mail = props.mail();
         if (!mail.configurado()) {
             log.warn("MAIL_HOST não definido: os e-mails não serão enviados e os códigos aparecem neste log. "
                     + "Use assim só em desenvolvimento.");
-            return (para, assunto, texto) ->
-                    log.info("E-mail (não enviado) para {}: {}\n{}", Emails.mascarar(para), assunto, texto);
+            return (para, assunto, texto) -> {
+                log.info("E-mail (não enviado) para {}: {}\n{}", Emails.mascarar(para), assunto, texto);
+                contador.contar();
+            };
         }
 
         JavaMailSenderImpl sender = new JavaMailSenderImpl();
@@ -60,6 +62,7 @@ class EmailConfig {
             m.setText(texto);
             try {
                 sender.send(m);
+                contador.contar();
                 log.info("E-mail \"{}\" enviado para {}.", assunto, Emails.mascarar(para));
             } catch (RuntimeException e) {
                 log.error("Falha ao enviar o e-mail \"{}\" para {}: {}", assunto, Emails.mascarar(para), e.getMessage());

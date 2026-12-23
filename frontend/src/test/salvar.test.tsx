@@ -86,7 +86,7 @@ beforeEach(() => {
   tokenStore.set('token-de-teste')
   window.location.hash = '#/config?secao=perfil'
   banco = {
-    owner: { id: 1, nome: 'Ana Demo', email: 'demo@cofrinho.local', admin: false, temSenha: true, google: false, tourVisto: true, avatar: 3 },
+    owner: { id: 1, nome: 'Ana Demo', email: 'demo@cofrinho.local', admin: false, papel: 'USER', temSenha: true, google: false, tourVisto: true, avatar: 3 },
     categorias: [{ id: 1, nome: 'Alimentação', tipo: 'DESPESA', icone: 'garfo', cor: null, subcategorias: [{ ...MERCADO }] }],
   }
 })

@@ -23,6 +23,12 @@ owner 1───N account 1───N transactions N───1 category ──�
 | `installment_plan` | Compra parcelada: `valor_total`, `total_parcelas` (2–120 nos antigos; 2–48 nos novos, ver `docs/limites.md`), `data_compra`. `transactions.descricao_original`: texto inteiro de uma importação quando a descrição exibida foi cortada em 140. |
 | `recurring_payment` | Assinatura/recorrência: `periodicidade` ∈ {MENSAL, ANUAL}, `proxima_cobranca`, `dia_do_mes` (dia âncora), `detectada` (criada automaticamente), `ativo`. |
 | `transactions` | `valor` sempre > 0 — o sinal vem do `tipo`. Ver abaixo. |
+| `owner.papel` (V17) | USER ou ADMIN (quem tinha `admin = true` virou ADMIN). `desativado_em`: conta desativada pelo admin; não entra mais, os dados ficam. |
+| `configuracao` (V17) | Uma linha só: o `modo_cadastro` escolhido no Admin (o `CADASTRO` do .env é só o padrão). |
+| `acao_admin` (V17) | Registro das ações do admin: quem (`admin_id`, `admin_nome`), o quê (`acao`, `alvo`, `detalhe`) e quando. Só acréscimo. |
+| `acesso_diario` (V18) | `(owner_id, dia)`: a pessoa usou o app naquele dia. Sem hora, sem IP. |
+| `evento` (V18) | Marcos do começo de uso (CADASTRO com método EMAIL/GOOGLE, EMAIL_CONFIRMADO, PRIMEIRA_CONTA, PRIMEIRO_LANCAMENTO, PRIMEIRO_OFX, BANCO_CONECTADO, BOT_VINCULADO), uma vez por pessoa, e cada LOGIN. Gravados por gatilhos no banco. |
+| `email_enviado` (V18) | Total de e-mails por dia. |
 
 ## Transações
 

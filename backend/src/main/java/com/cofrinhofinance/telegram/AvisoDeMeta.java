@@ -28,7 +28,7 @@ class AvisoDeMeta {
         if (e.origem() == PoteMovimento.Origem.TELEGRAM || !sender.ativo()) {
             return;
         }
-        owners.findById(e.ownerId()).map(o -> o.getTelegramChatId()).ifPresent(chat -> sender.enviar(chat, texto(e)));
+        owners.findById(e.ownerId()).filter(o -> !o.isDesativado()).map(o -> o.getTelegramChatId()).ifPresent(chat -> sender.enviar(chat, texto(e)));
     }
 
     static String texto(MetaAtingida e) {

@@ -70,8 +70,8 @@ class AvatarIntegrationTest {
     @Test
     void quemJaExistiaGanhouUmGatinhoPeloDefaultDaMigracao() {
         // inserido direto no banco, sem passar pelo construtor (como as linhas antigas da V16)
-        jdbc.update("INSERT INTO owner (nome, email, admin, criado_em, reserva_meta_meses) "
-                + "VALUES ('Antiga', 'antiga-avatar@teste.local', false, now(), 6)");
+        jdbc.update("INSERT INTO owner (nome, email, papel, criado_em, reserva_meta_meses) "
+                + "VALUES ('Antiga', 'antiga-avatar@teste.local', 'USER', now(), 6)");
         Integer a = jdbc.queryForObject("SELECT avatar FROM owner WHERE email = 'antiga-avatar@teste.local'", Integer.class);
         assertThat(a).isBetween(1, 10);
     }

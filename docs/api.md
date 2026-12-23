@@ -27,8 +27,37 @@ Todas as rotas exigem `Authorization: Bearer <token>`, exceto `POST /api/auth/lo
 | Método | Rota | Corpo / resposta |
 |---|---|---|
 | POST | `/api/auth/login` | `{email, senha}` → `{token, tokenType, expiresAt, owner: {id, nome, email}}` |
-| GET | `/api/auth/me` | `{id, nome, email, admin, temSenha, google, tourVisto, avatar}` (`avatar`: o gatinho, 1 a 10) |
+| GET | `/api/auth/me` | `{id, nome, email, admin, papel, temSenha, google, tourVisto, avatar}` (`papel`: USER ou ADMIN; `avatar`: o gatinho, 1 a 10) |
 | PUT | `/api/auth/me/avatar` | `{avatar}` (1 a 10) → o mesmo do `/me`; fora da faixa: 400 com `errors.avatar` |
+
+## Admin
+
+Todo `/api/admin/**` passa pela mesma trava no `SecurityConfig`: o papel é lido no banco a cada
+pedido. Sem login: 401. Quem não é ADMIN (ou está desativado): 403. Nenhuma rota daqui devolve
+dado financeiro.
+
+As ações que mudam algo pedem **login recente** (nos últimos 15 minutos). Senão respondem
+403 com `codigo: "REAUTH"`; a tela pede a senha (ou o Google) em `POST /api/admin/reconfirmar` e
+refaz o pedido. Toda ação que muda algo entra no registro.
+
+| Método | Rota | Corpo / resposta |
+|---|---|---|
+| POST | `/api/admin/reconfirmar` | `{senha}` ou `{credencial}` (Google) → 204; não confere: 422 |
+| GET | `/api/admin/metricas?periodo=7D\|1M\|3M\|1A` | `{numeros, porDia, porSemana, funil, retencao, emails}`: só contagens |
+| GET | `/api/admin/usuarios` | `[{id, nome, email, avatar, papel, cadastroEm, ultimoAcesso, metodo, google, status}]` (`status`: ATIVO, PENDENTE ou DESATIVADO) |
+| POST | `/api/admin/usuarios/{id}/desativar` | 204. Derruba as sessões; os dados ficam. Não vale para si nem para outro admin (422). *Login recente.* |
+| POST | `/api/admin/usuarios/{id}/reativar` | 204. *Login recente.* |
+| POST | `/api/admin/usuarios/{id}/reenviar-codigo` | 204. Só para quem não confirmou o e-mail. *Login recente.* |
+| GET | `/api/admin/cadastro` | `{modo, padrao}` (`padrao`: o `CADASTRO` do .env) |
+| PUT | `/api/admin/cadastro` | `{modo}` (ABERTO, CONVITE ou FECHADO). *Login recente.* |
+| GET | `/api/admin/convites` | lista dos convites |
+| POST | `/api/admin/convites` | `{email?}` → `{id, email, link, expiraEm}`. *Login recente.* |
+| DELETE | `/api/admin/convites/{id}` | 204. *Login recente.* |
+| GET | `/api/admin/registro` | as últimas 200 ações: `[{id, admin, acao, alvo, detalhe, em}]` |
+
+Definições usadas nas métricas:
+- **ativo num dia:** usou o app naquele dia (qualquer pedido com sessão válida);
+- **retenção de 7 (30) dias:** teve algum acesso no 7º (30º) dia depois do cadastro, ou depois.
 
 ## Contas e categorias
 

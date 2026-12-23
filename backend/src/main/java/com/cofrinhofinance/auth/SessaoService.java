@@ -16,10 +16,12 @@ class SessaoService {
     private static final Duration INTERVALO_DO_USO = Duration.ofMinutes(5);
 
     private final SessaoRepository sessoes;
+    private final AcessoDiario acessos;
     private final Clock clock;
 
-    SessaoService(SessaoRepository sessoes, Clock clock) {
+    SessaoService(SessaoRepository sessoes, AcessoDiario acessos, Clock clock) {
         this.sessoes = sessoes;
+        this.acessos = acessos;
         this.clock = clock;
     }
 
@@ -32,6 +34,7 @@ class SessaoService {
             ua = ua.substring(0, 200);
         }
         sessoes.save(new Sessao(ownerId, Segredos.sha256(sid), ua, clock.instant(), expiraEm));
+        acessos.anotar(ownerId);
         return sid;
     }
 
@@ -49,6 +52,7 @@ class SessaoService {
         if (s.get().getUltimoUsoEm().plus(INTERVALO_DO_USO).isBefore(agora)) {
             s.get().usada(agora);
         }
+        acessos.anotar(ownerId);
         return true;
     }
 

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import type { JSX } from 'react'
 
+import { useMe } from '../api/hooks'
 import { Spinner } from '../components/ui'
 import { useValuesHidden } from '../lib/privacy'
 import { naoEncontrada, replaceHash, resolveRedirect, useRawHash, useRoute } from '../lib/router'
@@ -17,6 +18,7 @@ const PatrimonioPage = lazy(() => import('../pages/PatrimonioPage').then((m) => 
 const PotesPage = lazy(() => import('../pages/PotesPage').then((m) => ({ default: m.PotesPage })))
 const BotPage = lazy(() => import('../pages/BotPage').then((m) => ({ default: m.BotPage })))
 const ConfigPage = lazy(() => import('../pages/ConfigPage').then((m) => ({ default: m.ConfigPage })))
+const AdminPage = lazy(() => import('../pages/admin/AdminPage').then((m) => ({ default: m.AdminPage })))
 
 const PAGES: Record<Route, () => JSX.Element> = {
   '/panorama': () => <PanoramaPage aba="visao-geral" />,
@@ -29,13 +31,16 @@ const PAGES: Record<Route, () => JSX.Element> = {
   '/potes': () => <PotesPage />,
   '/bot': () => <BotPage />,
   '/config': () => <ConfigPage />,
+  '/admin': () => <AdminPage />,
 }
 
 export default function AuthenticatedApp() {
   const route = useRoute()
   const hash = useRawHash()
   const destino = resolveRedirect(hash)
-  const perdido = naoEncontrada(hash)
+  const me = useMe(true)
+  // para quem não é admin, /admin não existe (nem no título da aba)
+  const perdido = naoEncontrada(hash) || (route === '/admin' && !!me.data && !me.data.admin)
   // "esconder valores" re-renderiza tudo: o formatMoney também respeita
   useValuesHidden()
 

@@ -3,7 +3,7 @@ import type { ComponentType, SVGProps } from 'react'
 
 import { useMe } from '../api/hooks'
 import { Avatar } from '../components/Avatar'
-import { IconCard, IconChart, IconList, IconMore, IconPlus, IconSettings } from '../components/icons'
+import { IconCard, IconChart, IconList, IconMore, IconPlus, IconSettings, IconShield } from '../components/icons'
 import { ThemeSwitch } from '../components/ThemeSwitch'
 import { LancamentoRapido } from '../components/transactions/LancamentoRapido'
 import { Dialog } from '../components/ui'
@@ -36,7 +36,7 @@ const itemClass = (ativo: boolean) =>
 
 /**
  * Barra de baixo do celular: Panorama, Extrato, "+" (lançamento rápido), Cartões e
- * Mais (Patrimônio, Potes, Bot, Configurações e o tema). Alvos de 56px.
+ * Mais (Patrimônio, Potes, Bot, Configurações, Admin para quem administra, e o tema). Alvos de 56px.
  */
 export function BottomBar({ route }: { route: Route | null }) {
   const atual = posicaoDaRota(route)
@@ -104,7 +104,7 @@ export function BottomBar({ route }: { route: Route | null }) {
           </span>
         </a>
         <ul className="divide-y divide-border">
-          {MAIS.map((s) => (
+          {(me.data?.admin ? [...MAIS, { label: 'Admin', route: '/admin' as Route, icon: IconShield }] : MAIS).map((s) => (
             <li key={s.route}>
               <a
                 href={href(s.route)}
