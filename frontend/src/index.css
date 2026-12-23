@@ -229,6 +229,13 @@
 
   /* gatinho-cofrinho: moeda e bochechas (iguais nos dois temas) */
   --color-mascot-coin: var(--color-amber-400);
+  /* céu do botão de tema (o mesmo nos dois temas: segue o interruptor, não a página) */
+  --color-ceu-dia-a: color-mix(in oklab, var(--color-brand-100) 70%, var(--color-white));
+  --color-ceu-dia-b: color-mix(in oklab, var(--color-amber-50) 80%, var(--color-amber-400));
+  --color-ceu-noite-a: color-mix(in oklab, var(--color-cat-7-dark) 28%, var(--color-gray-950));
+  --color-ceu-noite-b: color-mix(in oklab, var(--color-brand-950) 60%, var(--color-gray-950));
+  --color-estrela: var(--color-amber-50);
+  --color-nuvem: var(--color-white);
   --color-mascot-blush: var(--color-brand-500);
 
   /* elevação (no escuro a profundidade vem da superfície; a sombra só reforça) */
