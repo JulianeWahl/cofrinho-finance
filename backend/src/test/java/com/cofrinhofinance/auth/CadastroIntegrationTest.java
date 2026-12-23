@@ -33,7 +33,7 @@ import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
 
 /** Cadastro com convite (o padrão), códigos por e-mail, senhas e sessões. */
-@SpringBootTest
+@SpringBootTest(properties = "app.cadastro=CONVITE")
 @ActiveProfiles("test")
 @Import(TestcontainersConfig.class)
 @Transactional

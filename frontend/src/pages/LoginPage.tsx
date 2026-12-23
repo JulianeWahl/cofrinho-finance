@@ -5,6 +5,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { api, ApiError } from '../api/client'
 import type { LoginResponse, Mensagem, ModoCadastro } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { BotaoGoogle, Ou } from '../components/auth/BotaoGoogle'
 import { CampoSenha } from '../components/auth/CampoSenha'
 import { CodigoInput } from '../components/auth/CodigoInput'
 import { IconCheck, IconChevronLeft } from '../components/icons'
@@ -82,7 +83,7 @@ export function LoginPage() {
           {tela.nome === 'esqueci' && <Esqueci email={tela.email} ir={setTela} />}
           {tela.nome === 'nova-senha' && <NovaSenha tela={tela} ir={setTela} />}
         </div>
-        <p className="mt-6 text-center text-caption text-text-muted">BRL e EUR · seus dados ficam no seu servidor</p>
+        <p className="mt-6 text-center text-caption text-text-muted">BRL, EUR e USD · seus dados ficam no seu servidor</p>
       </div>
     </main>
   )
@@ -93,7 +94,7 @@ type Ir = (t: Tela) => void
 function useModoCadastro() {
   return useQuery({
     queryKey: ['modo-cadastro'],
-    queryFn: () => api<{ modo: ModoCadastro }>('/auth/cadastro', { auth: false }),
+    queryFn: () => api<{ modo: ModoCadastro; googleClientId: string | null }>('/auth/cadastro', { auth: false }),
     staleTime: Infinity,
   })
 }
@@ -185,6 +186,13 @@ function Entrar({ tela, ir }: { tela: Extract<Tela, { nome: 'entrar' }>; ir: Ir 
       <Button type="submit" variant="primary" size="lg" loading={enviando} className="w-full">
         {enviando ? 'Abrindo o cofrinho…' : 'Entrar'}
       </Button>
+
+      {modo.data?.googleClientId && (
+        <>
+          <Ou />
+          <BotaoGoogle clientId={modo.data.googleClientId} texto="signin_with" />
+        </>
+      )}
 
       {modo.isPending ? (
         <Skeleton className="mx-auto h-5 w-40" />
@@ -297,6 +305,16 @@ function Cadastro({ convite, ir }: { convite: string | null; ir: Ir }) {
       <Button type="submit" variant="primary" size="lg" loading={enviando} className="w-full">
         {enviando ? 'Criando…' : 'Criar conta'}
       </Button>
+      {modo.data?.googleClientId && (
+        <>
+          <Ou />
+          <BotaoGoogle
+            clientId={modo.data.googleClientId}
+            texto="signup_with"
+            convite={precisaConvite ? convite : null}
+          />
+        </>
+      )}
       <Voltar onClick={() => ir({ nome: 'entrar' })} />
     </form>
   )

@@ -23,8 +23,17 @@ public class Owner {
     @Column(nullable = false)
     private String email;
 
-    @Column(name = "senha_hash", nullable = false, length = 100)
+    /** Null numa conta só do Google (ainda sem senha). */
+    @Column(name = "senha_hash", length = 100)
     private String senhaHash;
+
+    /** A conta Google ligada (claim "sub" do token), se houver. */
+    @Column(name = "google_sub")
+    private String googleSub;
+
+    /** Quando viu ou pulou o tour de boas-vindas; null = ainda mostra. */
+    @Column(name = "tour_visto_em")
+    private Instant tourVistoEm;
 
     @Column(name = "telegram_chat_id")
     private Long telegramChatId;
@@ -64,11 +73,22 @@ public class Owner {
     public Instant getEmailConfirmadoEm() { return emailConfirmadoEm; }
     public boolean isEmailConfirmado() { return emailConfirmadoEm != null; }
     public Instant getCriadoEm() { return criadoEm; }
+    public String getGoogleSub() { return googleSub; }
+    public boolean temSenha() { return senhaHash != null; }
+    public boolean isTourVisto() { return tourVistoEm != null; }
 
     public void setNome(String nome) { this.nome = nome; }
     public void setSenhaHash(String senhaHash) { this.senhaHash = senhaHash; }
     public void setTelegramChatId(Long telegramChatId) { this.telegramChatId = telegramChatId; }
     public void setAdmin(boolean admin) { this.admin = admin; }
+
+    public void ligarGoogle(String sub) { this.googleSub = sub; }
+
+    public void verTour(Instant quando) {
+        if (tourVistoEm == null) {
+            tourVistoEm = quando;
+        }
+    }
 
     /** Só a primeira confirmação conta. */
     public void confirmarEmail(Instant quando) {

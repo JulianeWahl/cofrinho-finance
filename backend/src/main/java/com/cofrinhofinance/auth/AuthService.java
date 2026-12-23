@@ -44,14 +44,19 @@ class AuthService {
 
     /** E-mail ainda não confirmado: com a senha certa, manda um código novo e responde 403. */
     @Transactional(noRollbackFor = EmailNaoConfirmadoException.class)
-    LoginResponse login(LoginRequest req, String aparelho) {
+    LoginResponse login(LoginRequest req, String ip, String aparelho) {
         String email = normalizar(req.email());
+        String chaveIp = LoginAttemptLimiter.ip(ip);
+        limiter.check(chaveIp, LoginAttemptLimiter.MAX_POR_IP);
         limiter.check(email);
 
         Owner owner = owners.findByEmail(email).orElse(null);
-        boolean ok = encoder.matches(req.senha(), owner == null ? dummyHash : owner.getSenhaHash());
-        if (owner == null || !ok) {
+        // conta só do Google (sem senha) responde como senha errada, com o mesmo custo
+        boolean temSenha = owner != null && owner.temSenha();
+        boolean ok = encoder.matches(req.senha(), temSenha ? owner.getSenhaHash() : dummyHash) && temSenha;
+        if (!ok) {
             limiter.recordFailure(email);
+            limiter.recordFailure(chaveIp);
             throw new InvalidCredentialsException();
         }
         limiter.reset(email);
@@ -78,6 +83,14 @@ class AuthService {
     OwnerResponse rename(Long ownerId, String nome) {
         Owner o = owners.findById(ownerId).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
         o.setNome(nome.trim());
+        return OwnerResponse.of(o);
+    }
+
+    /** O tour de boas-vindas foi visto (ou pulado): não aparece mais. */
+    @Transactional
+    OwnerResponse verTour(Long ownerId) {
+        Owner o = owners.findById(ownerId).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+        o.verTour(clock.instant());
         return OwnerResponse.of(o);
     }
 

@@ -14,6 +14,9 @@ app:
     client-id: ""
     client-secret: ""
     sync-cron: "-"
+  google:
+    # vazio de propósito: o GOOGLE_CLIENT_ID real do .env não pode vazar para os testes
+    client-id: ""
   jwt:
     secret: segredo-de-teste-com-pelo-menos-32-bytes!!
     expiration: 60m

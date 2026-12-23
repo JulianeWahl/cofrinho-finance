@@ -1,5 +1,10 @@
 package com.cofrinhofinance.auth;
 
+import com.cofrinhofinance.config.AppProperties;
+import com.cofrinhofinance.config.IpDoCliente;
+
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,30 +35,48 @@ class AuthController {
 
     private final AuthService service;
     private final CadastroService cadastro;
+    private final GoogleService google;
     private final CurrentOwner currentOwner;
+    private final IpDoCliente ips;
+    private final AppProperties props;
 
-    AuthController(AuthService service, CadastroService cadastro, CurrentOwner currentOwner) {
+    AuthController(AuthService service, CadastroService cadastro, GoogleService google, CurrentOwner currentOwner,
+                   IpDoCliente ips, AppProperties props) {
         this.service = service;
         this.cadastro = cadastro;
+        this.google = google;
         this.currentOwner = currentOwner;
+        this.ips = ips;
+        this.props = props;
     }
 
     // ------------------------------------------------------------------ sem login
 
     /** Retorna o JWT a ser enviado em "Authorization: Bearer ...". */
     @PostMapping("/login")
-    LoginResponse login(@Valid @RequestBody LoginRequest req,
+    LoginResponse login(@Valid @RequestBody LoginRequest req, HttpServletRequest http,
                         @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String aparelho) {
-        return service.login(req, aparelho);
+        return service.login(req, ips.de(http), aparelho);
     }
 
-    record ModoResponse(ModoCadastro modo) {
+    /** @param googleClientId null = sem o botão "Entrar com Google" */
+    record ModoResponse(ModoCadastro modo, String googleClientId) {
     }
 
-    /** Se a tela mostra "Criar conta": ABERTO, CONVITE ou FECHADO. */
+    /** Se a tela mostra "Criar conta" (ABERTO, CONVITE ou FECHADO) e o botão do Google. */
     @GetMapping("/cadastro")
     ModoResponse modoDoCadastro() {
-        return new ModoResponse(cadastro.modo());
+        return new ModoResponse(cadastro.modo(), props.google().configurado() ? props.google().clientId().trim() : null);
+    }
+
+    record GoogleRequest(@NotBlank @Size(max = 4096) String credencial, @Size(max = 100) String convite) {
+    }
+
+    /** Token de identidade do botão do Google: entra (ou cria a conta, conforme o modo do cadastro). */
+    @PostMapping("/google")
+    LoginResponse entrarComGoogle(@Valid @RequestBody GoogleRequest req, HttpServletRequest http,
+                                  @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String aparelho) {
+        return google.entrar(req.credencial(), req.convite(), ips.de(http), aparelho);
     }
 
     record CadastroRequest(@NotBlank @Size(max = 100) String nome,
@@ -64,8 +87,8 @@ class AuthController {
 
     @PostMapping("/cadastro")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    Mensagem cadastrar(@Valid @RequestBody CadastroRequest req) {
-        return cadastro.cadastrar(req.nome(), req.email(), req.senha(), req.convite());
+    Mensagem cadastrar(@Valid @RequestBody CadastroRequest req, HttpServletRequest http) {
+        return cadastro.cadastrar(req.nome(), req.email(), req.senha(), req.convite(), ips.de(http));
     }
 
     record CodigoRequest(@NotBlank @Size(max = 255) String email, @NotBlank @Size(max = 20) String codigo) {
@@ -73,9 +96,9 @@ class AuthController {
 
     /** Código certo: e-mail confirmado e já devolve o token, como o login. */
     @PostMapping("/confirmar-email")
-    LoginResponse confirmarEmail(@Valid @RequestBody CodigoRequest req,
+    LoginResponse confirmarEmail(@Valid @RequestBody CodigoRequest req, HttpServletRequest http,
                                  @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String aparelho) {
-        return cadastro.confirmarEmail(req.email(), req.codigo(), aparelho);
+        return cadastro.confirmarEmail(req.email(), req.codigo(), ips.de(http), aparelho);
     }
 
     record EmailRequest(@NotBlank @Size(max = 255) String email) {
@@ -83,14 +106,14 @@ class AuthController {
 
     @PostMapping("/reenviar-codigo")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    Mensagem reenviarCodigo(@Valid @RequestBody EmailRequest req) {
-        return cadastro.reenviarCodigo(req.email());
+    Mensagem reenviarCodigo(@Valid @RequestBody EmailRequest req, HttpServletRequest http) {
+        return cadastro.reenviarCodigo(req.email(), ips.de(http));
     }
 
     @PostMapping("/esqueci-senha")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    Mensagem esqueciSenha(@Valid @RequestBody EmailRequest req) {
-        return cadastro.esqueciSenha(req.email());
+    Mensagem esqueciSenha(@Valid @RequestBody EmailRequest req, HttpServletRequest http) {
+        return cadastro.esqueciSenha(req.email(), ips.de(http));
     }
 
     record RedefinirRequest(@NotBlank @Size(max = 255) String email, @NotBlank @Size(max = 20) String codigo,
@@ -98,8 +121,8 @@ class AuthController {
     }
 
     @PostMapping("/redefinir-senha")
-    Mensagem redefinirSenha(@Valid @RequestBody RedefinirRequest req) {
-        return cadastro.redefinirSenha(req.email(), req.codigo(), req.senha());
+    Mensagem redefinirSenha(@Valid @RequestBody RedefinirRequest req, HttpServletRequest http) {
+        return cadastro.redefinirSenha(req.email(), req.codigo(), req.senha(), ips.de(http));
     }
 
     // ------------------------------------------------------------------ com login
@@ -117,6 +140,12 @@ class AuthController {
     @PatchMapping("/me")
     OwnerResponse rename(@Valid @RequestBody PerfilRequest req) {
         return service.rename(currentOwner.id(), req.nome());
+    }
+
+    /** O tour de boas-vindas foi visto ou pulado. */
+    @PutMapping("/me/tour")
+    OwnerResponse verTour() {
+        return service.verTour(currentOwner.id());
     }
 
     /** Encerra esta sessão: o token deixa de valer na hora. */

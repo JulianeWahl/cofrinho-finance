@@ -49,7 +49,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/cadastro",
                                 "/api/auth/confirmar-email", "/api/auth/reenviar-codigo",
-                                "/api/auth/esqueci-senha", "/api/auth/redefinir-senha").permitAll()
+                                "/api/auth/esqueci-senha", "/api/auth/redefinir-senha", "/api/auth/google").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/cadastro", "/api/convites/*").permitAll()
                         // protegido pelo header secreto do Telegram (validado no controller, etapa 6)
                         .requestMatchers(HttpMethod.POST, "/api/integration/telegram-webhook").permitAll()

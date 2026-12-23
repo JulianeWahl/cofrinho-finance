@@ -69,7 +69,8 @@ class CadastroService {
      * nada muda, e a resposta é a mesma; se existe e falta confirmar, só sai um código novo.
      */
     @Transactional
-    Mensagem cadastrar(String nome, String emailDigitado, String senha, String tokenDoConvite) {
+    Mensagem cadastrar(String nome, String emailDigitado, String senha, String tokenDoConvite, String ip) {
+        pedidoPorIp(ip);
         String email = AuthService.normalizar(emailDigitado);
         Instant agora = clock.instant();
         Convite convite = switch (modo()) {
@@ -99,10 +100,13 @@ class CadastroService {
 
     /** Código certo: e-mail confirmado e a pessoa já entra (devolve o token). */
     @Transactional(noRollbackFor = BusinessException.class)
-    LoginResponse confirmarEmail(String emailDigitado, String codigo, String aparelho) {
+    LoginResponse confirmarEmail(String emailDigitado, String codigo, String ip, String aparelho) {
+        String chaveIp = LoginAttemptLimiter.ip(ip);
+        limiter.check(chaveIp, LoginAttemptLimiter.MAX_POR_IP);
         Owner o = owners.findByEmail(AuthService.normalizar(emailDigitado))
                 .filter(x -> !x.isEmailConfirmado()).orElse(null);
         if (!codigos.conferir(o, Finalidade.CONFIRMAR_EMAIL, codigo)) {
+            limiter.recordFailure(chaveIp);
             throw new BusinessException(CODIGO_INVALIDO);
         }
         o.confirmarEmail(clock.instant());
@@ -110,7 +114,8 @@ class CadastroService {
     }
 
     @Transactional
-    Mensagem reenviarCodigo(String emailDigitado) {
+    Mensagem reenviarCodigo(String emailDigitado, String ip) {
+        pedidoPorIp(ip);
         owners.findByEmail(AuthService.normalizar(emailDigitado))
                 .filter(o -> !o.isEmailConfirmado())
                 .ifPresent(o -> codigos.enviar(o, Finalidade.CONFIRMAR_EMAIL));
@@ -118,7 +123,8 @@ class CadastroService {
     }
 
     @Transactional
-    Mensagem esqueciSenha(String emailDigitado) {
+    Mensagem esqueciSenha(String emailDigitado, String ip) {
+        pedidoPorIp(ip);
         owners.findByEmail(AuthService.normalizar(emailDigitado))
                 .ifPresent(o -> codigos.enviar(o, Finalidade.REDEFINIR_SENHA));
         return new Mensagem(ENVIADO_SE_EXISTIR);
@@ -129,11 +135,14 @@ class CadastroService {
      * e-mail é da pessoa, então ele também fica confirmado.
      */
     @Transactional(noRollbackFor = BusinessException.class)
-    Mensagem redefinirSenha(String emailDigitado, String codigo, String senhaNova) {
+    Mensagem redefinirSenha(String emailDigitado, String codigo, String senhaNova, String ip) {
+        String chaveIp = LoginAttemptLimiter.ip(ip);
+        limiter.check(chaveIp, LoginAttemptLimiter.MAX_POR_IP);
         String email = AuthService.normalizar(emailDigitado);
         Senhas.validar(senhaNova, email);
         Owner o = owners.findByEmail(email).orElse(null);
         if (!codigos.conferir(o, Finalidade.REDEFINIR_SENHA, codigo)) {
+            limiter.recordFailure(chaveIp);
             throw new BusinessException(CODIGO_INVALIDO);
         }
         o.setSenhaHash(encoder.encode(senhaNova));
@@ -144,10 +153,21 @@ class CadastroService {
         return new Mensagem("Senha nova salva. Entre com ela.");
     }
 
+    /** Pedidos que mandam e-mail: no máximo {@value LoginAttemptLimiter#MAX_PEDIDOS_POR_IP} por IP na janela. */
+    private void pedidoPorIp(String ip) {
+        String chave = "pedido-" + LoginAttemptLimiter.ip(ip);
+        limiter.check(chave, LoginAttemptLimiter.MAX_PEDIDOS_POR_IP);
+        limiter.recordFailure(chave);
+    }
+
     /** Pede a senha atual; a sessão de quem trocou continua, as outras são encerradas. */
     @Transactional
     Mensagem trocarSenha(Long ownerId, String sidAtual, String senhaAtual, String senhaNova) {
         Owner o = owners.findById(ownerId).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+        if (!o.temSenha()) {
+            throw new BusinessException("Sua conta entra pelo Google e ainda não tem senha. "
+                    + "Use \"Esqueci a senha\" na tela de entrada para criar uma.");
+        }
         String chave = "troca-de-senha:" + ownerId;
         limiter.check(chave);
         if (!encoder.matches(senhaAtual, o.getSenhaHash())) {

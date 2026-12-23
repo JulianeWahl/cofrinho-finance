@@ -5,6 +5,7 @@ import { Tabs } from '../components/ui'
 import { href, useRoute } from '../lib/router'
 import { AccountsPopover } from './AccountsPopover'
 import { MoedaTabs } from './MoedaTabs'
+import { TourBoasVindas } from '../components/tour/TourBoasVindas'
 import { BottomBar } from './BottomBar'
 import { PANORAMA_PANEL, PANORAMA_TABS, routeTitle } from './nav'
 import { HideValuesButton } from '../components/HideValuesButton'
@@ -37,6 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
 
       <Sidebar route={route} fechado={fechado} onToggle={alternar} />
+      {me.data?.tourVisto === false && <TourBoasVindas nome={me.data.nome.split(' ')[0]} />}
 
       <div className="min-w-0 flex-1 overflow-x-clip pb-24 lg:pb-0">
         <header className="sticky top-0 z-30 border-b border-border bg-bg">

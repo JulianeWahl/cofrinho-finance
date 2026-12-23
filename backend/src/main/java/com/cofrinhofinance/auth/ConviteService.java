@@ -107,6 +107,19 @@ class ConviteService {
         return c;
     }
 
+    /**
+     * Cadastro pelo Google no modo CONVITE: com o link de convite, vale o do link; sem ele,
+     * só se houver um convite ainda valendo feito para este e-mail.
+     */
+    Convite paraGoogle(String token, String email) {
+        if (StringUtils.hasText(token)) {
+            return paraCadastro(token, email);
+        }
+        return convites.travarValidosPara(email, clock.instant()).stream().findFirst()
+                .orElseThrow(() -> new ForbiddenException(
+                        "Este e-mail não tem convite neste cofrinho. Peça um a quem administra."));
+    }
+
     private void exigirAdmin(Long ownerId) {
         owners.findById(ownerId).filter(Owner::isAdmin)
                 .orElseThrow(() -> new ForbiddenException("Só quem administra o cofrinho pode cuidar dos convites."));

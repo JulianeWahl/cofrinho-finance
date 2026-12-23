@@ -19,6 +19,12 @@ export interface Owner {
   email: string
   /** pode gerar convites de cadastro */
   admin: boolean
+  /** false: conta só do Google (cria uma senha pelo "Esqueci a senha") */
+  temSenha: boolean
+  /** ligada a uma conta Google */
+  google: boolean
+  /** já viu (ou pulou) o tour de boas-vindas */
+  tourVisto: boolean
 }
 
 export type ModoCadastro = 'ABERTO' | 'CONVITE' | 'FECHADO'

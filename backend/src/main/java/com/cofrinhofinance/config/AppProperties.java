@@ -20,8 +20,21 @@ public record AppProperties(
         @DefaultValue Telegram telegram,
         @DefaultValue Pluggy pluggy,
         @DefaultValue Mail mail,
-        @DefaultValue("CONVITE") ModoCadastro cadastro,
-        @DefaultValue("http://localhost:5173") String url) {
+        @DefaultValue("ABERTO") ModoCadastro cadastro,
+        @DefaultValue("http://localhost:5173") String url,
+        @DefaultValue Google google,
+        @DefaultValue List<String> proxiesConfiaveis) {
+
+    /**
+     * Entrar com Google: o ID do cliente OAuth (termina em .apps.googleusercontent.com).
+     * Vazio = o botão não aparece. O segredo do cliente não é usado.
+     */
+    public record Google(String clientId) {
+
+        public boolean configurado() {
+            return clientId != null && !clientId.isBlank();
+        }
+    }
 
     /** Quem pode criar conta: qualquer pessoa, só quem tem convite, ou ninguém. */
     public enum ModoCadastro { ABERTO, CONVITE, FECHADO }
