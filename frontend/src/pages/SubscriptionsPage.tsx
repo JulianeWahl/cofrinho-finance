@@ -35,14 +35,9 @@ export function SubscriptionsPage() {
         title="Assinaturas"
         subtitle="Serviços que cobram todo mês (ou todo ano)."
         actions={
-          <>
-            <Button icon={IconSearch} onClick={procurar} loading={detectar.isPending}>
-              {detectar.isPending ? 'Procurando…' : 'Procurar assinaturas'}
-            </Button>
-            <Button variant="primary" icon={IconPlus} onClick={() => setNovo(true)}>
-              Nova assinatura
-            </Button>
-          </>
+          <Button variant="primary" icon={IconPlus} onClick={() => setNovo(true)}>
+            Nova assinatura
+          </Button>
         }
       />
       <ScopeGate empty={<NoAccounts />}>
@@ -155,7 +150,17 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
       {erro ? <ErrorState error={erro} /> : null}
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <Card title="Ativas" subtitle="Ordenadas pela próxima cobrança." className="min-w-0 lg:flex-1">
+        <Card
+          title="Ativas"
+          subtitle="Ordenadas pela próxima cobrança."
+          className="min-w-0 lg:flex-1"
+          action={
+            // procurar no extrato fica junto da lista que ele preenche (o cabeçalho tem uma ação só)
+            <Button size="sm" icon={IconSearch} onClick={onProcurar} loading={procurando}>
+              {procurando ? 'Procurando…' : 'Procurar no extrato'}
+            </Button>
+          }
+        >
           {ativas.length === 0 ? (
             <p className="py-6 text-center text-body text-text-muted">Nenhuma assinatura ativa.</p>
           ) : (
