@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.cofrinhofinance.admin.RegistroAdmin.Linha;
@@ -37,9 +38,13 @@ class AdminController {
     private final AdminUsuarios usuarios;
     private final LoginRecente loginRecente;
     private final CurrentOwner currentOwner;
+    private final Metricas metricas;
+    private final ListaDeUsuarios lista;
 
     AdminController(Configuracao configuracao, RegistroAdmin registro, AdminUsuarios usuarios,
-                    LoginRecente loginRecente, CurrentOwner currentOwner) {
+                    LoginRecente loginRecente, CurrentOwner currentOwner, Metricas metricas, ListaDeUsuarios lista) {
+        this.metricas = metricas;
+        this.lista = lista;
         this.configuracao = configuracao;
         this.registro = registro;
         this.usuarios = usuarios;
@@ -69,6 +74,16 @@ class AdminController {
                     antes.name() + " para " + req.modo().name());
         }
         return cadastro();
+    }
+
+    @GetMapping("/metricas")
+    Metricas.Painel metricas(@RequestParam(defaultValue = "1M") String periodo) {
+        return metricas.painel(periodo);
+    }
+
+    @GetMapping("/usuarios")
+    List<ListaDeUsuarios.Usuario> usuarios() {
+        return lista.todos();
     }
 
     @PostMapping("/usuarios/{id}/desativar")

@@ -55,6 +55,8 @@ class AdminIntegrationTest {
             new String[] {"POST", "/api/admin/usuarios/1/reativar", null},
             new String[] {"POST", "/api/admin/usuarios/1/reenviar-codigo", null},
             new String[] {"GET", "/api/admin/registro", null},
+            new String[] {"GET", "/api/admin/metricas?periodo=1A", null},
+            new String[] {"GET", "/api/admin/usuarios", null},
             new String[] {"POST", "/api/admin/reconfirmar", "{\"senha\":\"x\"}"},
             new String[] {"GET", "/api/admin/qualquer-rota-nova", null});
 
@@ -109,7 +111,7 @@ class AdminIntegrationTest {
     void nenhumaRotaDeAdminDevolveDadoFinanceiro() throws Exception {
         MockMvc comum = TestAuth.novoUsuario(context, "comum@teste.local");
         comum.perform(json(post("/api/accounts"),
-                "{\"name\":\"Conta secreta\",\"type\":\"CHECKING\",\"currency\":\"BRL\",\"initialBalance\":12345.67}"));
+                "{\"nome\":\"Conta secreta\",\"moeda\":\"BRL\",\"saldoInicial\":12345.67}"));
         for (String[] r : ROTAS) {
             if (!r[0].equals("GET")) {
                 continue;
