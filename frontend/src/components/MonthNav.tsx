@@ -16,14 +16,14 @@ const seta =
  * ‹ Dezembro de 2026 ›: as setas andam um mês; clicar no nome abre a grade de meses
  * do ano (setas trocam o ano). Não deixa passar do mês corrente.
  */
-export function MonthNav({ value, onChange }: { value: string; onChange: (m: string) => void }) {
+export function MonthNav({ value, onChange, larga = false }: { value: string; onChange: (m: string) => void; larga?: boolean }) {
   const atual = currentMonth()
   const isCurrent = value >= atual
   const [aberto, setAberto] = useState(false)
   const rotulo = maiuscula(monthLabel(value))
 
   return (
-    <div className="inline-flex items-center gap-1 rounded-full border border-border bg-surface p-1 shadow-raised">
+    <div className={`items-center gap-1 rounded-full border border-border bg-surface p-1 shadow-raised ${larga ? 'flex justify-between sm:inline-flex sm:justify-start' : 'inline-flex'}`}>
       <button type="button" className={seta} onClick={() => onChange(addMonths(value, -1))} aria-label="Mês anterior">
         <IconChevronLeft className="size-4" />
       </button>

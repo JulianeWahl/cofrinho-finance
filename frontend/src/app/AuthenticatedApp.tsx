@@ -46,7 +46,7 @@ export default function AuthenticatedApp() {
 
   useEffect(() => {
     const titulo = perdido ? 'Página não encontrada' : routeTitle(route)
-    document.title = titulo === 'cofrinho' ? 'cofrinho' : `${titulo} · cofrinho`
+    document.title = titulo === 'Cofrinho' ? 'Cofrinho' : `${titulo} · Cofrinho`
   }, [route, perdido])
 
   useEffect(() => {

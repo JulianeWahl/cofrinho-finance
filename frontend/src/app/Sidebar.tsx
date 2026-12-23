@@ -42,7 +42,7 @@ export function Sidebar({ route, fechado, onToggle }: { route: Route | null; fec
             </button>
           </Tooltip>
         ) : (
-          <a href={href('/panorama')} aria-label="cofrinho: ir para o Panorama" className="rounded-control">
+          <a href={href('/panorama')} aria-label="Cofrinho: ir para o Panorama" className="rounded-control">
             <Logo />
           </a>
         )}

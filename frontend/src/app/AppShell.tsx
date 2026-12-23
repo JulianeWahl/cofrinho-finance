@@ -9,7 +9,8 @@ import { TourBoasVindas } from '../components/tour/TourBoasVindas'
 import { BottomBar } from './BottomBar'
 import { PANORAMA_PANEL, PANORAMA_TABS, routeTitle } from './nav'
 import { HideValuesButton } from '../components/HideValuesButton'
-import { Avatar, Sidebar } from './Sidebar'
+import { Sidebar } from './Sidebar'
+import { CatMark } from '../components/Logo'
 import { useSidebar } from './useSidebar'
 
 /**
@@ -45,13 +46,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="min-w-0 flex-1 overflow-x-clip pb-24 lg:pb-0">
         <header className="sticky top-0 z-30 border-b border-border bg-bg">
           {/* no computador: abas no centro e contas à direita; no celular as abas descem para uma 2ª linha */}
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2.5 sm:px-6 lg:h-16 lg:flex-nowrap lg:px-8 lg:py-0">
-            <a
-              href={href('/config', { secao: 'perfil' })}
-              aria-label={`Perfil e configurações${me.data?.nome ? ` de ${me.data.nome}` : ''}`}
-              className="flex size-11 items-center justify-center rounded-full lg:hidden"
-            >
-              <Avatar nome={me.data?.nome} />
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 gap-y-2 px-3 py-2.5 sm:gap-x-2 sm:px-6 lg:h-16 lg:flex-nowrap lg:px-8 lg:py-0">
+            {/* celular: a marca no lugar do avatar (perfil e o resto ficam no "Mais" da barra de baixo) */}
+            <a href={href('/panorama')} aria-label="Cofrinho: ir para o Panorama" className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-control lg:hidden">
+              <CatMark className="size-7 shrink-0" />
+              <span className="text-title font-extrabold tracking-tight">Cofrinho</span>
             </a>
             {aba ? (
               <>
@@ -67,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </>
             ) : (
               // no celular a barra inferior já diz a seção: o espaço fica para as contas
-              <p className="min-w-0 flex-1 truncate text-title max-sm:invisible">{route ? routeTitle(route) : 'Página não encontrada'}</p>
+              <p className="min-w-0 flex-1 truncate text-title max-lg:invisible">{route ? routeTitle(route) : 'Página não encontrada'}</p>
             )}
             {comMoeda && <MoedaTabs />}
             <HideValuesButton />

@@ -46,5 +46,5 @@ export function routeTitle(route: Route): string {
   if (route === '/config') return 'Configurações'
   const tab = PANORAMA_TABS.find((t) => t.route === route)
   if (tab && route !== '/panorama') return tab.label
-  return sectionOf(route)?.label ?? 'cofrinho'
+  return sectionOf(route)?.label ?? 'Cofrinho'
 }

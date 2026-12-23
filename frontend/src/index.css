@@ -181,7 +181,6 @@
   --color-glow-1: var(--color-glow-pink);
   --color-glow-2: var(--color-glow-violet);
   --color-glow-3: var(--color-glow-amber);
-  --color-glass: color-mix(in oklab, var(--color-white) 72%, transparent);
 
   /* tiles das categorias: fundo claro da cor e ícone na mesma cor, mais forte (contraste ≥ 3:1) */
   --color-tile-azul: color-mix(in oklab, var(--color-cat-1-light) 14%, var(--color-white));
@@ -225,7 +224,7 @@
   --text-display--line-height: 2.5rem;
   --text-display--font-weight: 700;
   --text-display--letter-spacing: -0.025em;
-  --text-hero: 2.6875rem;
+  --text-hero: 3.5rem;
   --text-hero--line-height: 1.1;
   --text-hero--font-weight: 700;
   --text-hero--letter-spacing: -0.03em;
@@ -339,7 +338,6 @@
   --color-glow-1: var(--color-glow-pink-dark);
   --color-glow-2: var(--color-glow-violet-dark);
   --color-glow-3: var(--color-glow-amber-dark);
-  --color-glass: color-mix(in oklab, var(--color-gray-900) 72%, transparent);
 
   /* tiles das categorias: fundo claro da cor e ícone na mesma cor, mais forte (contraste ≥ 3:1) */
   --color-tile-azul: color-mix(in oklab, var(--color-cat-1-dark) 22%, var(--color-gray-900));
@@ -443,22 +441,6 @@
 }
 @utility duration-emphasized {
   transition-duration: var(--motion-emphasized);
-}
-
-/* vidro fosco (barra de baixo, menus) */
-@utility glass {
-  background: var(--color-glass);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-}
-
-/* brilho colorido atrás da saudação (como uma luz de fundo) */
-@utility hero-glow {
-  background:
-    radial-gradient(40% 70% at 18% 20%, color-mix(in oklab, var(--color-glow-1) 55%, transparent), transparent 70%),
-    radial-gradient(45% 80% at 55% 0%, color-mix(in oklab, var(--color-glow-2) 50%, transparent), transparent 70%),
-    radial-gradient(35% 70% at 88% 25%, color-mix(in oklab, var(--color-glow-3) 45%, transparent), transparent 70%);
-  filter: blur(28px);
 }
 
 /*

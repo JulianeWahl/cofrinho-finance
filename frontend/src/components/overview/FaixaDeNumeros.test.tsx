@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Summary } from '../../api/types'
 import { resetValuesHiddenForTests, setValuesHidden } from '../../lib/privacy'
 import { fakeMoney } from '../../test/money'
-import { OverviewKpis } from './OverviewKpis'
+import { FaixaDeNumeros } from './FaixaDeNumeros'
 
 const texto = (t: string) => (_: string, el: Element | null) => el?.tagName === 'SPAN' && el.textContent === t
 
@@ -31,9 +31,9 @@ describe('números do mês', () => {
     setValuesHidden(false)
   })
 
-  const montar = (summary: Parameters<typeof OverviewKpis>[0]['summary']) =>
+  const montar = (summary: Parameters<typeof FaixaDeNumeros>[0]['summary']) =>
     render(
-      <OverviewKpis
+      <FaixaDeNumeros
         summary={summary}
         cards={ok}
         installments={ok}

@@ -21,8 +21,8 @@ import { MonthNav } from '../components/MonthNav'
 import { AccountsCard } from '../components/overview/AccountsCard'
 import { CardsCarousel } from '../components/overview/CardsCarousel'
 import { CategoryBreakdown } from '../components/overview/CategoryBreakdown'
-import { InsightHero } from '../components/overview/InsightHero'
-import { OverviewKpis } from '../components/overview/OverviewKpis'
+import { ListaDeAvisos } from '../components/overview/ListaDeAvisos'
+import { FaixaDeNumeros } from '../components/overview/FaixaDeNumeros'
 import { PatrimonioHero } from '../components/overview/PatrimonioHero'
 import { PaceChart } from '../components/overview/PaceChart'
 import { SpendingCalendar } from '../components/overview/SpendingCalendar'
@@ -49,22 +49,16 @@ export function Overview() {
 
   return (
     <>
-      <div className="relative">
-        <div aria-hidden className="hero-glow pointer-events-none absolute -inset-x-10 -top-16 h-56 opacity-90" />
-        <div className="relative flex flex-wrap items-end justify-between gap-3 pt-2 pb-1">
-          <div>
-            <h1 className="text-display sm:text-hero">
-              {saudacao()}
-              {nome ? (
-                <>
-                  ,<br className="sm:hidden" /> {nome}
-                </>
-              ) : null}
-            </h1>
-            <p className="mt-2 text-body text-text-muted">Veja como o seu dinheiro está se comportando.</p>
-          </div>
-          <MonthNav value={mes} onChange={(m) => replaceQuery({ mes: m === atual ? undefined : m })} />
+      {/* cabeçalho: saudação e subtítulo à esquerda, mês à direita (no celular, em linha própria) */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-h1 lg:text-display">
+            {saudacao()}
+            {nome ? `, ${nome}` : null}
+          </h1>
+          <p className="mt-1 text-body text-text-muted">Veja como o seu dinheiro está se comportando.</p>
         </div>
+        <MonthNav larga value={mes} onChange={(m) => replaceQuery({ mes: m === atual ? undefined : m })} />
       </div>
       <ScopeGate empty={<NoAccounts />}>
         <OverviewContent mes={mes} />
@@ -158,11 +152,18 @@ function OverviewContent({ mes }: { mes: string }) {
 
   return (
     <>
-      <PatrimonioHero accounts={accounts} />
-      {display && <ConvertedNote moedas={moedasDoEscopo} para={display} />}
-      <InsightHero query={insights} />
+      {/* o foco: patrimônio grande à esquerda, o que o cofrinho notou à direita */}
+      <div className="grid gap-5 lg:grid-cols-5 lg:items-start lg:gap-8">
+        <div className="space-y-3 lg:col-span-3 lg:pt-2">
+          <PatrimonioHero accounts={accounts} />
+          {display && <ConvertedNote moedas={moedasDoEscopo} para={display} />}
+        </div>
+        <div className="lg:col-span-2">
+          <ListaDeAvisos query={insights} />
+        </div>
+      </div>
 
-      <OverviewKpis
+      <FaixaDeNumeros
         summary={summary}
         cards={cards}
         installments={installments}

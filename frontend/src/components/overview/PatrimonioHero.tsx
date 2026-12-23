@@ -6,6 +6,9 @@ import { HideValuesButton } from '../HideValuesButton'
 import { Money } from '../ui'
 import { VoceTambemTem } from './VoceTambemTem'
 
+/** No celular num card; no computador solto, sem moldura: é o foco da tela. */
+const MOLDURA = 'rounded-card border border-border bg-surface p-5 shadow-raised lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none'
+
 const NOME_PLURAL: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros', USD: 'dólares' }
 
 /**
@@ -23,7 +26,7 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
 
   const cabecalho = (
     <div className="flex items-center gap-1">
-      <h2 id="patrimonio-titulo" className="text-body font-semibold text-text-muted">
+      <h2 id="patrimonio-titulo" className="text-title text-text-muted">
         Patrimônio
       </h2>
       <HideValuesButton size="sm" side="right" />
@@ -34,9 +37,9 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
     const daAba = totais.find(([m]) => m === aba) ?? totais[0]
     const outras = totais.filter(([m]) => m !== daAba[0])
     return (
-      <section aria-labelledby="patrimonio-titulo" className="rounded-card border border-border bg-surface p-5 shadow-raised sm:p-6">
+      <section aria-labelledby="patrimonio-titulo" className={MOLDURA}>
         {cabecalho}
-        <p className="mt-1 text-display sm:text-hero">
+        <p className="mt-1 text-display tabular-nums lg:text-hero">
           <Money value={daAba[1]} currency={daAba[0]} />
         </p>
         <p className="mt-2 text-caption text-text-subtle">Soma das contas em {NOME_PLURAL[daAba[0]]}, sem os cartões.</p>
@@ -47,9 +50,9 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
 
   const p = patrimonio(totais, display, rates.data)
   return (
-    <section aria-labelledby="patrimonio-titulo" className="rounded-card border border-border bg-surface p-5 shadow-raised sm:p-6">
+    <section aria-labelledby="patrimonio-titulo" className={MOLDURA}>
       {cabecalho}
-      <p className="mt-1 text-display sm:text-hero">
+      <p className="mt-1 text-display tabular-nums lg:text-hero">
         <Money value={p.total} currency={p.moeda} />
       </p>
       {p.inclui.length > 0 && (

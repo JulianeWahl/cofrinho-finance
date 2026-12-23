@@ -45,17 +45,17 @@ export function AccountsPopover() {
         <button
           type="button"
           {...props}
-          className="flex h-11 max-w-80 items-center gap-2 rounded-full border border-border bg-surface pr-3 pl-3.5 text-body font-semibold transition-colors duration-fast hover:bg-fill pointer-fine:h-10"
+          className="flex h-11 max-w-80 items-center gap-2 rounded-full border border-border bg-surface px-3 text-body font-semibold transition-colors duration-fast hover:bg-fill pointer-fine:h-10"
         >
           <IconWallet className="size-4 shrink-0 text-brand-text" />
-          <span className="truncate">{rotulo}</span>
+          <span className="truncate max-sm:sr-only">{rotulo}</span>
           {comErro && (
             <>
               <IconAlert className="size-4 shrink-0 text-negative" />
               <span className="sr-only">(um banco precisa reconectar)</span>
             </>
           )}
-          <IconChevronDown className="size-4 shrink-0 text-text-muted" />
+          <IconChevronDown className="size-4 shrink-0 text-text-muted max-sm:hidden" />
         </button>
       )}
     >
