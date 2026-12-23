@@ -35,13 +35,13 @@ export function BotPage() {
   return (
     <>
       <PageHeader
-        title="Bot do Telegram"
-        subtitle="Lance gastos pelo celular sem abrir o app. É só mandar a mensagem."
+        title="Bot"
+        subtitle="Lance gastos pelo Telegram sem abrir o app. É só mandar a mensagem."
         actions={
           bot.isPending ? (
             <Skeleton className="h-11 w-48 rounded-full" />
           ) : link ? (
-            <ButtonLink variant="primary" icon={IconSend} href={link} target="_blank" rel="noopener noreferrer">
+            <ButtonLink variant={bot.data?.vinculado ? 'primary' : 'secondary'} icon={IconSend} href={link} target="_blank" rel="noopener noreferrer">
               Abrir no Telegram
               <span className="sr-only"> (abre em outra janela)</span>
             </ButtonLink>
@@ -57,7 +57,7 @@ export function BotPage() {
       <Card
         title={
           <span className="flex items-center gap-2">
-            <IconBot className="size-5 text-brand-text" /> Comandos
+            <IconBot className="size-5 text-text-muted" /> Comandos
           </span>
         }
       >
@@ -65,7 +65,7 @@ export function BotPage() {
           {COMANDOS.map(([cmd, desc]) => (
             <li key={cmd} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-4">
-                <code className="shrink-0 text-body font-semibold text-brand-text sm:w-72">{cmd}</code>
+                <code className="shrink-0 text-body font-semibold text-text sm:w-72">{cmd}</code>
                 <span className="text-body text-text-muted">{desc}</span>
               </div>
               <CopyButton texto={cmd} />
@@ -149,7 +149,7 @@ function Vinculo({
     <Card
       title={
         <span className="flex items-center gap-2">
-          <IconLink className="size-5 text-brand-text" /> Vincular ao Telegram
+          <IconLink className="size-5 text-text-muted" /> Vincular ao Telegram
         </span>
       }
       subtitle="Para o bot saber que é você, ligue o seu chat a esta conta. Leva um minuto."
