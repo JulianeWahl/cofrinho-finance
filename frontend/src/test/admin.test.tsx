@@ -228,3 +228,29 @@ describe('Admin', () => {
     await semViolacoes()
   })
 })
+
+describe('privacidade', () => {
+  it('abre sem login e diz que quem administra não vê dado financeiro', async () => {
+    tokenStore.set(null)
+    window.location.hash = '#/privacidade'
+    responder = () => ({ modo: 'ABERTO', googleClientId: null })
+    const { default: App } = await import('../App')
+    renderWithProviders(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Privacidade' })).toBeTruthy()
+    expect(screen.getByText(/não vê saldo, lançamento, conta ou categoria de ninguém/)).toBeTruthy()
+    expect(screen.getByText(/O seu IP não é guardado/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Voltar para o login' })).toBeTruthy()
+    await semViolacoes()
+  })
+
+  it('o login e o cadastro levam à política de privacidade', async () => {
+    tokenStore.set(null)
+    window.location.hash = ''
+    responder = () => ({ modo: 'ABERTO', googleClientId: null })
+    const { LoginPage } = await import('../pages/LoginPage')
+    renderWithProviders(<LoginPage />)
+    expect((await screen.findByRole('link', { name: 'Privacidade' })).getAttribute('href')).toBe('#/privacidade')
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar conta' }))
+    expect((await screen.findByRole('link', { name: 'política de privacidade' })).getAttribute('href')).toBe('#/privacidade')
+  })
+})

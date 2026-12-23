@@ -236,6 +236,11 @@ function Entrar({ tela, ir }: { tela: Extract<Tela, { nome: 'entrar' }>; ir: Ir 
           Para criar uma conta aqui, peça um convite a quem cuida deste cofrinho.
         </p>
       ) : null}
+      <p className="text-center text-caption text-text-muted">
+        <a href="#/privacidade" className="font-semibold text-text-muted underline-offset-2 hover:text-text hover:underline">
+          Privacidade
+        </a>
+      </p>
     </form>
   )
 }
@@ -352,6 +357,13 @@ function Cadastro({ convite, ir }: { convite: string | null; ir: Ir }) {
           />
         </>
       )}
+      <p className="text-center text-caption text-text-muted">
+        O que fica guardado e o que não é medido está na{' '}
+        <a href="#/privacidade" className="font-semibold text-brand-text underline-offset-2 hover:underline">
+          política de privacidade
+        </a>
+        .
+      </p>
       <Voltar onClick={() => ir({ nome: 'entrar' })} />
     </form>
   )

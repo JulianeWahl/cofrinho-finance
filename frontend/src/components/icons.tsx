@@ -423,12 +423,3 @@ export const IconShield = (p: P) => (
     <path d="m9.2 12 2 2 3.8-3.8" />
   </Icon>
 )
-
-export const IconUsers = (p: P) => (
-  <Icon {...p}>
-    <circle cx="9" cy="8.5" r="3.2" />
-    <path d="M3.5 19.5c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8" />
-    <path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8" />
-    <path d="M17.2 14.9c1.8.6 3 2.2 3.3 4.6" />
-  </Icon>
-)
