@@ -113,14 +113,10 @@ describe('estadoDaLinha', () => {
     expect(estadoDaLinha(item({ status: 'JA_IMPORTADO' }))).toMatchObject({ rotulo: 'Já importado', dica: 'fica de fora' })
   })
 
-  it('parecido diz com qual lançamento e se veio do bot', () => {
+  it('parecido vira possível duplicado e diz a data do que já existe', () => {
     const e = estadoDaLinha(
       item({ status: 'PARECIDO', parecido: { id: 4, descricao: 'mercado', data: '2026-12-09', origem: 'TELEGRAM' } }),
     )
-    expect(e).toEqual({ rotulo: 'Parece repetido', tom: 'warning', dica: 'igual a "mercado" de 09/12 (bot)' })
-    expect(
-      estadoDaLinha(item({ status: 'PARECIDO', parecido: { id: 4, descricao: null, data: '2026-12-09', origem: 'MANUAL' } }))
-        .dica,
-    ).toBe('igual a "sem descrição" de 09/12')
+    expect(e).toEqual({ rotulo: 'Possível duplicado', tom: 'warning', dica: 'já existe um lançamento igual em 09/12' })
   })
 })

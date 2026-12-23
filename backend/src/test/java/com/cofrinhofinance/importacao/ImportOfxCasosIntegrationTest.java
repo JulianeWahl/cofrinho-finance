@@ -52,6 +52,7 @@ class ImportOfxCasosIntegrationTest {
     @Autowired WebApplicationContext context;
     @Autowired CategoryRepository categories;
     @Autowired ObjectMapper json;
+    @Autowired com.cofrinhofinance.owner.OwnerRepository owners;
 
     MockMvc mvc;
 
@@ -267,6 +268,71 @@ class ImportOfxCasosIntegrationTest {
         outra.perform(get("/api/accounts")).andExpect(jsonPath("$", hasSize(1)));
     }
 
+    @Test
+    void pixSemParSoSaiDosGastosSeForParaOProprioTitular() throws Exception {
+        owners.findById(TestAuth.adminId(context)).orElseThrow().setNome("Ana Demo Silva");
+        long conta = conta("Conta Demo Pix");
+        String previa = previa(conta, "demo-conta-pix-e-repetidos.ofx")
+                .andExpect(status().isOk())
+                // Pix para outra pessoa, sem par em conta sua: gasto normal, visível nos relatórios
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*Bruno Demo.*/)].transferencia").value(nulo()))
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*Bruno Demo.*/)].oculta").value(false))
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*Bruno Demo.*/)].tipo").value("DESPESA"))
+                // mesmo primeiro nome do titular, outro sobrenome: na dúvida, gasto
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*Ana Pereira.*/)].oculta").value(false))
+                // Pix recebido de outra pessoa: entrada normal
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*Carla Demo.*/)].transferencia").value(nulo()))
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*Carla Demo.*/)].tipo").value("RECEITA"))
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*Carla Demo.*/)].oculta").value(false))
+                // para o próprio nome (cortado pelo banco) e vindo dele: entre suas contas, fora dos gastos
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*ANA DEMO SILV$/)].transferencia").value("Entre suas contas"))
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*ANA DEMO SILV$/)].oculta").value(true))
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /TED RECEBIDA.*/)].transferencia").value("Entre suas contas"))
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /TED RECEBIDA.*/)].oculta").value(true))
+                .andReturn().getResponse().getContentAsString();
+        // saídas que contam: 40 (Bruno) + 30 (Ana Pereira) + 8,50 + 8,50 (dois cafés) + 12 (padaria)
+        assertThat(numero(previa, "$.resumo.saidas")).isEqualTo(99.00);
+        assertThat(numero(previa, "$.resumo.entradas")).isEqualTo(70.00);
+    }
+
+    @Test
+    void possivelDuplicadoApareceDesmarcadoEPodeSerImportado() throws Exception {
+        long conta = conta("Conta Demo Repetidos");
+        // a padaria já foi lançada à mão, no mesmo dia e com o mesmo valor
+        postJson("/api/transactions", """
+                {"accountId": %d, "categoryId": %d, "tipo": "DESPESA", "valor": 12.00,
+                 "descricao": "Padaria", "data": "2026-11-11"}"""
+                .formatted(conta, categoria("Mercado", Tipo.DESPESA)))
+                .andExpect(status().isCreated());
+
+        String previa = previa(conta, "demo-conta-pix-e-repetidos.ofx")
+                .andExpect(status().isOk())
+                // dois cafés iguais no mesmo dia, com FITIDs diferentes: as duas compras são novas
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*CAFE DEMO.*/)].status", hasSize(2)))
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*CAFE DEMO.*/ && @.status == 'NOVO')]", hasSize(2)))
+                // a padaria aparece como possível duplicado, com o lançamento que já existe
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*PADARIA.*/)].status").value("PARECIDO"))
+                .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*PADARIA.*/)].parecido.data").value("2026-11-11"))
+                .andExpect(jsonPath("$.resumo.parecidos").value(1))
+                .andReturn().getResponse().getContentAsString();
+
+        // a pessoa marcou o possível duplicado: entra mesmo assim, junto com os novos
+        confirmar(conta, null, previa, false, "$.itens[?(@.status == 'NOVO' || @.status == 'PARECIDO')]")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.importadas").value(8));
+        mvc.perform(get("/api/transactions").param("accountId", String.valueOf(conta))
+                        .param("from", "2026-11-11").param("to", "2026-11-11"))
+                .andExpect(jsonPath("$.content", hasSize(2)));
+        mvc.perform(get("/api/transactions").param("accountId", String.valueOf(conta))
+                        .param("from", "2026-11-10").param("to", "2026-11-10"))
+                .andExpect(jsonPath("$.content", hasSize(2)));
+    }
+
+    private static org.hamcrest.Matcher<Object> nulo() {
+        return org.hamcrest.Matchers.anyOf(org.hamcrest.Matchers.nullValue(),
+                org.hamcrest.Matchers.equalTo(java.util.Collections.singletonList(null)));
+    }
+
     // ------------------------------------------------------------------ apoio
 
     /**
@@ -276,7 +342,13 @@ class ImportOfxCasosIntegrationTest {
      */
     private ResultActions confirmar(Long accountId, Map<String, Object> novaConta, String previa, boolean comSaldo)
             throws Exception {
-        List<Map<String, Object>> itens = JsonPath.read(previa, "$.itens[?(@.status == 'NOVO')]");
+        return confirmar(accountId, novaConta, previa, comSaldo, "$.itens[?(@.status == 'NOVO')]");
+    }
+
+    /** Como o de cima, mas confirma os itens que {@code quais} (JsonPath) escolher: a pessoa marcou estes. */
+    private ResultActions confirmar(Long accountId, Map<String, Object> novaConta, String previa, boolean comSaldo,
+            String quais) throws Exception {
+        List<Map<String, Object>> itens = JsonPath.read(previa, quais);
         List<Map<String, Object>> enviar = new ArrayList<>();
         for (Map<String, Object> i : itens) {
             Map<String, Object> m = new LinkedHashMap<>();

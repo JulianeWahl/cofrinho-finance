@@ -497,7 +497,8 @@ function PreviewCard({
   const faltaCartao = nova?.tipo === 'CARTAO' && (limite === null || dia(cartao.fecha) === null || dia(cartao.vence) === null)
 
   const selecionados = previa.itens.filter((i) => escolhas[i.idExterno].importar)
-  const importaveis = previa.itens.filter((i) => i.status !== 'JA_IMPORTADO')
+  // "selecionar todos" pega só os novos. Possível duplicado a pessoa marca um por um.
+  const importaveis = previa.itens.filter((i) => i.status === 'NOVO')
   const todos = importaveis.length > 0 && importaveis.every((i) => escolhas[i.idExterno].importar)
   const a = previa.arquivo
   const diferenca = a?.saldoBanco != null && previa.saldoCofrinho != null ? previa.saldoCofrinho - a.saldoBanco : null
@@ -529,7 +530,7 @@ function PreviewCard({
 
         <div className="flex flex-wrap gap-2 text-caption">
           <Badge tone="brand">{previa.resumo.novos} novos</Badge>
-          {previa.resumo.parecidos > 0 && <Badge tone="warning">{previa.resumo.parecidos} parecem já lançados</Badge>}
+          {previa.resumo.parecidos > 0 && <Badge tone="warning">{previa.resumo.parecidos} {previa.resumo.parecidos === 1 ? 'possível duplicado' : 'possíveis duplicados'}</Badge>}
           {previa.resumo.jaImportados > 0 && <Badge>{previa.resumo.jaImportados} já importados</Badge>}
           <Badge tone="positive">
             entradas <Money value={previa.resumo.entradas} currency={previa.moeda} sign="always" />
@@ -558,7 +559,7 @@ function PreviewCard({
           <>
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-caption font-semibold text-text-muted pointer-fine:min-h-0">
               <Checkbox checked={todos} onChange={(e) => importaveis.forEach((i) => set(i.idExterno, { importar: e.target.checked }))} />
-              Selecionar todos
+              Selecionar todos os novos
             </label>
             <ul className="-mx-5 divide-y divide-border border-y border-border sm:-mx-6">
               {previa.itens.map((i) => (
@@ -691,10 +692,10 @@ function PreviewRow({
           aria-pressed={escolha.oculta}
           title={
             escolha.oculta
-              ? 'Oculto. Conta no saldo, mas fica fora dos relatórios, como um pagamento de fatura.'
-              : 'Ocultar dos relatórios'
+              ? 'Transferência ou oculto. Conta no saldo, mas fica fora dos gastos.'
+              : 'Marcar como transferência entre suas contas (fica fora dos gastos)'
           }
-          aria-label={`Ocultar ${i.descricao} dos relatórios`}
+          aria-label={`Marcar ${i.descricao} como transferência`}
           className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors duration-fast disabled:opacity-40 pointer-fine:size-9 ${
             escolha.oculta ? 'bg-info-soft text-info' : 'text-text-muted hover:bg-fill hover:text-text'
           }`}

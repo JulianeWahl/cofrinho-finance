@@ -90,4 +90,21 @@ class LeitorDescricaoTest {
         assertThat(ImportService.nomeDoCartao("fatura.ofx")).isNull();
         assertThat(ImportService.nomeDoCartao(null)).isNull();
     }
+
+    @Test
+    void pixOuTedParaOProprioTitular() {
+        String titular = "Ana Demo Silva";
+        assertThat(LeitorDescricao.paraOProprioTitular("PIX - ENVIADO - 07/11 14:00 ANA DEMO SILV", titular)).isTrue();
+        assertThat(LeitorDescricao.paraOProprioTitular("TED RECEBIDA - ANA DEMO SILVA", titular)).isTrue();
+        assertThat(LeitorDescricao.paraOProprioTitular("Pix recebido - Ana Silva", titular)).isTrue();
+        // outra pessoa, ou só o primeiro nome: na dúvida, não
+        assertThat(LeitorDescricao.paraOProprioTitular("PIX - ENVIADO - 05/11 10:00 Bruno Demo", titular)).isFalse();
+        assertThat(LeitorDescricao.paraOProprioTitular("PIX - ENVIADO - 09/11 18:00 Ana Pereira", titular)).isFalse();
+        assertThat(LeitorDescricao.paraOProprioTitular("PIX - ENVIADO - 09/11 18:00 Ana", titular)).isFalse();
+        assertThat(LeitorDescricao.paraOProprioTitular("PIX - ENVIADO - 09/11 18:00 Ana de Souza", titular)).isFalse();
+        // compra no débito com o nome não é transferência; titular com um nome só nunca casa
+        assertThat(LeitorDescricao.paraOProprioTitular("COMPRA COM CARTAO - ANA DEMO SILVA", titular)).isFalse();
+        assertThat(LeitorDescricao.paraOProprioTitular("PIX - ENVIADO - Ana", "Ana")).isFalse();
+        assertThat(LeitorDescricao.paraOProprioTitular(null, titular)).isFalse();
+    }
 }

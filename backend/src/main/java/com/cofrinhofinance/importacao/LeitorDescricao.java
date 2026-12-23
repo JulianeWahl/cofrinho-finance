@@ -13,6 +13,7 @@ import com.cofrinhofinance.common.Tipo;
  * <li>{@link #essencia}: tira o prefixo genérico do banco ("PIX - ENVIADO - 05/11 10:22",
  * "COMPRA COM CARTAO - ...") e fica com quem recebeu ou onde foi a compra.</li>
  * <li>{@link #transferencia}: pagamento de fatura, aplicação e resgate não são gasto nem receita.</li>
+ * <li>{@link #paraOProprioTitular}: Pix ou TED para o próprio nome também não. Para outra pessoa, é gasto.</li>
  * <li>{@link #parcela}: "PARC 03/10", "PARCELA 3 DE 10", "3/10" (este só em cartão).</li>
  * </ul>
  * Puro: sem banco de dados.
@@ -102,6 +103,48 @@ public final class LeitorDescricao {
             return Transferencia.INVESTIMENTO;
         }
         return null;
+    }
+
+    /** Pix, TED, DOC e transferência: as linhas que podem ir para o próprio titular em outro banco. */
+    private static final Pattern PIX_OU_TED = Pattern.compile("^(pix|ted|doc|transf|transferencia)\\b");
+    /** Partículas de nome que não identificam ninguém sozinhas. */
+    private static final java.util.Set<String> PARTICULAS = java.util.Set.of("da", "de", "do", "das", "dos", "e");
+
+    /**
+     * Pix, TED ou transferência para o próprio titular (ou vinda dele), pelo nome. Precisa do
+     * primeiro nome e de mais um sobrenome do titular, porque o banco costuma cortar o nome
+     * ("ANA DEMO SILV"). Só o primeiro nome não basta: "Pix para Ana" pode ser outra Ana.
+     * Na dúvida devolve false, e a linha conta como gasto ou entrada normal.
+     */
+    public static boolean paraOProprioTitular(String descricao, String nomeTitular) {
+        if (descricao == null || nomeTitular == null) {
+            return false;
+        }
+        String s = Texto.normalize(descricao);
+        if (!PIX_OU_TED.matcher(s).find()) {
+            return false;
+        }
+        List<String> titular = nomes(nomeTitular);
+        if (titular.size() < 2) {
+            return false;
+        }
+        List<String> quem = nomes(essencia(descricao));
+        if (quem.isEmpty() || !quem.getFirst().equals(titular.getFirst())) {
+            return false;
+        }
+        java.util.Set<String> sobrenomes = new java.util.HashSet<>(titular.subList(1, titular.size()));
+        for (String q : quem.subList(1, quem.size())) {
+            // nome cortado pelo banco: "silv" vale por "silva" (com pelo menos 3 letras)
+            if (sobrenomes.contains(q) || q.length() >= 3 && sobrenomes.stream().anyMatch(n -> n.startsWith(q))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<String> nomes(String texto) {
+        return java.util.Arrays.stream(Texto.normalize(texto).replaceAll("[^a-z ]", " ").split("\\s+"))
+                .filter(p -> p.length() >= 2 && !PARTICULAS.contains(p)).toList();
     }
 
     /** Pix, TED e pagamentos: o tipo de linha que pode ser o outro lado de uma transferência entre contas suas. */

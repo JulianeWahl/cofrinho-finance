@@ -40,6 +40,7 @@ import com.cofrinhofinance.importacao.ImportDtos.OutroLado;
 import com.cofrinhofinance.importacao.ImportDtos.ParcelaImportar;
 import com.cofrinhofinance.importacao.ImportDtos.ParcelaPrevia;
 import com.cofrinhofinance.importacao.ImportDtos.Parecido;
+import com.cofrinhofinance.owner.OwnerRepository;
 import com.cofrinhofinance.importacao.ImportDtos.Previa;
 import com.cofrinhofinance.importacao.ImportDtos.Resultado;
 import com.cofrinhofinance.importacao.ImportDtos.Resumo;
@@ -74,17 +75,19 @@ public class ImportService {
     private final TransactionService transactionService;
     private final InstallmentService installments;
     private final SubscriptionService subscriptions;
+    private final OwnerRepository owners;
     private final Clock clock;
 
     public ImportService(AccountService accounts, CategoryRepository categories, TransactionRepository transactions,
             TransactionService transactionService, InstallmentService installments, SubscriptionService subscriptions,
-            Clock clock) {
+            OwnerRepository owners, Clock clock) {
         this.accounts = accounts;
         this.categories = categories;
         this.transactions = transactions;
         this.transactionService = transactionService;
         this.installments = installments;
         this.subscriptions = subscriptions;
+        this.owners = owners;
         this.clock = clock;
     }
 
@@ -314,6 +317,7 @@ public class ImportService {
         LocalDate fim = info != null && info.fim() != null ? info.fim()
                 : linhas.stream().map(ExtratoLinha::data).max(LocalDate::compareTo).orElse(LocalDate.now(clock));
         Set<Long> usados = new HashSet<>();
+        String titular = owners.findById(ownerId).map(com.cofrinhofinance.owner.Owner::getNome).orElse(null);
 
         List<ItemPrevia> itens = new ArrayList<>();
         for (ExtratoLinha l : linhas.stream().sorted(Comparator.comparing(ExtratoLinha::data).reversed()).toList()) {
@@ -361,6 +365,11 @@ public class ImportService {
                         tr = LeitorDescricao.Transferencia.ENTRE_CONTAS;
                     }
                 }
+            }
+            // sem par numa conta sua: só sai dos gastos se for claramente para o próprio titular.
+            // Pix para outra pessoa é gasto (ou entrada) normal; a pessoa pode marcar na prévia.
+            if (tr == null && parcela == null && !cartao && LeitorDescricao.paraOProprioTitular(l.descricao(), titular)) {
+                tr = LeitorDescricao.Transferencia.ENTRE_CONTAS;
             }
             String transferencia = tr == null ? null : tr.texto;
             itens.add(new ItemPrevia(l.idExterno(), l.data(), valor, tipo, Limites.cortarDescricao(l.descricao()),
