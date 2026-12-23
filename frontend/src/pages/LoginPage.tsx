@@ -8,16 +8,11 @@ import { useAuth } from '../auth/AuthContext'
 import { BotaoGoogle, Ou } from '../components/auth/BotaoGoogle'
 import { CampoSenha } from '../components/auth/CampoSenha'
 import { CodigoInput } from '../components/auth/CodigoInput'
-import { IconCheck, IconChevronLeft } from '../components/icons'
+import { IconCheck, IconChevronLeft, IconEye, IconTrendUp } from '../components/icons'
+import { CatMark } from '../components/Logo'
 import { Mascote } from '../components/Mascote'
 import { Button, ErrorState, Field, Skeleton, TextInput } from '../components/ui'
 import { medirSenha } from '../lib/senha'
-
-const FRASES = [
-  'Cada real registrado é um real que você entende.',
-  'O cofrinho não julga. Só mostra.',
-  'Pequenos gastos, grandes descobertas.',
-]
 
 type Tela =
   | { nome: 'entrar'; email?: string; aviso?: string }
@@ -37,7 +32,6 @@ function telaInicial(): Tela {
 /** Entrar, criar conta, confirmar o e-mail e criar senha nova: tudo antes do login. */
 export function LoginPage() {
   const [tela, setTelaBruta] = useState<Tela>(telaInicial)
-  const [frase] = useState(() => FRASES[new Date().getDate() % FRASES.length])
   const titulo = useRef<HTMLHeadingElement>(null)
   const primeira = useRef(true)
 
@@ -57,7 +51,7 @@ export function LoginPage() {
   }, [tela.nome])
 
   const cabecalho: Record<Tela['nome'], { titulo: string; sub: string }> = {
-    entrar: { titulo: 'cofrinho', sub: frase },
+    entrar: { titulo: 'Que bom te ver de novo', sub: 'Acesse sua conta e continue no controle das suas finanças.' },
     cadastro: { titulo: 'Criar conta', sub: 'Seus dados ficam só com você.' },
     confirmar: { titulo: 'Confirme seu e-mail', sub: 'Falta só o código que chegou no seu e-mail.' },
     esqueci: { titulo: 'Esqueceu a senha?', sub: 'Mandamos um código para você criar outra.' },
@@ -66,26 +60,62 @@ export function LoginPage() {
   const c = cabecalho[tela.nome]
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-bg px-4 py-10">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <Mascote tamanho={112} className="size-28" prioridade />
-          <h1 ref={titulo} tabIndex={-1} className="mt-4 text-display outline-none">
-            {c.titulo}
-          </h1>
-          <p className="mt-1 text-body text-text-muted">{c.sub}</p>
-        </div>
+    <main className="min-h-dvh bg-bg lg:grid lg:grid-cols-2">
+      <Vitrine />
+      <div className="flex min-h-dvh items-center justify-center px-4 py-10 lg:border-l lg:border-border lg:px-16">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 flex flex-col items-center text-center lg:items-start lg:text-left">
+            <Mascote tamanho={88} className="mb-4 size-22 lg:hidden" prioridade />
+            <h1 ref={titulo} tabIndex={-1} className="text-h1 outline-none lg:text-display">
+              {c.titulo}
+            </h1>
+            <p className="mt-2 text-body text-text-muted">{c.sub}</p>
+          </div>
 
-        <div className="rounded-panel border border-border bg-surface p-6 shadow-raised">
           {tela.nome === 'entrar' && <Entrar tela={tela} ir={setTela} />}
           {tela.nome === 'cadastro' && <Cadastro convite={tela.convite} ir={setTela} />}
           {tela.nome === 'confirmar' && <Confirmar tela={tela} ir={setTela} />}
           {tela.nome === 'esqueci' && <Esqueci email={tela.email} ir={setTela} />}
           {tela.nome === 'nova-senha' && <NovaSenha tela={tela} ir={setTela} />}
+
+          <p className="mt-10 text-center text-caption text-text-subtle lg:text-left">BRL, EUR e USD · seus dados ficam no seu servidor</p>
         </div>
-        <p className="mt-6 text-center text-caption text-text-muted">BRL, EUR e USD · seus dados ficam no seu servidor</p>
       </div>
     </main>
+  )
+}
+
+/**
+ * Lado esquerdo do login no computador: marca, slogan e um cartão de exemplo com dados
+ * FICTÍCIOS fixos (nunca os da pessoa). É só ilustração: o leitor de tela pula.
+ */
+function Vitrine() {
+  return (
+    <aside aria-hidden className="hidden min-h-dvh flex-col justify-center gap-16 px-16 py-12 lg:flex">
+      <span className="flex items-center gap-2.5">
+        <CatMark className="size-9" />
+        <span className="text-title font-extrabold tracking-tight">Cofrinho</span>
+      </span>
+      <p className="text-hero">
+        O cofrinho não julga.
+        <br />
+        <span className="text-brand-text">Só mostra.</span>
+      </p>
+      <div className="relative w-80 -rotate-3 rounded-card border border-border bg-surface p-6 shadow-overlay">
+        <Mascote tamanho={88} className="absolute -top-12 right-4 size-22" />
+        <p className="flex items-center gap-2 text-caption text-text-muted">
+          Saldo total <IconEye className="size-4" />
+        </p>
+        <p className="mt-1 text-h1 tabular-nums">R$ 12.430,00</p>
+        <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-positive-soft px-2.5 py-1 text-caption text-positive">
+          <IconTrendUp className="size-3.5" /> +5,2% no mês
+        </span>
+        <svg viewBox="0 0 240 64" className="mt-4 h-16 w-full" preserveAspectRatio="none">
+          <path d="M0 52 C 30 50, 45 38, 70 42 S 110 56, 135 40 S 175 30, 195 24 S 225 8, 240 6 L 240 64 L 0 64 Z" className="fill-brand-soft" />
+          <path d="M0 52 C 30 50, 45 38, 70 42 S 110 56, 135 40 S 175 30, 195 24 S 225 8, 240 6" className="fill-none stroke-chart-brand" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+      </div>
+    </aside>
   )
 }
 
