@@ -370,6 +370,16 @@ export function useOpenFinance() {
   return useQuery({ queryKey: ['open-finance'], queryFn: () => api<OpenFinanceStatus>('/open-finance') })
 }
 
+/**
+ * A conexão automática com bancos (Pluggy) está ligada neste servidor? Só com as chaves no .env
+ * (a instalação local da dona). No site público fica desligada: undefined enquanto confere, false se falhar.
+ */
+export function useBancoAtivo(): boolean | undefined {
+  const of = useOpenFinance()
+  if (of.isError) return false
+  return of.data === undefined ? undefined : of.data.configurado
+}
+
 /** Chave das sincronizações: o rodapé do menu sabe que tem uma rodando (useIsMutating). */
 export const SYNC_KEY = ['sync'] as const
 

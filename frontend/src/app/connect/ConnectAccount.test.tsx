@@ -87,11 +87,13 @@ describe('diálogo "Adicionar conta"', () => {
     expect(window.location.hash).toBe('')
   })
 
-  it('sem Pluggy no servidor, o banco fica desabilitado com o motivo', async () => {
+  it('sem Pluggy no servidor (site público), só a conta manual, sem botão de banco morto', async () => {
     configurado = false
     renderDialog()
-    const banco = await within(dialogo()).findByRole('button', { name: /Conexão com banco indisponível no momento/ })
-    expect(banco).toHaveProperty('disabled', true)
+    expect(await within(dialogo()).findByText('Conexão automática com bancos: em breve.')).toBeTruthy()
+    expect(within(dialogo()).queryByRole('button', { name: /Conectar banco/ })).toBeNull()
+    const manual = within(dialogo()).getByRole('button', { name: /Conta manual/ })
+    expect(manual.textContent).toContain('em reais, euros ou dólares. Você lança pelo bot ou importa o extrato do banco (OFX).')
   })
 
   it('conta manual: cria, fecha, avisa por aria-live e devolve o foco', async () => {

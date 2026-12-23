@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react'
 
+import { useBancoAtivo } from '../api/hooks'
 import type { Moeda } from '../api/types'
 import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { IconAlert, IconPlus } from '../components/icons'
-import { Button, EmptyState, ErrorState, InfoDica, Skeleton } from '../components/ui'
+import { IconAlert, IconFile, IconPlus } from '../components/icons'
+import { Button, ButtonLink, EmptyState, ErrorState, InfoDica, Skeleton } from '../components/ui'
 import type { Money } from '../lib/fx'
 import { descreverCotacao, useRates } from '../lib/fx'
+import { href } from '../lib/router'
 
 /** Só mostra o conteúdo quando as contas carregaram e há pelo menos uma. */
 export function ScopeGate({ children, empty }: { children: ReactNode; empty: ReactNode }) {
@@ -22,17 +24,35 @@ export function ScopeGate({ children, empty }: { children: ReactNode; empty: Rea
 
 export function NoAccounts() {
   const connect = useConnectAccount()
+  const bancoAtivo = useBancoAtivo()
   return (
     <EmptyState
       cena="cofrinho"
       title="Seu cofrinho ainda está vazio"
       action={
-        <Button variant="primary" icon={IconPlus} onClick={() => connect.open()}>
-          Adicionar conta
-        </Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          {bancoAtivo === false && (
+            <ButtonLink variant="primary" icon={IconFile} href={href('/config', { secao: 'importar' })}>
+              Importar extrato (OFX)
+            </ButtonLink>
+          )}
+          <Button variant={bancoAtivo === false ? 'secondary' : 'primary'} icon={IconPlus} onClick={() => connect.open()}>
+            Adicionar conta
+          </Button>
+        </div>
       }
     >
-      Conecte um banco ou crie uma conta manual. Pelo bot também dá, com <code className="font-semibold">/add_conta Nubank BRL</code>.
+      {bancoAtivo === false ? (
+        <>
+          Importe o extrato do banco (OFX), que já cria a conta na moeda certa, ou crie uma conta manual. Pelo bot também
+          dá, com <code className="font-semibold">/add_conta Nubank BRL</code>.
+        </>
+      ) : (
+        <>
+          Conecte um banco ou crie uma conta manual. Pelo bot também dá, com{' '}
+          <code className="font-semibold">/add_conta Nubank BRL</code>.
+        </>
+      )}
     </EmptyState>
   )
 }

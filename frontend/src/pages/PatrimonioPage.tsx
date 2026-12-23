@@ -1,19 +1,20 @@
 import { useState } from 'react'
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import { useApiMutation, useEvolucaoPatrimonio, useInvestimentos, usePatrimonio, useRendimento } from '../api/hooks'
+import { useApiMutation, useBancoAtivo, useEvolucaoPatrimonio, useInvestimentos, usePatrimonio, useRendimento } from '../api/hooks'
 import type { EvolucaoPatrimonio, Investimento, Moeda, PatrimonioResumo, RendimentoPatrimonio } from '../api/types'
 import { useScope } from '../app/scope'
 import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { ChartLegend, ChartTable, ChartTooltip, useChartAxes } from '../components/charts'
 import type { TooltipRow } from '../components/charts'
-import { IconBank, IconCalendar, IconPencil, IconPlus, IconTrash, IconTrendDown, IconTrendUp } from '../components/icons'
+import { IconBank, IconCalendar, IconFile, IconPencil, IconPlus, IconTrash, IconTrendDown, IconTrendUp } from '../components/icons'
 import { InvestimentoForm } from '../components/patrimonio/InvestimentoForm'
 import { VoceTambemTem } from '../components/overview/VoceTambemTem'
 import { ReservaForm } from '../components/patrimonio/ReservaForm'
 import {
   Badge,
   Button,
+  ButtonLink,
   Card,
   ConfirmDialog,
   Dialog,
@@ -29,6 +30,7 @@ import { useChartTheme } from '../lib/chartTheme'
 import { descreverCotacao } from '../lib/fx'
 import { formatDate, formatMoney } from '../lib/money'
 import { monthName } from '../lib/month'
+import { href } from '../lib/router'
 
 const pct1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
 const pct0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
@@ -139,6 +141,30 @@ function Carregando() {
 
 function Vazio({ onAdicionar }: { onAdicionar: () => void }) {
   const connect = useConnectAccount()
+  const bancoAtivo = useBancoAtivo()
+  if (bancoAtivo === false) {
+    // site público: investimentos à mão e as contas pelo extrato (OFX), sem botão de banco
+    return (
+      <Card>
+        <EmptyState
+          cena="cofrinho"
+          title="Nada por aqui ainda"
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="primary" icon={IconPlus} onClick={onAdicionar}>
+                Adicionar investimento
+              </Button>
+              <ButtonLink icon={IconFile} href={href('/config', { secao: 'importar' })}>
+                Importar extrato (OFX)
+              </ButtonLink>
+            </div>
+          }
+        >
+          Cadastre seus investimentos à mão. As contas entram pelo extrato do banco (OFX), pelo bot ou à mão.
+        </EmptyState>
+      </Card>
+    )
+  }
   return (
     <Card>
       <EmptyState

@@ -3,11 +3,11 @@ import { useState } from 'react'
 import type { ComponentType, ReactNode, SVGProps } from 'react'
 
 import { api } from '../../api/client'
-import { useBotInfo } from '../../api/hooks'
+import { useBancoAtivo, useBotInfo } from '../../api/hooks'
 import type { Owner } from '../../api/types'
 import { useConnectAccount } from '../../app/connect/ConnectAccount'
 import { href } from '../../lib/router'
-import { IconBank, IconBot, IconChart, IconJar } from '../icons'
+import { IconBank, IconBot, IconChart, IconFile, IconJar } from '../icons'
 import { Mascote } from '../Mascote'
 import { Button, Dialog } from '../ui'
 
@@ -26,6 +26,7 @@ export function TourBoasVindas({ nome }: { nome: string }) {
   const qc = useQueryClient()
   const connect = useConnectAccount()
   const bot = useBotInfo()
+  const bancoAtivo = useBancoAtivo() === true
   const [passo, setPasso] = useState(0)
   const [aberto, setAberto] = useState(true)
   const usuarioBot = bot.data?.usuario ? `@${bot.data.usuario}` : 'o bot do cofrinho'
@@ -33,11 +34,12 @@ export function TourBoasVindas({ nome }: { nome: string }) {
   const PASSOS: Passo[] = [
     {
       titulo: `Boas-vindas, ${nome}!`,
-      icone: IconBank,
+      icone: bancoAtivo ? IconBank : IconFile,
       texto: (
         <>
-          Comece pelas suas contas. Conecte o banco pelo Open Finance, importe um extrato OFX (a moeda vem do próprio
-          arquivo) ou crie uma conta à mão.
+          {bancoAtivo
+            ? 'Comece pelas suas contas. Conecte o banco pelo Open Finance, importe um extrato OFX (a moeda vem do próprio arquivo) ou crie uma conta à mão.'
+            : 'Comece pelas suas contas. Importe o extrato do banco (OFX), que já traz a moeda certa, ou crie uma conta à mão.'}
         </>
       ),
     },
@@ -127,9 +129,15 @@ export function TourBoasVindas({ nome }: { nome: string }) {
           </Button>
           <div className="flex flex-wrap gap-2">
             {passo > 0 && <Button onClick={() => setPasso(passo - 1)}>Voltar</Button>}
-            {passo === 0 && (
-              <Button onClick={() => fechar(() => connect.open())}>Adicionar conta</Button>
-            )}
+            {passo === 0 &&
+              (bancoAtivo ? (
+                <Button onClick={() => fechar(() => connect.open())}>Adicionar conta</Button>
+              ) : (
+                // site público: o caminho principal é o extrato do banco
+                <Button onClick={() => fechar(() => window.location.assign(href('/config', { secao: 'importar' })))}>
+                  Importar extrato
+                </Button>
+              ))}
             {ultimo ? (
               <>
                 <Button onClick={() => fechar(() => window.location.assign(href('/bot')))}>Abrir a página Bot</Button>
