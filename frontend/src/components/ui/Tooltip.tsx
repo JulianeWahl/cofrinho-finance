@@ -7,21 +7,25 @@ import type { ReactNode } from 'react'
 export function Tooltip({
   label,
   side = 'right',
+  align = 'center',
   disabled = false,
   children,
 }: {
   label: ReactNode
   side?: 'right' | 'top' | 'bottom'
+  /** em cima/embaixo: 'start' e 'end' prendem o balão na borda do alvo (para não sair da tela nas pontas) */
+  align?: 'center' | 'start' | 'end'
   disabled?: boolean
   children: ReactNode
 }) {
   if (disabled) return <>{children}</>
+  const eixoX = align === 'start' ? 'left-0' : align === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2'
   const pos =
     side === 'right'
       ? 'left-full top-1/2 ml-3 -translate-y-1/2'
       : side === 'bottom'
-        ? 'top-full left-1/2 mt-2 -translate-x-1/2'
-        : 'bottom-full left-1/2 mb-2 -translate-x-1/2'
+        ? `top-full mt-2 ${eixoX}`
+        : `bottom-full mb-2 ${eixoX}`
   return (
     <span className="group/tip relative flex">
       {children}
