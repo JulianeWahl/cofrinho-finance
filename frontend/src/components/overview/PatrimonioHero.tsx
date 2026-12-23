@@ -1,16 +1,31 @@
+import type { CSSProperties } from 'react'
+
 import type { Account, Moeda } from '../../api/types'
 import { useScope } from '../../app/scope'
 import { descreverCotacao, useRates } from '../../lib/fx'
+import { formatMoney } from '../../lib/money'
 import { patrimonio, totalsByCurrency } from '../../lib/patrimonio'
 import { HideValuesButton } from '../HideValuesButton'
 import { InfoDica, Money } from '../ui'
 import { VoceTambemTem } from './VoceTambemTem'
 
 /**
- * O card herói: o único com brilho (acabamento do gráfico 7D/1M). Ocupa a altura da coluna
- * de avisos ao lado e centraliza o conteúdo na vertical, para os dois lados ficarem iguais.
+ * O card herói: o único com brilho (acabamento do gráfico 7D/1M). É a exceção à regra
+ * "card não estica": ocupa sempre a altura da coluna de avisos ao lado (a grade do
+ * Panorama estica essa linha) e centraliza o conteúdo na vertical.
+ * `@container` deixa o valor medir a largura do card (ver `valor-heroi` no index.css).
  */
-const MOLDURA = 'card-heroi flex flex-col justify-center rounded-panel p-5 sm:p-6 lg:px-8 lg:py-7'
+const MOLDURA = 'card-heroi @container flex h-full flex-col justify-center rounded-panel p-5 sm:p-6 lg:px-8 lg:py-7'
+
+/** O valor grande, numa linha só: o tamanho da fonte acompanha o card e o comprimento do valor. */
+function ValorHeroi({ value, currency }: { value: number; currency: Moeda }) {
+  const digitos = formatMoney(value, currency).length
+  return (
+    <p className="valor-heroi mt-1 tabular-nums" style={{ '--digitos': digitos } as CSSProperties}>
+      <Money value={value} currency={currency} />
+    </p>
+  )
+}
 
 const NOME_PLURAL: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros', USD: 'dólares' }
 
@@ -44,9 +59,7 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
     return (
       <section aria-labelledby="patrimonio-titulo" className={MOLDURA}>
         {cabecalho(`Soma das contas em ${NOME_PLURAL[daAba[0]]}, sem os cartões. As outras moedas aparecem à parte, sem conversão.`)}
-        <p className="mt-1 text-display tabular-nums lg:text-hero">
-          <Money value={daAba[1]} currency={daAba[0]} />
-        </p>
+        <ValorHeroi value={daAba[1]} currency={daAba[0]} />
         <VoceTambemTem outras={outras} />
       </section>
     )
@@ -59,9 +72,7 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
         'Soma das contas, sem os cartões.' +
           (p.inclui.length > 0 ? ` Convertido pela ${descreverCotacao(rates.data?.fonte, rates.data?.date)}, só para exibição. Cada lançamento continua na moeda da sua conta.` : ''),
       )}
-      <p className="mt-1 text-display tabular-nums lg:text-hero">
-        <Money value={p.total} currency={p.moeda} />
-      </p>
+      <ValorHeroi value={p.total} currency={p.moeda} />
       {p.inclui.length > 0 && (
         <p className="mt-1 text-body text-text-muted">
           inclui{' '}

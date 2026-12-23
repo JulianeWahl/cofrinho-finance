@@ -61,9 +61,11 @@ fora do `index.css`, nada de classe arbitrária do Tailwind, escala de texto fec
 
 ### 2.3 Equilíbrio de colunas
 
-- Duas colunas lado a lado têm a **mesma altura** (`items-stretch`). Se um lado tem menos conteúdo,
-  ele fica num card que ocupa a altura toda, com o conteúdo centralizado na vertical. Nada de buraco
-  embaixo de um bloco solto.
+- **Card não estica.** Cada card tem a altura do próprio conteúdo (`items-start` na grade). Se um
+  lado ficar mais alto, o outro não acompanha, para não sobrar buraco vazio no fim do card.
+- **Exceção: o card do Patrimônio** no topo do Panorama. Ele tem sempre a mesma altura da coluna de
+  avisos ao lado ("O cofrinho notou"). A linha usa `items-stretch` e o card usa `h-full`, com o
+  conteúdo centralizado na vertical. O teste `test/patrimonioHeroi.test.tsx` protege essa exceção.
 - Entre blocos da página: 20px (`space-y-5`), inclusive entre o cabeçalho e o primeiro bloco.
 
 ## 3. Espaçamento (base 4px)
@@ -82,7 +84,7 @@ Inter, a mesma escala fechada (caption, body, title, h2, h1, display, hero).
 
 | Papel | Token | Exemplo |
 |---|---|---|
-| Número-herói | `hero` no computador, `display` no celular | Patrimônio R$ 39.222,75 |
+| Número-herói | `valor-heroi`: até 64px, numa linha só (no celular diminui para caber) | Patrimônio R$ 39.222,75 |
 | Título da tela | `h1` | "Extrato", "Parcelas" (igual ao nome da aba) |
 | Número de destaque de card | `h2` | R$ 6.850,00 em "Ritmo de gastos" |
 | Valor numa faixa / título de card | `title` | Saldo R$ 12.430,00; "Cartões" |
@@ -116,8 +118,12 @@ acessibilidade (axe) e entrada na vitrine (`dev/VitrineTela`).
 - Substitui o `PageHeader` atual (mesma API, mais o espaço da ação).
 
 ### 6.2 Número-herói (`NumeroHeroi`)
-- Rótulo `title` `text-muted` com ícone de ajuda opcional; valor `hero`; linha de apoio `body`
-  ("Você também tem € 8.398,48 · ver em €", o link em rosa).
+- Rótulo `title` `text-muted` com ícone de ajuda opcional; valor com `valor-heroi`; linha de apoio `body`
+  ("Você também tem € 8.398,48 · ver em €", o link em rosa), quando há outra moeda e a conversão
+  está desligada.
+- `valor-heroi` (em `index.css`) é o único tamanho fora da escala fechada. Ele vai de `h1` a 4rem
+  (64px), acompanha a largura do card (`@container`) e o comprimento do valor (`--digitos`), e nunca
+  quebra linha.
 - No card herói (`card-heroi`), da altura da coluna de avisos, com o conteúdo centralizado na vertical.
 
 ### 6.3 Faixa de números (`FaixaDeNumeros`)
