@@ -174,15 +174,15 @@ function Evolucao({ resumo: r }: { resumo: PatrimonioResumo }) {
 
   return (
     <Card>
-      <h2 className="text-caption font-semibold text-text-muted">Patrimônio</h2>
+      <h2 className="text-title text-text-muted">Patrimônio</h2>
       {display && taxa ? (
         <>
           <div className="mt-1 flex flex-wrap items-end gap-x-4 gap-y-1">
-            <p className="text-display tabular-nums">
+            <p className="text-display tabular-nums lg:text-hero">
               <Money value={r.totalBrl / taxa} currency={display} />
             </p>
             {r.variacaoMes !== null && r.variacaoMes !== 0 && (
-              <p className="pb-1.5">
+              <p className="pb-2 lg:pb-3">
                 <Badge tone={r.variacaoMes > 0 ? 'positive' : 'negative'} icon={r.variacaoMes > 0 ? IconTrendUp : IconTrendDown}>
                   <Money value={r.variacaoMes / taxa} currency={display} sign="always" /> no mês
                 </Badge>
@@ -227,11 +227,11 @@ function DaAba({ resumo: r, moeda }: { resumo: PatrimonioResumo; moeda: Moeda })
   return (
     <>
       <div className="mt-1 flex flex-wrap items-end gap-x-4 gap-y-1">
-        <p className="text-display tabular-nums">
+        <p className="text-display tabular-nums lg:text-hero">
           <Money value={m?.total ?? 0} currency={moeda} />
         </p>
         {m && m.variacaoMes !== null && m.variacaoMes !== 0 && (
-          <p className="pb-1.5">
+          <p className="pb-2 lg:pb-3">
             <Badge tone={m.variacaoMes > 0 ? 'positive' : 'negative'} icon={m.variacaoMes > 0 ? IconTrendUp : IconTrendDown}>
               <Money value={m.variacaoMes} currency={moeda} sign="always" /> no mês
             </Badge>
