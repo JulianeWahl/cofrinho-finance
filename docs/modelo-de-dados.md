@@ -17,7 +17,7 @@ owner 1───N account 1───N transactions N───1 category ──�
 
 | Tabela | Observações |
 |---|---|
-| `owner` | `email` e `telegram_chat_id` únicos; senha em BCrypt (`senha_hash`). |
+| `owner` | `email` e `telegram_chat_id` únicos; senha em BCrypt (`senha_hash`). `avatar` (V16): o gatinho, 1 a 10, sorteado ao criar (quem já existia ganhou um sorteado, fixo). |
 | `account` | `moeda` ∈ {BRL, EUR}; `tipo` ∈ {CORRENTE, POUPANCA, CARTEIRA, CARTAO}; nome único por owner. **Cartão** exige `limite`, `dia_fechamento` e `dia_vencimento` (e só ele pode tê-los). |
 | `category` | Global; `tipo` ∈ {DESPESA, RECEITA}; dois níveis: **grupo** (`parent_id` nulo) e **subcategoria**. Nome único dentro do mesmo grupo. `icone` é um emoji. |
 | `installment_plan` | Compra parcelada: `valor_total`, `total_parcelas` (2–120 nos antigos; 2–48 nos novos, ver `docs/limites.md`), `data_compra`. `transactions.descricao_original`: texto inteiro de uma importação quando a descrição exibida foi cortada em 140. |

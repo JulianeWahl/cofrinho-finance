@@ -41,6 +41,25 @@ export function useMe(enabled: boolean) {
   return useQuery({ queryKey: ['me'], queryFn: () => api<Owner>('/auth/me'), enabled, retry: false })
 }
 
+/** Troca o gatinho do avatar: aparece na hora (otimista) e volta se o servidor recusar. */
+export function useTrocarAvatar() {
+  const qc = useQueryClient()
+  const toast = useToastSeHouver()
+  return useMutation({
+    mutationFn: (avatar: number) => api<Owner>('/auth/me/avatar', { method: 'PUT', body: { avatar } }),
+    onMutate: (avatar) => {
+      const antes = qc.getQueryData<Owner>(['me'])
+      qc.setQueryData<Owner>(['me'], (o) => (o ? { ...o, avatar } : o))
+      return { antes }
+    },
+    onError: (_e, _a, ctx) => qc.setQueryData(['me'], ctx?.antes),
+    onSuccess: (o) => {
+      qc.setQueryData(['me'], o)
+      toast?.({ title: 'Salvo', tone: 'success' })
+    },
+  })
+}
+
 export function useAccounts() {
   return useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('/accounts') })
 }

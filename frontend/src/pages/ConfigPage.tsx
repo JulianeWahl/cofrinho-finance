@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ComponentType, SVGProps } from 'react'
 
-import { useApiMutation, useConvites, useMe, useOpenFinance } from '../api/hooks'
+import { useApiMutation, useConvites, useMe, useOpenFinance, useTrocarAvatar } from '../api/hooks'
 import type { Account, ConexaoBancaria, ConviteCriado, Mensagem, Moeda, SituacaoConvite } from '../api/types'
 import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
@@ -9,8 +9,9 @@ import { useAuth } from '../auth/AuthContext'
 import { AccountForm } from '../components/accounts/AccountForm'
 import { TIPO_NOME } from '../components/accounts/tipos'
 import { CampoSenha } from '../components/auth/CampoSenha'
+import { Avatar, AVATARES_DISPONIVEIS } from '../components/Avatar'
 import { ThemeSwitch } from '../components/ThemeSwitch'
-import { IconBank, IconLink, IconLogout, IconPalette, IconPlus, IconSync, IconUser, IconWallet } from '../components/icons'
+import { IconBank, IconCheck, IconLink, IconLogout, IconPalette, IconPlus, IconSync, IconUser, IconWallet } from '../components/icons'
 import {
   Badge,
   Button,
@@ -316,7 +317,8 @@ function Aparencia() {
   const { resolved } = useTheme()
   return (
     <>
-      <PageHeader as="h2" title="Aparência" subtitle="Tema e moeda da tela. Fica salvo neste navegador." />
+      <PageHeader as="h2" title="Aparência" subtitle="Seu gatinho, o tema e a moeda da tela." />
+      <EscolherAvatar />
       <Card>
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -328,6 +330,54 @@ function Aparencia() {
       </Card>
       <Conversao />
     </>
+  )
+}
+
+/**
+ * Grade com os 10 gatinhos (um grupo de rádios: setas trocam, o atual fica marcado).
+ * A troca salva na hora, na sua conta (vale em qualquer aparelho).
+ */
+function EscolherAvatar() {
+  const me = useMe(true)
+  const trocar = useTrocarAvatar()
+  const atual = me.data?.avatar
+  return (
+    <Card>
+      <fieldset>
+        <legend className="text-body font-semibold">Seu gatinho</legend>
+        <p className="text-caption text-text-muted">Aparece no menu e no topo. Fica salvo na sua conta.</p>
+        <div className="mt-4 grid grid-cols-5 gap-2 sm:gap-3">
+          {AVATARES_DISPONIVEIS.map((n) => {
+            const marcado = atual === n
+            return (
+              <label
+                key={n}
+                className={`relative flex cursor-pointer items-center justify-center rounded-card border-2 p-1.5 transition-colors duration-fast has-focus-visible:outline-2 has-focus-visible:outline-focus ${
+                  marcado ? 'border-brand bg-brand-soft' : 'border-transparent hover:bg-fill'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="avatar"
+                  value={n}
+                  checked={marcado}
+                  onChange={() => trocar.mutate(n)}
+                  className="sr-only"
+                  aria-label={`Gatinho ${n}`}
+                />
+                <Avatar avatar={n} className="size-full max-w-20" px={80} />
+                {marcado && (
+                  <span className="absolute top-0.5 right-0.5 flex size-5 items-center justify-center rounded-full bg-brand text-on-brand shadow-raised">
+                    <IconCheck className="size-3.5" />
+                  </span>
+                )}
+              </label>
+            )
+          })}
+        </div>
+        {trocar.error ? <ErrorState error={trocar.error} /> : null}
+      </fieldset>
+    </Card>
   )
 }
 

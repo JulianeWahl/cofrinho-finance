@@ -27,10 +27,14 @@ import com.cofrinhofinance.config.TextoLimpoConfig.TextoCru;
 import tools.jackson.databind.annotation.JsonDeserialize;
 import com.cofrinhofinance.config.AppProperties.ModoCadastro;
 import com.cofrinhofinance.owner.CurrentOwner;
+import com.cofrinhofinance.owner.Owner;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -152,6 +156,18 @@ class AuthController {
     @PatchMapping("/me")
     OwnerResponse rename(@Valid @RequestBody PerfilRequest req) {
         return service.rename(currentOwner.id(), req.nome());
+    }
+
+    record AvatarRequest(@NotNull(message = MSG_AVATAR) @Min(value = 1, message = MSG_AVATAR)
+                         @Max(value = Owner.AVATARES, message = MSG_AVATAR) Integer avatar) {
+    }
+
+    static final String MSG_AVATAR = "Escolha um dos 10 gatinhos.";
+
+    /** Troca o avatar (um dos 10 gatinhos). */
+    @PutMapping("/me/avatar")
+    OwnerResponse trocarAvatar(@Valid @RequestBody AvatarRequest req) {
+        return service.trocarAvatar(currentOwner.id(), req.avatar());
     }
 
     /** O tour de boas-vindas foi visto ou pulado. */

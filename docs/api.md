@@ -27,7 +27,8 @@ Todas as rotas exigem `Authorization: Bearer <token>`, exceto `POST /api/auth/lo
 | Método | Rota | Corpo / resposta |
 |---|---|---|
 | POST | `/api/auth/login` | `{email, senha}` → `{token, tokenType, expiresAt, owner: {id, nome, email}}` |
-| GET | `/api/auth/me` | `{id, nome, email}` |
+| GET | `/api/auth/me` | `{id, nome, email, admin, temSenha, google, tourVisto, avatar}` (`avatar`: o gatinho, 1 a 10) |
+| PUT | `/api/auth/me/avatar` | `{avatar}` (1 a 10) → o mesmo do `/me`; fora da faixa: 400 com `errors.avatar` |
 
 ## Contas e categorias
 

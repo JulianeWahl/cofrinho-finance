@@ -12,6 +12,8 @@ import { useMe } from '../api/hooks'
 import type { Category, CategoryTreeNode, Owner } from '../api/types'
 import { tokenStore } from '../api/client'
 import { AuthProvider } from '../auth/AuthContext'
+import { ScopeProvider } from '../app/scope'
+import { Avatar } from '../components/Avatar'
 import { ToastProvider } from '../components/ui'
 import { CategoriesPage } from '../pages/CategoriesPage'
 import { ConfigPage } from '../pages/ConfigPage'
@@ -26,6 +28,10 @@ vi.mock('../api/client', async (original) => ({
     const metodo = opts?.method ?? 'GET'
     const corpo = (opts?.body ?? {}) as Record<string, string>
     if (path === '/auth/me' && metodo === 'PATCH') banco.owner = { ...banco.owner, nome: corpo.nome }
+    if (path === '/auth/me/avatar' && metodo === 'PUT') {
+      banco.owner = { ...banco.owner, avatar: Number(corpo.avatar) }
+      return structuredClone(banco.owner)
+    }
     if (path === '/auth/me') return structuredClone(banco.owner)
     if (path === '/categories/tree') return structuredClone(banco.categorias)
     const cat = path.match(/^\/categories\/(\d+)$/)
@@ -44,12 +50,24 @@ function NomeNoMenu() {
   return <p data-testid="menu">{me.data?.nome}</p>
 }
 
+/** O avatar como o menu mostra. */
+function GatinhoNoMenu() {
+  const me = useMe(true)
+  return (
+    <span data-testid="gatinho-caixa">
+      <Avatar nome={me.data?.nome} avatar={me.data?.avatar} />
+    </span>
+  )
+}
+
 function abrir(ui: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
       <ToastProvider>
-        <AuthProvider>{ui}</AuthProvider>
+        <AuthProvider>
+          <ScopeProvider>{ui}</ScopeProvider>
+        </AuthProvider>
       </ToastProvider>
     </QueryClientProvider>,
   )
@@ -68,13 +86,37 @@ beforeEach(() => {
   tokenStore.set('token-de-teste')
   window.location.hash = '#/config?secao=perfil'
   banco = {
-    owner: { id: 1, nome: 'Ana Demo', email: 'demo@cofrinho.local', admin: false, temSenha: true, google: false, tourVisto: true },
+    owner: { id: 1, nome: 'Ana Demo', email: 'demo@cofrinho.local', admin: false, temSenha: true, google: false, tourVisto: true, avatar: 3 },
     categorias: [{ id: 1, nome: 'Alimentação', tipo: 'DESPESA', icone: 'garfo', cor: null, subcategorias: [{ ...MERCADO }] }],
   }
 })
 afterEach(cleanup)
 
 describe('salvar configurações', () => {
+  it('avatar: grade com os 10 gatinhos, o atual marcado; trocar salva na hora (toast "Salvo") e muda no menu', async () => {
+    window.location.hash = '#/config?secao=aparencia'
+    const tela = (
+      <>
+        <GatinhoNoMenu />
+        <ConfigPage />
+      </>
+    )
+    abrir(tela)
+    const grade = await screen.findByRole('group', { name: 'Seu gatinho' })
+    const opcoes = within(grade).getAllByRole('radio')
+    expect(opcoes).toHaveLength(10)
+    await waitFor(() => expect((within(grade).getByRole('radio', { name: 'Gatinho 3' }) as HTMLInputElement).checked).toBe(true))
+
+    fireEvent.click(within(grade).getByRole('radio', { name: 'Gatinho 8' }))
+    expect(await screen.findByText('Salvo')).toBeTruthy()
+    expect(banco.owner.avatar).toBe(8)
+    expect((within(grade).getByRole('radio', { name: 'Gatinho 8' }) as HTMLInputElement).checked).toBe(true)
+    await waitFor(() => expect(screen.getByTestId("gatinho-caixa").querySelector("img")?.getAttribute('src')).toMatch(/avatar-08-64/))
+
+    recarregar(tela)
+    await waitFor(() => expect(screen.getByTestId("gatinho-caixa").querySelector("img")?.getAttribute('src')).toMatch(/avatar-08-64/))
+  })
+
   it('perfil: grava, muda o nome na tela na hora, avisa "Salvo" e continua depois de recarregar', async () => {
     const tela = (
       <>

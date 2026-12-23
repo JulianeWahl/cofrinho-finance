@@ -20,6 +20,7 @@ As mensagens são iguais nas quatro camadas (ex.: "O valor máximo é 999.999.99
 | Código do e-mail | até 20 | **6 números** | |
 | Nomes: conta, cartão, categoria, pote, perfil | conta/categoria/pote 60, perfil 100 | **1 a 60** | nome vindo do Google ou do `ADMIN_NAME` é cortado em 60 |
 | Banco (instituição) | 60 | 60 | |
+| Avatar (gatinho) | não existia | **1 a 10** | tela: grade de 10 opções; servidor: 400 fora da faixa; banco: `CHECK` |
 | Descrição (lançamento, parcelamento, assinatura, transferência) | 255 | **até 140** | o bot corta em 140 com "…" |
 | Descrição de movimento de pote | 120 | 120 | já cabia |
 | Nome de investimento | 120 | 120 | fora do pedido; ficou como estava |

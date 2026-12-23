@@ -1,5 +1,6 @@
 import { useMe } from '../api/hooks'
 import { useAuth } from '../auth/AuthContext'
+import { Avatar } from '../components/Avatar'
 import { ThemeSwitch } from '../components/ThemeSwitch'
 import { IconAlert, IconLogout, IconPanel, IconSettings } from '../components/icons'
 import { CatMark, Logo } from '../components/Logo'
@@ -115,7 +116,7 @@ function SidebarFooter({ route, fechado }: { route: Route | null; fechado: boole
           className={`flex min-w-0 items-center gap-2.5 rounded-control p-1 transition-colors duration-fast hover:bg-fill ${fechado ? '' : 'flex-1'}`}
           aria-label={fechado ? 'Perfil' : undefined}
         >
-          <Avatar nome={nome} />
+          <Avatar nome={nome} avatar={me.data?.avatar} />
           {!fechado && (
             <span className="min-w-0">
               <span className="block truncate text-body font-semibold">{nome ?? '…'}</span>
@@ -150,16 +151,6 @@ function SidebarFooter({ route, fechado }: { route: Route | null; fechado: boole
   )
 }
 
-export function Avatar({ nome, className = 'size-9 text-body' }: { nome?: string; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={`flex shrink-0 items-center justify-center rounded-full bg-brand-soft font-bold text-brand-text ${className}`}
-    >
-      {(nome ?? '?').slice(0, 1).toUpperCase()}
-    </span>
-  )
-}
 
 /**
  * Conexão com banco só aparece aqui quando pede ação (entrar de novo no banco).

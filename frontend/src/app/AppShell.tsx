@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useMe } from '../api/hooks'
 import { Tabs } from '../components/ui'
 import { href, naoEncontrada, useRawHash, useRoute } from '../lib/router'
+import { Avatar } from '../components/Avatar'
 import { AccountsPopover } from './AccountsPopover'
 import { MoedaTabs } from './MoedaTabs'
 import { TourBoasVindas } from '../components/tour/TourBoasVindas'
@@ -71,6 +72,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             {comMoeda && <MoedaTabs />}
             <HideValuesButton />
             <AccountsPopover />
+            {/* computador: o gatinho leva ao perfil (no celular ele fica no "Mais") */}
+            <a
+              href={href('/config', { secao: 'perfil' })}
+              aria-label={`Perfil de ${me.data?.nome ?? 'você'}`}
+              className="ml-1 hidden size-10 shrink-0 items-center justify-center rounded-full transition-transform duration-fast hover:scale-105 lg:flex"
+            >
+              <Avatar nome={me.data?.nome} avatar={me.data?.avatar} className="size-10 text-body" px={40} />
+            </a>
           </div>
         </header>
 

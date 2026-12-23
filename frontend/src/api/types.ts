@@ -25,6 +25,8 @@ export interface Owner {
   google: boolean
   /** já viu (ou pulou) o tour de boas-vindas */
   tourVisto: boolean
+  /** o gatinho do avatar (1 a 10) */
+  avatar: number
 }
 
 export type ModoCadastro = 'ABERTO' | 'CONVITE' | 'FECHADO'

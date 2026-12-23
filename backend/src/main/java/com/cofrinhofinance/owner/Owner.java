@@ -1,6 +1,7 @@
 package com.cofrinhofinance.owner;
 
 import java.time.Instant;
+import java.util.concurrent.ThreadLocalRandom;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -53,6 +54,13 @@ public class Owner {
     @Column(name = "reserva_meta_meses", nullable = false)
     private short reservaMetaMeses = 6;
 
+    /** Quantos avatares de gatinho existem (1 a AVATARES). */
+    public static final int AVATARES = 10;
+
+    /** O gatinho escolhido (1 a 10); nasce sorteado. */
+    @Column(nullable = false)
+    private short avatar = (short) ThreadLocalRandom.current().nextInt(1, AVATARES + 1);
+
     protected Owner() {
     }
 
@@ -76,11 +84,19 @@ public class Owner {
     public String getGoogleSub() { return googleSub; }
     public boolean temSenha() { return senhaHash != null; }
     public boolean isTourVisto() { return tourVistoEm != null; }
+    public int getAvatar() { return avatar; }
 
     public void setNome(String nome) { this.nome = nome; }
     public void setSenhaHash(String senhaHash) { this.senhaHash = senhaHash; }
     public void setTelegramChatId(Long telegramChatId) { this.telegramChatId = telegramChatId; }
     public void setAdmin(boolean admin) { this.admin = admin; }
+
+    public void setAvatar(int avatar) {
+        if (avatar < 1 || avatar > AVATARES) {
+            throw new IllegalArgumentException("avatar fora de 1.." + AVATARES);
+        }
+        this.avatar = (short) avatar;
+    }
 
     public void ligarGoogle(String sub) { this.googleSub = sub; }
 

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { ComponentType, SVGProps } from 'react'
 
+import { useMe } from '../api/hooks'
+import { Avatar } from '../components/Avatar'
 import { IconCard, IconChart, IconList, IconMore, IconPlus, IconSettings } from '../components/icons'
 import { ThemeSwitch } from '../components/ThemeSwitch'
 import { LancamentoRapido } from '../components/transactions/LancamentoRapido'
@@ -40,6 +42,7 @@ export function BottomBar({ route }: { route: Route | null }) {
   const atual = posicaoDaRota(route)
   const [lancar, setLancar] = useState(false)
   const [mais, setMais] = useState(false)
+  const me = useMe(true)
   const aqui = (r: Route) => route === r || !!route?.startsWith(`${r}/`)
 
   const link = (id: Posicao, label: string, rota: Route, Icone: ComponentType<SVGProps<SVGSVGElement>>) => (
@@ -89,6 +92,17 @@ export function BottomBar({ route }: { route: Route | null }) {
       </Dialog>
 
       <Dialog open={mais} title="Mais" onClose={() => setMais(false)}>
+        <a
+          href={href('/config', { secao: 'perfil' })}
+          onClick={() => setMais(false)}
+          className="mb-2 flex min-h-14 items-center gap-3 rounded-card bg-fill/60 p-3 hover:bg-fill"
+        >
+          <Avatar nome={me.data?.nome} avatar={me.data?.avatar} className="size-12 text-title" px={48} />
+          <span className="min-w-0">
+            <span className="block truncate text-body font-semibold">{me.data?.nome ?? '…'}</span>
+            <span className="block truncate text-caption text-text-muted">Ver perfil</span>
+          </span>
+        </a>
         <ul className="divide-y divide-border">
           {MAIS.map((s) => (
             <li key={s.route}>

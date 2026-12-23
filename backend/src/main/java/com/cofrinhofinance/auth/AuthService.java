@@ -86,6 +86,14 @@ class AuthService {
         return OwnerResponse.of(o);
     }
 
+    /** Troca o gatinho do avatar (1 a 10; o controller já validou). */
+    @Transactional
+    OwnerResponse trocarAvatar(Long ownerId, int avatar) {
+        Owner o = owners.findById(ownerId).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+        o.setAvatar(avatar);
+        return OwnerResponse.of(o);
+    }
+
     /** O tour de boas-vindas foi visto (ou pulado): não aparece mais. */
     @Transactional
     OwnerResponse verTour(Long ownerId) {
