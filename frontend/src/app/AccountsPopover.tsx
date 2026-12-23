@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { useOpenFinance } from '../api/hooks'
-import type { Account, ConexaoBancaria, Exibir, Moeda } from '../api/types'
+import type { Account, ConexaoBancaria, Moeda } from '../api/types'
 import { IconAlert, IconCard, IconCheck, IconChevronDown, IconPencil, IconPlus, IconSync, IconWallet } from '../components/icons'
 import { MoedaBadge } from '../components/accounts/MoedaBadge'
 import { Button, ButtonLink, Money, Popover, usePopoverClose } from '../components/ui'
@@ -9,36 +9,8 @@ import { href } from '../lib/router'
 import { haQuanto } from '../lib/sync'
 import { useConnectAccount } from './connect/ConnectAccount'
 import { useScope } from './scope'
-import type { Scope } from './scopeKey'
 
-const MOEDA_NOME: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros', USD: 'dólares' }
-const GRUPO_NOME: Record<Moeda, string> = { BRL: 'Reais (BRL)', EUR: 'Euros (EUR)', USD: 'Dólares (USD)' }
-const EXIBIR: { value: Exibir; label: string }[] = [
-  { value: 'SEPARADAS', label: 'Moedas separadas' },
-  { value: 'BRL', label: 'Tudo em R$' },
-  { value: 'EUR', label: 'Tudo em €' },
-  { value: 'USD', label: 'Tudo em US$' },
-]
-
-/** "Todas", "Todas em euros" ou o nome da conta. */
-function rotuloContas(scope: Scope, accounts: Account[]): string {
-  if (scope.kind === 'account') return accounts.find((a) => a.id === scope.id)?.nome ?? 'Conta'
-  return scope.kind === 'moeda' ? `Todas em ${MOEDA_NOME[scope.moeda]}` : 'Todas'
-}
-
-/** Botão de opção (rádio de verdade, para teclado e leitor de tela). */
-function Opcao({ name, checked, onChange, children }: { name: string; checked: boolean; onChange: () => void; children: string }) {
-  return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-border px-3 text-body transition-colors duration-fast hover:bg-fill has-checked:border-brand has-checked:bg-brand-soft has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-focus pointer-fine:min-h-10">
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
-      <span
-        aria-hidden
-        className={`size-3.5 shrink-0 rounded-full border-2 ${checked ? 'border-brand bg-brand' : 'border-border-strong'}`}
-      />
-      {children}
-    </label>
-  )
-}
+const GRUPO_NOME: Record<Moeda, string> = { BRL: 'Reais', EUR: 'Euros', USD: 'Dólares' }
 
 type Situacao = { tom: 'ok' | 'erro' | 'rodando' | 'manual'; texto: string }
 
@@ -54,7 +26,7 @@ const SIT_COR = { ok: 'text-positive', erro: 'text-negative', rodando: 'text-inf
 
 /** Botão "Contas" do topo: o que estou vendo, saldos por moeda, conexões e "Adicionar conta". */
 export function AccountsPopover() {
-  const { accounts, scope, exibir } = useScope()
+  const { accounts, contaId } = useScope()
   const of = useOpenFinance()
   const [aberto, setAberto] = useState(false)
 
@@ -62,10 +34,7 @@ export function AccountsPopover() {
   for (const c of of.data?.conexoes ?? []) for (const a of c.contas) if (a.accountId !== null) conexaoDe.set(a.accountId, c)
   const comErro = accounts.some((a) => situacao(conexaoDe.get(a.id)).tom === 'erro')
 
-  const rotulo =
-    accounts.length === 0
-      ? 'Contas'
-      : `${rotuloContas(scope, accounts)} · ${EXIBIR.find((e) => e.value === exibir)?.label ?? ''}`
+  const rotulo = accounts.find((a) => a.id === contaId)?.nome ?? 'Contas'
 
   return (
     <Popover
@@ -97,7 +66,7 @@ export function AccountsPopover() {
 
 /** Conteúdo do popover (componente próprio para poder usar usePopoverClose). */
 function Conteudo() {
-  const { accounts, moedas, scope, setScope, exibir, setExibir } = useScope()
+  const { accounts, moedas, contaId, setScope } = useScope()
   const of = useOpenFinance()
   const connect = useConnectAccount()
   const fechar = usePopoverClose()
@@ -107,64 +76,31 @@ function Conteudo() {
 
   return (
     <div className="space-y-4">
-      {accounts.length > 0 && (
-        <fieldset>
-          <legend className="mb-2 px-1 text-caption font-semibold tracking-wide text-text-muted uppercase">Contas</legend>
-          <div className="grid grid-cols-2 gap-2">
-            <Opcao name="contas" checked={scope.kind === 'todas'} onChange={() => setScope({ kind: 'todas' })}>
-              Todas
-            </Opcao>
-            {moedas.length > 1 &&
-              moedas.map((m) => (
-                <Opcao
-                  key={m}
-                  name="contas"
-                  checked={scope.kind === 'moeda' && scope.moeda === m}
-                  onChange={() => setScope({ kind: 'moeda', moeda: m })}
-                >
-                  {`Todas em ${MOEDA_NOME[m]}`}
-                </Opcao>
-              ))}
-          </div>
-          <p className="mt-2 px-1 text-caption text-text-subtle">Ou escolha uma conta na lista abaixo.</p>
-        </fieldset>
-      )}
-
       {accounts.length === 0 ? (
         <p className="text-body text-text-muted">Nenhuma conta ainda. Conecte um banco ou crie uma conta manual.</p>
       ) : (
-        moedas.map((m) => (
-          <Grupo
-            key={m}
-            moeda={m}
-            contas={accounts.filter((a) => a.moeda === m)}
-            conexaoDe={conexaoDe}
-            ativa={scope.kind === 'account' ? scope.id : null}
-            onEscolher={(id) => setScope({ kind: 'account', id })}
-            onReconectar={(c) => {
-              fechar()
-              connect.reconnect(c)
-            }}
-          />
-        ))
-      )}
-
-      {accounts.length > 0 && (
-        <div className="border-t border-border pt-4">
-        <fieldset>
-          <legend className="mb-2 px-1 text-caption font-semibold tracking-wide text-text-muted uppercase">Exibir em</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {EXIBIR.map((e) => (
-              <Opcao key={e.value} name="exibir" checked={exibir === e.value} onChange={() => setExibir(e.value)}>
-                {e.label}
-              </Opcao>
-            ))}
-          </div>
-          <p className="mt-2 px-1 text-caption text-text-subtle">
-            Separadas: cada valor na moeda da sua conta, sem conversão.
-          </p>
-        </fieldset>
-        </div>
+        <>
+          {contaId !== null && (
+            <Button variant="ghost" className="w-full" onClick={() => setScope({ kind: 'todas' })}>
+              Ver todas as contas
+            </Button>
+          )}
+          {moedas.map((m) => (
+            <Grupo
+              key={m}
+              moeda={m}
+              comSelo={moedas.length > 1}
+              contas={accounts.filter((a) => a.moeda === m)}
+              conexaoDe={conexaoDe}
+              ativa={contaId}
+              onEscolher={(id) => setScope({ kind: 'account', id })}
+              onReconectar={(c) => {
+                fechar()
+                connect.reconnect(c)
+              }}
+            />
+          ))}
+        </>
       )}
 
       <div className="grid grid-cols-2 gap-2 border-t border-border pt-4">
@@ -186,6 +122,7 @@ function Conteudo() {
 
 function Grupo({
   moeda,
+  comSelo,
   contas,
   conexaoDe,
   ativa,
@@ -193,6 +130,7 @@ function Grupo({
   onReconectar,
 }: {
   moeda: Moeda
+  comSelo: boolean
   contas: Account[]
   conexaoDe: Map<number, ConexaoBancaria>
   ativa: number | null
@@ -230,7 +168,7 @@ function Grupo({
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-body font-semibold">{a.nome}</span>
-                    <MoedaBadge moeda={a.moeda} />
+                    {comSelo && <MoedaBadge moeda={a.moeda} />}
                   </span>
                   <span className="flex items-center gap-1 text-caption text-text-muted">
                     <Sit className={`size-3.5 shrink-0 ${SIT_COR[sit.tom]} ${sit.tom === 'rodando' ? 'animate-spin' : ''}`} />

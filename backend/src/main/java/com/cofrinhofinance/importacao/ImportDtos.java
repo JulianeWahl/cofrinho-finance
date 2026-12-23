@@ -30,7 +30,8 @@ public final class ImportDtos {
     }
 
     /** O que veio no arquivo, além dos lançamentos. */
-    public record Arquivo(String banco, String conta, String moeda, boolean cartao, LocalDate inicio, LocalDate fim,
+    /** {@code chave}: a conta no banco (BANKID:ACCTID), que liga o arquivo a uma conta do cofrinho. */
+    public record Arquivo(String banco, String conta, String chave, String moeda, boolean cartao, LocalDate inicio, LocalDate fim,
             BigDecimal saldoBanco, LocalDate saldoEm) {
     }
 
@@ -61,7 +62,19 @@ public final class ImportDtos {
      *                      já contando os lançamentos novos (para comparar com {@code arquivo.saldoBanco})
      */
     public record Previa(Long accountId, String accountNome, Moeda moeda, boolean cartao, Arquivo arquivo,
-            List<String> avisos, BigDecimal saldoCofrinho, Resumo resumo, List<ItemPrevia> itens) {
+            List<String> avisos, BigDecimal saldoCofrinho, Resumo resumo, List<ItemPrevia> itens, NovaConta novaConta) {
+    }
+
+    /**
+     * Conta que a importação cria sozinha, na moeda do arquivo (OFX sem conta escolhida).
+     * O saldo inicial faz o saldo bater com o do banco na data do extrato.
+     */
+    public record NovaConta(
+            @NotBlank @Size(max = 60) String nome,
+            @NotNull Moeda moeda,
+            @NotNull @Digits(integer = 13, fraction = 2) BigDecimal saldoInicial,
+            @Size(max = 60) String instituicao,
+            @Size(max = 80) String chaveOfx) {
     }
 
     public record ItemImportar(
@@ -76,9 +89,17 @@ public final class ImportDtos {
             Boolean oculta) {
     }
 
+    /** {@code accountId} de uma conta que já existe, ou {@code novaConta} para criar na hora. */
     public record ConfirmarRequest(
-            @NotNull Long accountId,
-            @NotEmpty @Size(max = OfxParser.MAX_TRANSACOES) List<@Valid ItemImportar> itens) {
+            Long accountId,
+            @NotEmpty @Size(max = OfxParser.MAX_TRANSACOES) List<@Valid ItemImportar> itens,
+            @Valid NovaConta novaConta,
+            /** conta existente escolhida para um OFX: liga a ela a conta do banco do arquivo */
+            @Size(max = 80) String chaveOfx) {
+
+        public ConfirmarRequest(Long accountId, List<ItemImportar> itens) {
+            this(accountId, itens, null, null);
+        }
     }
 
     public record Resultado(int importadas, int jaExistiam, int assinaturasLigadas) {

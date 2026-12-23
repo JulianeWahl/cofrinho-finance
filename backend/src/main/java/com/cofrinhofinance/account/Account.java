@@ -46,6 +46,10 @@ public class Account {
     @Column(length = 60)
     private String instituicao;
 
+    /** Conta no banco segundo o OFX (BANKID:ACCTID): reimportar cai aqui, seja qual for o nome do banco. */
+    @Column(name = "ofx_chave", length = 80)
+    private String ofxChave;
+
     /** Só cartão: limite total. */
     @Column(precision = 15, scale = 2)
     private BigDecimal limite;
@@ -101,6 +105,8 @@ public class Account {
     public BigDecimal getSaldoInicial() { return saldoInicial; }
     public TipoConta getTipo() { return tipo; }
     public String getInstituicao() { return instituicao; }
+    public String getOfxChave() { return ofxChave; }
+    public void setOfxChave(String ofxChave) { this.ofxChave = ofxChave; }
     public BigDecimal getLimite() { return limite; }
     public Short getDiaFechamento() { return diaFechamento; }
     public Short getDiaVencimento() { return diaVencimento; }

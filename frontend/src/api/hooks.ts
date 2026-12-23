@@ -316,10 +316,15 @@ export function useSyncConnection() {
 /** Envia o .ofx e recebe a prévia (nada é gravado). */
 export function useOfxPreview() {
   return useMutation({
-    mutationFn: ({ accountId, arquivo }: { accountId: number; arquivo: File }) => {
+    /** accountId null: a conta sai do arquivo (moeda do CURDEF), uma igual que já existe ou uma nova */
+    mutationFn: ({ accountId, arquivo }: { accountId: number | null; arquivo: File }) => {
       const form = new FormData()
       form.append('arquivo', arquivo)
-      return api<PreviaImportacao>('/imports/ofx/preview', { method: 'POST', body: form, params: { accountId } })
+      return api<PreviaImportacao>('/imports/ofx/preview', {
+        method: 'POST',
+        body: form,
+        params: accountId === null ? undefined : { accountId },
+      })
     },
   })
 }

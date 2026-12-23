@@ -32,7 +32,6 @@ import type { Convertido } from '../lib/fx'
 import { currentMonth, monthRange, todayIso } from '../lib/month'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
 import { usePersistentState } from '../lib/usePersistentState'
-import { Segmented } from '../components/ui'
 import { ConvertedNote, NoAccounts, ScopeGate } from './common'
 
 function saudacao(d = new Date()): string {
@@ -74,7 +73,7 @@ export function Overview() {
   )
 }
 
-const SIMBOLO: Record<Moeda, string> = { BRL: 'R$', EUR: '€', USD: 'US$' }
+const NOME_PLURAL: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros', USD: 'dólares' }
 
 /** Soma os resumos (parcelas, assinaturas) que caem na moeda dos números do mês, convertendo se preciso. */
 function somaResumos<T extends { moeda: Moeda }>(
@@ -102,7 +101,7 @@ function somaResumos<T extends { moeda: Moeda }>(
 
 function OverviewContent({ mes }: { mes: string }) {
   const connect = useConnectAccount()
-  const { params, paramsSemConversao, ready, moeda, display, accounts, contasDoEscopo, moedasDoEscopo, scope, separadas, foco, setFoco } =
+  const { params, paramsSemConversao, ready, moeda, display, accounts, contasDoEscopo, moedasDoEscopo, scope, aba } =
     useScope()
   const [nivel, setNivel] = usePersistentState<Nivel>('cf.overview.nivel', 'CATEGORIA')
   const { from, to: fimDoMes } = monthRange(mes)
@@ -126,6 +125,8 @@ function OverviewContent({ mes }: { mes: string }) {
 
   const idsDoEscopo = new Set(contasDoEscopo.map((a) => a.id))
   const todosCartoes = cards.data ?? []
+  // uma moeda por vez: só os cartões da aba (convertendo, todos)
+  const cartoesDaTela = display ? todosCartoes : todosCartoes.filter((c) => c.moeda === aba)
   const cartoes = todosCartoes.filter((c) => idsDoEscopo.has(c.id))
   // números do mês numa moeda só: a dos gráficos (convertendo, com "Tudo em")
   const cartoesKpi = cartoes.flatMap((c) => {
@@ -158,19 +159,6 @@ function OverviewContent({ mes }: { mes: string }) {
   return (
     <>
       <PatrimonioHero accounts={accounts} />
-      {separadas && foco && (
-        <div className="flex flex-wrap items-center gap-3">
-          <span id="foco-rotulo" className="text-body text-text-muted">
-            Números e gráficos do mês em
-          </span>
-          <Segmented
-            label="Moeda dos números e gráficos do mês"
-            value={foco}
-            onChange={setFoco}
-            options={moedasDoEscopo.map((m) => ({ value: m, label: `${SIMBOLO[m]} ${m}` }))}
-          />
-        </div>
-      )}
       {display && <ConvertedNote moedas={moedasDoEscopo} para={display} />}
       <InsightHero query={insights} />
 
@@ -201,7 +189,6 @@ function OverviewContent({ mes }: { mes: string }) {
               Ver todos →
             </a>
           </div>
-          {/* os cartões aparecem sempre, seja qual for a escolha do topo */}
           {todosCartoes.length === 0 ? (
             <p className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted">
               Nenhum cartão ainda.{' '}
@@ -213,8 +200,12 @@ function OverviewContent({ mes }: { mes: string }) {
                 Adicionar
               </button>
             </p>
+          ) : cartoesDaTela.length === 0 ? (
+            <p className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted">
+              Nenhum cartão em {aba ? NOME_PLURAL[aba] : 'esta moeda'}.
+            </p>
           ) : (
-            <CardsCarousel cards={todosCartoes} />
+            <CardsCarousel cards={cartoesDaTela} />
           )}
         </section>
       </div>

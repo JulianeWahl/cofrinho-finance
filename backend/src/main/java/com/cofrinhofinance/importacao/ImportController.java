@@ -35,16 +35,22 @@ class ImportController {
         this.currentOwner = currentOwner;
     }
 
-    /** Lê o arquivo e mostra o que seria importado; não grava nada. */
+    /**
+     * Lê o arquivo e mostra o que seria importado; não grava nada. Sem {@code accountId},
+     * a conta sai do próprio arquivo (moeda do CURDEF): uma igual que já existe, ou uma nova.
+     */
     @PostMapping(path = "/ofx/preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    Previa preview(@RequestParam Long accountId, @RequestPart("arquivo") MultipartFile arquivo) throws IOException {
+    Previa preview(@RequestParam(required = false) Long accountId, @RequestPart("arquivo") MultipartFile arquivo)
+            throws IOException {
         if (arquivo.isEmpty()) {
             throw new BusinessException("Escolha um arquivo .ofx.");
         }
         if (arquivo.getSize() > MAX_BYTES) {
             throw new BusinessException("Arquivo grande demais (máx. 5 MB); exporte um período menor.");
         }
-        return service.previaOfx(currentOwner.id(), accountId, arquivo.getBytes());
+        return accountId == null
+                ? service.previaOfxContaDoArquivo(currentOwner.id(), arquivo.getBytes())
+                : service.previaOfx(currentOwner.id(), accountId, arquivo.getBytes());
     }
 
     /** Grava os lançamentos escolhidos na prévia. Repetir não duplica. */

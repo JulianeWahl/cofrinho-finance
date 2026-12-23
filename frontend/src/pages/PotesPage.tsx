@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { useApiMutation, useMovimentosDoPote, usePotes } from '../api/hooks'
-import type { MovimentoPote, Pote } from '../api/types'
+import type { Moeda, MovimentoPote, Pote } from '../api/types'
 import { CategoryTile } from '../components/CategoryTile'
 import { chaveDoIcone, type CorTile } from '../components/categoryIcons'
 import { IconArrowIn, IconArrowOut, IconBot, IconCalendar, IconChevronDown, IconPencil, IconPlus, IconTrash } from '../components/icons'
@@ -23,6 +23,7 @@ import {
   Skeleton,
 } from '../components/ui'
 import { useScope } from '../app/scope'
+import { VoceTambemTem } from '../components/overview/VoceTambemTem'
 import { somaPorMoeda, useConversor } from '../lib/fx'
 import { formatDate } from '../lib/money'
 import { monthLabel } from '../lib/month'
@@ -42,6 +43,9 @@ export function PotesPage() {
   const [janela, setJanela] = useState<Janela | null>(null)
   const fechar = () => setJanela(null)
   const excluir = useApiMutation<{ id: number }>('DELETE', (b) => `/potes/${b.id}`, { salvo: 'Pote excluído.' })
+  const { display, aba, moedas } = useScope()
+  // uma moeda por vez: os potes da aba. Pote numa moeda sem conta (sem aba) aparece sempre, para não sumir.
+  const daTela = (p: Pote) => display !== null || p.moeda === aba || !moedas.includes(p.moeda)
 
   return (
     <div className="space-y-4">
@@ -78,9 +82,18 @@ export function PotesPage() {
           </Card>
         }
       >
-        {(lista) => (
+        {(todos) => {
+          const lista = todos.filter(daTela)
+          const outras = (['BRL', 'EUR', 'USD'] as Moeda[])
+            .filter((m) => !lista.some((p) => p.moeda === m))
+            .flatMap((m) => {
+              const doMoeda = todos.filter((p) => p.moeda === m)
+              return doMoeda.length > 0 ? [[m, doMoeda.reduce((s, p) => s + p.guardado, 0)] as [Moeda, number]] : []
+            })
+          return (
           <>
             <Resumo potes={lista} />
+            {outras.length > 0 && <VoceTambemTem outras={outras} sufixo="em potes" />}
             {!lista.some((p) => p.tipo === 'RESERVA') && (
               <Card padding="sm" className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-body text-text-muted">
@@ -93,6 +106,11 @@ export function PotesPage() {
               </Card>
             )}
             <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {lista.length === 0 && (
+                <li className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted md:col-span-2 xl:col-span-3">
+                  Nenhum pote nesta moeda.
+                </li>
+              )}
               {lista.map((p) => (
                 <li key={p.id}>
                   <PoteCard
@@ -105,7 +123,8 @@ export function PotesPage() {
               ))}
             </ul>
           </>
-        )}
+          )
+        }}
       </QueryState>
 
       <Dialog open={janela?.tipo === 'novo'} title={janela?.tipo === 'novo' && janela.reserva ? 'Pote Reserva' : 'Novo pote'} onClose={fechar} size="lg">

@@ -3,8 +3,6 @@
 export type Moeda = 'BRL' | 'EUR' | 'USD'
 /** Moeda para onde um valor é convertido na tela (só exibição). */
 export type DisplayCurrency = Moeda
-/** "Exibir em": cada valor na moeda da sua conta, ou tudo convertido para uma moeda. */
-export type Exibir = 'SEPARADAS' | Moeda
 
 /** A cotação do app inteiro (GET /api/cotacoes): PTAX do Banco Central, ou o BCE como reserva. */
 export interface Cotacoes {
@@ -430,14 +428,28 @@ export interface ItemPrevia {
   oculta: boolean
 }
 
+/** Conta que a importação cria sozinha, na moeda do arquivo (OFX sem conta escolhida). */
+export interface NovaContaImportacao {
+  nome: string
+  moeda: Moeda
+  saldoInicial: number
+  instituicao: string | null
+  /** a conta no banco (BANKID:ACCTID); a conta nova fica ligada a ela */
+  chaveOfx: string | null
+}
+
 export interface PreviaImportacao {
-  accountId: number
+  /** null: a conta ainda não existe e vai ser criada ao confirmar ({@link novaConta}) */
+  accountId: number | null
   accountNome: string
+  novaConta: NovaContaImportacao | null
   moeda: Moeda
   cartao: boolean
   arquivo: {
     banco: string | null
     conta: string | null
+    /** a conta no banco segundo o arquivo (BANKID:ACCTID) */
+    chave: string | null
     moeda: string | null
     cartao: boolean
     inicio: string | null

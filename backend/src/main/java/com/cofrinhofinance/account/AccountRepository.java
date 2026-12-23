@@ -16,6 +16,8 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
     boolean existsByOwnerIdAndNomeIgnoreCase(Long ownerId, String nome);
 
+    Optional<Account> findByOwnerIdAndOfxChave(Long ownerId, String ofxChave);
+
     /** Apaga direto no banco: o ON DELETE CASCADE leva lançamentos, parcelamentos e assinaturas. */
     @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
     @org.springframework.data.jpa.repository.Query("delete from Account a where a.id = :id")

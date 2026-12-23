@@ -10,7 +10,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { EvolucaoPatrimonio, Investimento, PatrimonioResumo, RendimentoPatrimonio } from '../api/types'
+import type { Account, EvolucaoPatrimonio, Investimento, PatrimonioResumo, RendimentoPatrimonio } from '../api/types'
 import { ApiError } from '../api/client'
 import { ConnectAccountProvider } from '../app/connect/ConnectAccount'
 import { ToastProvider } from '../components/ui'
@@ -100,6 +100,12 @@ const INVESTIMENTOS: Investimento[] = [
   },
 ]
 
+const conta = (id: number, nome: string, moeda: Account['moeda'], saldo: number): Account => ({
+  id, nome, moeda, tipo: 'CORRENTE', instituicao: null, saldoInicial: saldo, saldoAtual: saldo,
+  limite: null, limiteDisponivel: null, diaFechamento: null, diaVencimento: null,
+})
+const CONTAS = [conta(1, 'Conta corrente', 'BRL', 4000), conta(2, 'Conta em euro', 'EUR', 1000)]
+
 function servidor(resumo: PatrimonioResumo = RESUMO) {
   return ({ path, method }: Chamada) => {
     if (method !== 'GET') return resumo
@@ -108,7 +114,7 @@ function servidor(resumo: PatrimonioResumo = RESUMO) {
     if (path === '/patrimonio/rendimento') return RENDIMENTO
     if (path === '/investimentos') return INVESTIMENTOS
     if (path === '/open-finance') return { configurado: false, includeSandbox: false, conexoes: [] }
-    if (path === '/accounts') return []
+    if (path === '/accounts') return CONTAS
     if (path === '/cotacoes') return { fonte: 'PTAX', data: '2026-12-17', reaisPor: { BRL: 1, EUR: 6, USD: 5 } }
     throw new ApiError(404, 'não existe')
   }
@@ -152,25 +158,45 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Patrimônio', () => {
-  it('mostra os números do servidor, sem violações', async () => {
+  it('mostra os números do servidor, uma moeda por vez, sem violações', async () => {
     abrir()
-    // moedas separadas (padrão): uma linha por moeda e a soma dizendo a cotação
+    // aba R$ (padrão): só reais, grande; o euro discreto embaixo, com atalho para a aba dele
     expect((await screen.findAllByText('R$ 54.000,00')).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('€ 3.000,00').length).toBeGreaterThan(0)
-    expect(screen.getByText('R$ 72.000,00')).toBeTruthy()
-    expect(screen.getAllByText(/PTAX do Banco Central de 17\/12\/2026/).length).toBeGreaterThan(0)
+    const tambem = screen.getByText(/Você também tem/)
+    expect(within(tambem).getByText('€ 3.000,00')).toBeTruthy()
+    // sem conversão: nenhuma soma convertida
+    expect(screen.queryByText('R$ 72.000,00')).toBeNull()
     expect(screen.getByText('cobre 18 meses')).toBeTruthy()
     expect(screen.getByText(/Já chegou na meta/)).toBeTruthy()
     expect(screen.getByText('Renda fixa')).toBeTruthy()
+    expect(screen.queryByText('Conta remunerada')).toBeNull()
     expect(await screen.findByText('abaixo do CDI')).toBeTruthy()
     expect(screen.getByText(/1 investimento em reais ficou de fora/)).toBeTruthy()
     expect(screen.getByText(/Investimentos em euro ou dólar não entram/)).toBeTruthy()
     expect(screen.getByText(/a partir de dez\/26/)).toBeTruthy()
     for (const barra of screen.getAllByRole('progressbar')) expect(barra.getAttribute('aria-label')).toBeTruthy()
-    // o que vem do banco não tem editar/excluir; o manual tem
-    expect(await screen.findByRole('button', { name: 'Editar Conta remunerada' })).toBeTruthy()
+    // o que vem do banco não tem editar/excluir
     expect(screen.queryByRole('button', { name: 'Editar CDB Banco Exemplo' })).toBeNull()
     await semViolacoes()
+
+    // "ver em €" troca a aba: só euros na tela
+    fireEvent.click(within(tambem).getByRole('button', { name: 'ver em €' }))
+    expect((await screen.findAllByText('€ 3.000,00')).length).toBeGreaterThan(0)
+    expect(screen.getByText(/Você também tem/).textContent).toMatch(/R\$\s54\.000,00/)
+    expect(screen.queryByText('Renda fixa')).toBeNull()
+    expect(screen.queryByText('cobre 18 meses')).toBeNull()
+    expect(screen.queryByText('abaixo do CDI')).toBeNull()
+    expect(await screen.findByRole('button', { name: 'Editar Conta remunerada' })).toBeTruthy()
+    expect(localStorage.getItem('cf.moeda')).toContain('EUR')
+    await semViolacoes()
+  })
+
+  it('com "Converter tudo" ligado: soma convertida, dizendo a cotação', async () => {
+    localStorage.setItem('cf.converter', JSON.stringify('BRL'))
+    abrir()
+    expect(await screen.findByText('R$ 72.000,00')).toBeTruthy()
+    expect(screen.getAllByText(/PTAX do Banco Central de 17\/12\/2026/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Você também tem/)).toBeNull()
   })
 
   it('sem contas nem investimentos: convida a conectar o banco ou cadastrar', async () => {
@@ -183,7 +209,7 @@ describe('Patrimônio', () => {
 
   it('adicionar investimento pede valor aplicado e data juntos', async () => {
     abrir()
-    await screen.findByText('R$ 72.000,00')
+    await screen.findByText(/Você também tem/)
     fireEvent.click(screen.getAllByRole('button', { name: 'Adicionar investimento' })[0])
     const dialogo = await screen.findByRole('dialog', { name: 'Adicionar investimento' })
     digitar('Nome', 'Tesouro IPCA 2035')
@@ -214,7 +240,7 @@ describe('Patrimônio', () => {
 
   it('escolher a reserva manda as contas, os investimentos e a meta', async () => {
     abrir()
-    await screen.findByText('R$ 72.000,00')
+    await screen.findByText(/Você também tem/)
     fireEvent.click(screen.getByRole('button', { name: 'Ajustar' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Reserva de emergência' })
     // o CDB já vinha marcado; marca a conta corrente e tira o CDB

@@ -9,6 +9,7 @@ import { ChartLegend, ChartTable, ChartTooltip, useChartAxes } from '../componen
 import type { TooltipRow } from '../components/charts'
 import { IconBank, IconCalendar, IconPencil, IconPlus, IconTrash, IconTrendDown, IconTrendUp } from '../components/icons'
 import { InvestimentoForm } from '../components/patrimonio/InvestimentoForm'
+import { VoceTambemTem } from '../components/overview/VoceTambemTem'
 import { ReservaForm } from '../components/patrimonio/ReservaForm'
 import {
   Badge,
@@ -22,7 +23,6 @@ import {
   PageHeader,
   Progress,
   QueryState,
-  Segmented,
   Skeleton,
 } from '../components/ui'
 import { useChartTheme } from '../lib/chartTheme'
@@ -49,12 +49,16 @@ export function PatrimonioPage() {
   const investimentos = useInvestimentos()
   const [janela, setJanela] = useState<Janela>(null)
   const fechar = () => setJanela(null)
+  const { display, aba } = useScope()
+  // sem conversão, uma moeda por vez: a da aba do topo
+  const daTela = (m: Moeda) => display !== null || m === (aba ?? 'BRL')
+  const emReais = display !== null || (aba ?? 'BRL') === 'BRL'
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Patrimônio"
-        subtitle="Tudo o que é seu, em cada moeda, num lugar só."
+        subtitle="Tudo o que é seu, num lugar só."
         actions={
           <Button variant="primary" icon={IconPlus} onClick={() => setJanela({ tipo: 'novo' })}>
             Adicionar investimento
@@ -72,21 +76,24 @@ export function PatrimonioPage() {
             <div className="lg:col-span-3">
               <Evolucao resumo={r} />
             </div>
-            <div className="lg:col-start-3 lg:row-start-2">
-              <Reserva resumo={r} onEscolher={() => setJanela({ tipo: 'reserva' })} />
+            <div className={emReais ? 'lg:col-span-2' : 'lg:col-span-3'}>
+              <PorTipo resumo={r} daTela={daTela} onAdicionar={() => setJanela({ tipo: 'novo' })} />
             </div>
-            <div className="lg:col-span-2 lg:col-start-1 lg:row-start-2">
-              <PorTipo resumo={r} onAdicionar={() => setJanela({ tipo: 'novo' })} />
-            </div>
-            <div className="lg:col-span-2">
-              <Rendimento />
-            </div>
-            <div className="flex flex-col gap-4">
-              <Exposicao resumo={r} />
-              <Vencimentos resumo={r} />
+            {emReais && <Reserva resumo={r} onEscolher={() => setJanela({ tipo: 'reserva' })} />}
+            {emReais && (
+              <div className="lg:col-span-2">
+                <Rendimento />
+              </div>
+            )}
+            <div className={`flex flex-col gap-4 ${emReais ? '' : 'lg:col-span-3'}`}>
+              {display && <Exposicao resumo={r} />}
+              <Vencimentos resumo={r} daTela={daTela} />
             </div>
             <div className="lg:col-span-3">
-              <Lista investimentos={investimentos.data} onEditar={(i) => setJanela({ tipo: 'editar', investimento: i })} />
+              <Lista
+                investimentos={investimentos.data?.filter((i) => daTela(i.moeda))}
+                onEditar={(i) => setJanela({ tipo: 'editar', investimento: i })}
+              />
             </div>
           </div>
         )}
@@ -158,10 +165,8 @@ function Vazio({ onAdicionar }: { onAdicionar: () => void }) {
 
 function Evolucao({ resumo: r }: { resumo: PatrimonioResumo }) {
   const evolucao = useEvolucaoPatrimonio()
-  const { display } = useScope()
-  const moedas = r.porMoeda.map((m) => m.moeda)
-  const [fotoMoeda, setFotoMoeda] = useState<Moeda>(moedas[0] ?? 'BRL')
-  const moedaGrafico = moedas.includes(fotoMoeda) ? fotoMoeda : (moedas[0] ?? 'BRL')
+  const { display, aba } = useScope()
+  const moedaGrafico: Moeda = aba ?? r.porMoeda[0]?.moeda ?? 'BRL'
   const fonte = descreverCotacao(r.cotacoes.fonte, r.cotacoes.data)
   // "Tudo em": o total em reais passado para a moeda pedida, pela mesma cotação
   const taxa = display ? (display === 'BRL' ? 1 : r.cotacoes.reaisPor[display]) : undefined
@@ -199,40 +204,7 @@ function Evolucao({ resumo: r }: { resumo: PatrimonioResumo }) {
           )}
         </>
       ) : (
-        <>
-          <ul className="mt-1 flex flex-wrap items-end gap-x-6 gap-y-2">
-            {r.porMoeda.map((m) => (
-              <li key={m.moeda} className="flex flex-wrap items-end gap-x-3">
-                <span className="text-h1 tabular-nums sm:text-display">
-                  <Money value={m.total} currency={m.moeda} />
-                </span>
-                {m.variacaoMes !== null && m.variacaoMes !== 0 && (
-                  <span className="pb-1.5">
-                    <Badge tone={m.variacaoMes > 0 ? 'positive' : 'negative'} icon={m.variacaoMes > 0 ? IconTrendUp : IconTrendDown}>
-                      <Money value={m.variacaoMes} currency={m.moeda} sign="always" /> no mês
-                    </Badge>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          {r.porMoeda.length > 1 && (
-            <p className="mt-1 text-body text-text-muted">
-              Cada moeda separada. Somando pela {fonte}: <Money value={r.totalBrl} currency="BRL" className="font-semibold text-text" />
-              {r.porMoeda.some((m) => m.emBrl === null) && ' (moeda sem cotação agora fica de fora)'}.
-            </p>
-          )}
-        </>
-      )}
-      {!display && moedas.length > 1 && (
-        <div className="mt-4">
-          <Segmented<Moeda>
-            label="Moeda do gráfico"
-            value={moedaGrafico}
-            onChange={setFotoMoeda}
-            options={moedas.map((m) => ({ value: m, label: NOME_MOEDA[m] }))}
-          />
-        </div>
+        <DaAba resumo={r} moeda={moedaGrafico} />
       )}
       <QueryState query={evolucao} loading={<Skeleton className="mt-5 h-56 w-full" />}>
         {(e) => (
@@ -245,6 +217,29 @@ function Evolucao({ resumo: r }: { resumo: PatrimonioResumo }) {
         )}
       </QueryState>
     </Card>
+  )
+}
+
+/** Sem conversão: só a moeda da aba, grande; as outras discretas embaixo. */
+function DaAba({ resumo: r, moeda }: { resumo: PatrimonioResumo; moeda: Moeda }) {
+  const m = r.porMoeda.find((x) => x.moeda === moeda)
+  const outras = r.porMoeda.filter((x) => x.moeda !== moeda).map((x) => [x.moeda, x.total] as [Moeda, number])
+  return (
+    <>
+      <div className="mt-1 flex flex-wrap items-end gap-x-4 gap-y-1">
+        <p className="text-display tabular-nums">
+          <Money value={m?.total ?? 0} currency={moeda} />
+        </p>
+        {m && m.variacaoMes !== null && m.variacaoMes !== 0 && (
+          <p className="pb-1.5">
+            <Badge tone={m.variacaoMes > 0 ? 'positive' : 'negative'} icon={m.variacaoMes > 0 ? IconTrendUp : IconTrendDown}>
+              <Money value={m.variacaoMes} currency={moeda} sign="always" /> no mês
+            </Badge>
+          </p>
+        )}
+      </div>
+      <VoceTambemTem outras={outras} />
+    </>
   )
 }
 
@@ -417,23 +412,40 @@ function Reserva({ resumo: r, onEscolher }: { resumo: PatrimonioResumo; onEscolh
 
 // ------------------------------------------------------------------ por tipo
 
-function PorTipo({ resumo: r, onAdicionar }: { resumo: PatrimonioResumo; onAdicionar: () => void }) {
-  const itens = r.porTipo
+function PorTipo({
+  resumo: r,
+  daTela,
+  onAdicionar,
+}: {
+  resumo: PatrimonioResumo
+  daTela: (m: Moeda) => boolean
+  onAdicionar: () => void
+}) {
+  const itens = r.porTipo.filter((i) => daTela(i.moeda))
+  const moedaUnica = itens.every((i) => i.moeda === itens[0]?.moeda) ? itens[0]?.moeda : undefined
   if (itens.length === 0) {
     return (
       <Card title="Investimentos por tipo" className="h-full">
-        <p className="text-body text-text-muted">Nenhum investimento ainda.</p>
+        <p className="text-body text-text-muted">
+          {r.porTipo.length === 0 ? 'Nenhum investimento ainda.' : 'Nenhum investimento nesta moeda.'}
+        </p>
         <Button className="mt-3" size="sm" icon={IconPlus} onClick={onAdicionar}>
           Adicionar investimento
         </Button>
       </Card>
     )
   }
-  const emBrl = (i: (typeof itens)[number]) => i.emBrl ?? 0
+  // numa moeda só, soma direto; com moedas misturadas (convertendo), em reais pela PTAX
+  const emBrl = (i: (typeof itens)[number]) => (moedaUnica ? i.valor : (i.emBrl ?? 0))
   const total = itens.reduce((s, i) => s + emBrl(i), 0)
   const maior = Math.max(...itens.map(emBrl), 1)
+  const subtitulo = moedaUnica ? (
+    <>Somam {formatMoney(total, moedaUnica)}</>
+  ) : (
+    <>Somam {formatMoney(total, 'BRL')}, com as outras moedas em reais pela PTAX</>
+  )
   return (
-    <Card title="Investimentos por tipo" subtitle={<>Somam {formatMoney(total, 'BRL')}, com as outras moedas em reais pela PTAX</>} className="h-full">
+    <Card title="Investimentos por tipo" subtitle={subtitulo} className="h-full">
       <ul className="space-y-4">
         {itens.map((i) => {
           const parte = total > 0 ? (emBrl(i) / total) * 100 : 0
@@ -442,7 +454,7 @@ function PorTipo({ resumo: r, onAdicionar }: { resumo: PatrimonioResumo; onAdici
               <div className="mb-1.5 flex items-baseline justify-between gap-3">
                 <span className="text-body font-semibold">
                   {i.rotulo}
-                  {i.moeda !== 'BRL' && <span className="ml-1.5 font-normal text-text-muted">{i.moeda === 'EUR' ? 'em euro' : 'em dólar'}</span>}
+                  {!moedaUnica && i.moeda !== 'BRL' && <span className="ml-1.5 font-normal text-text-muted">{i.moeda === 'EUR' ? 'em euro' : 'em dólar'}</span>}
                 </span>
                 <span className="text-right text-body font-semibold tabular-nums">
                   <Money value={i.valor} currency={i.moeda} />
@@ -655,8 +667,8 @@ function Exposicao({ resumo: r }: { resumo: PatrimonioResumo }) {
 
 // --------------------------------------------------------------- vencimentos
 
-function Vencimentos({ resumo: r }: { resumo: PatrimonioResumo }) {
-  const proximos = r.vencimentos.slice(0, 5)
+function Vencimentos({ resumo: r, daTela }: { resumo: PatrimonioResumo; daTela: (m: Moeda) => boolean }) {
+  const proximos = r.vencimentos.filter((v) => daTela(v.moeda)).slice(0, 5)
   return (
     <Card title="Próximos vencimentos">
       {proximos.length === 0 ? (

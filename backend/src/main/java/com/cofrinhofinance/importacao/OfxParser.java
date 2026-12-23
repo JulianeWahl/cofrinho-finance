@@ -53,6 +53,8 @@ public final class OfxParser {
             String moeda,
             String banco,
             String conta,
+            /** identifica a conta no banco: BANKID:ACCTID (cartão: CC:ACCTID); null sem ACCTID */
+            String chave,
             boolean cartao,
             LocalDate inicio,
             LocalDate fim,
@@ -98,12 +100,24 @@ public final class OfxParser {
                 vazioNulo(topo.get("CURDEF")),
                 vazioNulo(topo.getOrDefault("ORG", topo.get("BANKID"))),
                 vazioNulo(topo.get("ACCTID")),
+                chave(topo.get("BANKID"), topo.get("ACCTID"), cartao),
                 cartao,
                 data(lista.get("DTSTART")),
                 data(lista.get("DTEND")),
                 valor(saldo.get("BALAMT")),
                 data(saldo.get("DTASOF")),
                 linhas);
+    }
+
+    /** "0260" + "12345-6" → "0260:12345-6"; sem espaços, maiúsculas, até 80 caracteres. */
+    static String chave(String bankId, String acctId, boolean cartao) {
+        String conta = vazioNulo(acctId);
+        if (conta == null) {
+            return null;
+        }
+        String banco = cartao ? "CC" : java.util.Objects.requireNonNullElse(vazioNulo(bankId), "?");
+        String c = (banco + ":" + conta).replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+        return c.length() <= 80 ? c : c.substring(0, 80);
     }
 
     private static ExtratoLinha transacao(Map<String, String> f, Map<String, Integer> repetidas) {

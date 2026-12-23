@@ -41,7 +41,7 @@ export function CardsPage() {
 }
 
 function CardsContent({ onNovo }: { onNovo: () => void }) {
-  const { contasDoEscopo, accounts } = useScope()
+  const { contasDoEscopo, accounts, display, aba } = useScope()
   const cards = useCards()
   const q = useRouteQuery()
 
@@ -65,9 +65,20 @@ function CardsContent({ onNovo }: { onNovo: () => void }) {
     )
   }
 
-  // todos os cartões, sempre; com um cartão escolhido no topo, ele abre primeiro
-  const doEscopo = cards.data
+  // uma moeda por vez: os cartões da aba (convertendo, todos); com um cartão escolhido no topo, ele abre primeiro
+  const doEscopo = display ? cards.data : cards.data.filter((c) => c.moeda === aba)
   const doTopo = contasDoEscopo.length === 1 ? doEscopo.find((c) => c.id === contasDoEscopo[0].id) : undefined
+
+  if (doEscopo.length === 0 && cards.data.length > 0) {
+    return (
+      <Card>
+        <p className="text-body text-text-muted">Nenhum cartão nesta moeda.</p>
+        <Button className="mt-3" size="sm" icon={IconPlus} onClick={onNovo}>
+          Novo cartão
+        </Button>
+      </Card>
+    )
+  }
 
   if (doEscopo.length === 0) {
     return (

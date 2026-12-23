@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ComponentType, SVGProps } from 'react'
 
 import { useApiMutation, useConvites, useMe, useOpenFinance } from '../api/hooks'
-import type { Account, ConexaoBancaria, ConviteCriado, Mensagem, SituacaoConvite } from '../api/types'
+import type { Account, ConexaoBancaria, ConviteCriado, Mensagem, Moeda, SituacaoConvite } from '../api/types'
 import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
 import { useAuth } from '../auth/AuthContext'
@@ -21,8 +21,11 @@ import {
   Field,
   Money,
   PageHeader,
+  Segmented,
+  Switch,
   TextInput,
 } from '../components/ui'
+import { descreverCotacao, useRates } from '../lib/fx'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
 import { medirSenha } from '../lib/senha'
 import { useTheme } from '../lib/theme'
@@ -306,7 +309,7 @@ function Aparencia() {
   const { resolved } = useTheme()
   return (
     <>
-      <PageHeader as="h2" title="Aparência" subtitle="Claro ou all black. Fica salvo neste navegador." />
+      <PageHeader as="h2" title="Aparência" subtitle="Tema e moeda da tela. Fica salvo neste navegador." />
       <Card>
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -316,7 +319,55 @@ function Aparencia() {
           <ThemeToggle />
         </div>
       </Card>
+      <Conversao />
     </>
+  )
+}
+
+const MOEDA_OPCOES: { value: Moeda; label: string }[] = [
+  { value: 'BRL', label: 'R$ real' },
+  { value: 'EUR', label: '€ euro' },
+  { value: 'USD', label: 'US$ dólar' },
+]
+
+/**
+ * Desligada (o padrão), a tela mostra uma moeda por vez, nas abas do topo.
+ * Ligada, soma tudo convertido para a moeda escolhida, dizendo a fonte e a data da cotação.
+ */
+function Conversao() {
+  const { converter, setConverter, aba } = useScope()
+  const rates = useRates()
+  const ligada = converter !== null
+  return (
+    <Card>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <label htmlFor="converter-tudo" className="text-body font-semibold">
+            Converter tudo para uma moeda
+          </label>
+          <p id="converter-ajuda" className="text-caption text-text-muted">
+            {ligada
+              ? 'A tela soma todas as moedas, convertidas só para exibição. Cada conta continua na sua moeda.'
+              : 'Desligada: a tela mostra uma moeda por vez, nas abas R$ | € | US$ do topo.'}
+          </p>
+        </div>
+        <Switch
+          id="converter-tudo"
+          aria-describedby="converter-ajuda"
+          checked={ligada}
+          onCheckedChange={(v) => setConverter(v ? (aba ?? 'BRL') : null)}
+          className="mt-0.5"
+        />
+      </div>
+      {ligada && (
+        <div className="mt-4 space-y-2">
+          <Segmented<Moeda> label="Converter para" value={converter} onChange={setConverter} options={MOEDA_OPCOES} />
+          <p className="text-caption text-text-subtle">
+            Cotação: {descreverCotacao(rates.data?.fonte, rates.data?.date)}.
+          </p>
+        </div>
+      )}
+    </Card>
   )
 }
 

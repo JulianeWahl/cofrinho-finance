@@ -4,6 +4,7 @@ import { useMe } from '../api/hooks'
 import { Tabs } from '../components/ui'
 import { href, useRoute } from '../lib/router'
 import { AccountsPopover } from './AccountsPopover'
+import { MoedaTabs } from './MoedaTabs'
 import { BottomBar } from './BottomBar'
 import { PANORAMA_PANEL, PANORAMA_TABS, routeTitle } from './nav'
 import { HideValuesButton } from '../components/HideValuesButton'
@@ -19,6 +20,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [fechado, alternar] = useSidebar()
   const me = useMe(true)
   const aba = PANORAMA_TABS.find((t) => t.route === route)?.id
+  // as abas de moeda valem onde há dinheiro na tela
+  const comMoeda = route.startsWith('/panorama') || route === '/patrimonio' || route === '/potes'
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -62,6 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               // no celular a barra inferior já diz a seção: o espaço fica para as contas
               <p className="min-w-0 flex-1 truncate text-title max-sm:invisible">{routeTitle(route)}</p>
             )}
+            {comMoeda && <MoedaTabs />}
             <HideValuesButton />
             <AccountsPopover />
           </div>

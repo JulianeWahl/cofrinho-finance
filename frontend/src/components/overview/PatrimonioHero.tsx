@@ -1,18 +1,22 @@
-import type { Account } from '../../api/types'
+import type { Account, Moeda } from '../../api/types'
 import { useScope } from '../../app/scope'
 import { descreverCotacao, useRates } from '../../lib/fx'
 import { patrimonio, totalsByCurrency } from '../../lib/patrimonio'
 import { HideValuesButton } from '../HideValuesButton'
 import { Money } from '../ui'
+import { VoceTambemTem } from './VoceTambemTem'
+
+const NOME_PLURAL: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros', USD: 'dólares' }
 
 /**
- * Patrimônio no topo da Visão geral: todas as contas (sem cartões). Com moedas
- * separadas, uma linha por moeda, sem conversão; com "Tudo em", a soma convertida
+ * Patrimônio no topo da Visão geral: todas as contas (sem cartões). Sem conversão,
+ * só a moeda da aba, grande; as outras moedas aparecem embaixo, discretas, com um
+ * atalho para a aba delas. Com "Converter tudo" (Configurações), a soma convertida
  * pela cotação do app, dizendo qual cotação e o que entrou de cada moeda.
  * Não segue o filtro de conta: é o retrato do todo.
  */
 export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
-  const { display } = useScope()
+  const { display, aba } = useScope()
   const rates = useRates()
   const totais = totalsByCurrency(accounts)
   if (totais.length === 0) return null
@@ -27,24 +31,16 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
   )
 
   if (display === null) {
+    const daAba = totais.find(([m]) => m === aba) ?? totais[0]
+    const outras = totais.filter(([m]) => m !== daAba[0])
     return (
       <section aria-labelledby="patrimonio-titulo" className="rounded-card border border-border bg-surface p-5 shadow-raised sm:p-6">
         {cabecalho}
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-h1 sm:text-display">
-          {totais.map(([m, v], i) => (
-            <span key={m} className="inline-flex items-baseline gap-3">
-              {i > 0 && (
-                <span aria-hidden className="text-title text-text-subtle">
-                  ·
-                </span>
-              )}
-              <Money value={v} currency={m} />
-            </span>
-          ))}
+        <p className="mt-1 text-display sm:text-hero">
+          <Money value={daAba[1]} currency={daAba[0]} />
         </p>
-        <p className="mt-2 text-caption text-text-subtle">
-          Soma das contas, sem os cartões. {totais.length > 1 ? 'Cada moeda separada, sem conversão.' : ''}
-        </p>
+        <p className="mt-2 text-caption text-text-subtle">Soma das contas em {NOME_PLURAL[daAba[0]]}, sem os cartões.</p>
+        <VoceTambemTem outras={outras} />
       </section>
     )
   }
