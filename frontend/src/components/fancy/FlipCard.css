@@ -90,6 +90,10 @@
   opacity: .7;
 }
 
+.cf-flip-limite {
+  margin-left: 1.4em;
+}
+
 .cf-flip-date {
   position: absolute;
   font-weight: bold;

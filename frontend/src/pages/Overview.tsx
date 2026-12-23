@@ -12,14 +12,14 @@ import {
   useSubscriptions,
   useSummary,
 } from '../api/hooks'
-import type { CardInfo, Moeda, Nivel } from '../api/types'
+import type { Moeda, Nivel } from '../api/types'
 import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
 import { ChartCard } from '../components/fancy/ChartCard'
-import { FlipCard } from '../components/fancy/FlipCard'
 import { MonthlyChart } from '../components/MonthlyChart'
 import { MonthNav } from '../components/MonthNav'
 import { AccountsCard } from '../components/overview/AccountsCard'
+import { CardsCarousel } from '../components/overview/CardsCarousel'
 import { CategoryBreakdown } from '../components/overview/CategoryBreakdown'
 import { InsightHero } from '../components/overview/InsightHero'
 import { OverviewKpis } from '../components/overview/OverviewKpis'
@@ -100,16 +100,9 @@ function somaResumos<T extends { moeda: Moeda }>(
   return out
 }
 
-/** Um cartão do carrossel, na moeda dele (ou convertido, com "Tudo em"). */
-function CartaoNaMoeda({ card }: { card: CardInfo }) {
-  const { display } = useScope()
-  const money = useMoney(card.moeda, display)
-  return <FlipCard card={card} money={money} className="shrink-0 snap-center" />
-}
-
 function OverviewContent({ mes }: { mes: string }) {
   const connect = useConnectAccount()
-  const { params, paramsSemConversao, ready, moeda, display, accounts, contasDoEscopo, moedasDoEscopo, scope, setScope, separadas, foco, setFoco } =
+  const { params, paramsSemConversao, ready, moeda, display, accounts, contasDoEscopo, moedasDoEscopo, scope, separadas, foco, setFoco } =
     useScope()
   const [nivel, setNivel] = usePersistentState<Nivel>('cf.overview.nivel', 'CATEGORIA')
   const { from, to: fimDoMes } = monthRange(mes)
@@ -132,7 +125,8 @@ function OverviewContent({ mes }: { mes: string }) {
   const subscriptions = useSubscriptions()
 
   const idsDoEscopo = new Set(contasDoEscopo.map((a) => a.id))
-  const cartoes = (cards.data ?? []).filter((c) => idsDoEscopo.has(c.id))
+  const todosCartoes = cards.data ?? []
+  const cartoes = todosCartoes.filter((c) => idsDoEscopo.has(c.id))
   // números do mês numa moeda só: a dos gráficos (convertendo, com "Tudo em")
   const cartoesKpi = cartoes.flatMap((c) => {
     const limite = conv(c.limite, c.moeda)
@@ -160,7 +154,6 @@ function OverviewContent({ mes }: { mes: string }) {
         | { ativas: number; gastoMensal: number }
         | undefined)
 
-  const contaFiltrada = contaAtual
 
   return (
     <>
@@ -196,7 +189,7 @@ function OverviewContent({ mes }: { mes: string }) {
         <div className="lg:col-span-3">
           <PaceChart query={pace} money={money} />
         </div>
-        <section aria-labelledby="cartoes-titulo" className="flex flex-col gap-3 lg:col-span-2">
+        <section aria-labelledby="cartoes-titulo" className="flex min-w-0 flex-col gap-3 lg:col-span-2">
           <div className="flex items-center justify-between px-1">
             <h2 id="cartoes-titulo" className="text-title">
               Cartões
@@ -208,37 +201,20 @@ function OverviewContent({ mes }: { mes: string }) {
               Ver todos →
             </a>
           </div>
-          {contaFiltrada && (
-            <p className="px-1 text-caption text-text-muted">
-              Mostrando só {contaFiltrada.nome} ·{' '}
+          {/* os cartões aparecem sempre, seja qual for a escolha do topo */}
+          {todosCartoes.length === 0 ? (
+            <p className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted">
+              Nenhum cartão ainda.{' '}
               <button
                 type="button"
-                onClick={() => setScope({ kind: 'todas' })}
+                onClick={() => connect.open()}
                 className="hit-44 font-semibold text-brand-text underline-offset-2 hover:underline"
               >
-                ver todas
+                Adicionar
               </button>
             </p>
-          )}
-          {cartoes.length === 0 ? (
-            <p className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted">
-              {contaFiltrada ? `${contaFiltrada.nome} não é um cartão.` : 'Nenhum cartão por aqui.'}{' '}
-              {!contaFiltrada && (
-                <button
-                  type="button"
-                  onClick={() => connect.open()}
-                  className="hit-44 font-semibold text-brand-text underline-offset-2 hover:underline"
-                >
-                  Adicionar
-                </button>
-              )}
-            </p>
           ) : (
-            <div className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2 scrollbar-none lg:mx-0 lg:flex-col lg:items-center lg:overflow-visible lg:px-0">
-              {cartoes.map((c) => (
-                <CartaoNaMoeda key={c.id} card={c} />
-              ))}
-            </div>
+            <CardsCarousel cards={todosCartoes} />
           )}
         </section>
       </div>

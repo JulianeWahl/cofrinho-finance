@@ -17,7 +17,7 @@ import type { Money } from '../lib/fx'
 import { formatDate, formatDayMonth, formatMoney, formatMonth, parseMoney } from '../lib/money'
 import { monthLabel, todayIso } from '../lib/month'
 import { replaceQuery, useRouteQuery } from '../lib/router'
-import { CurrencyNote, NoAccounts, ScopeGate } from './common'
+import { NoAccounts, ScopeGate } from './common'
 
 export function CardsPage() {
   const [novo, setNovo] = useState(false)
@@ -41,7 +41,7 @@ export function CardsPage() {
 }
 
 function CardsContent({ onNovo }: { onNovo: () => void }) {
-  const { contasDoEscopo, display, accounts } = useScope()
+  const { contasDoEscopo, accounts } = useScope()
   const cards = useCards()
   const q = useRouteQuery()
 
@@ -65,9 +65,9 @@ function CardsContent({ onNovo }: { onNovo: () => void }) {
     )
   }
 
-  // os cartões das contas vistas no topo; conta que não é cartão: todos os cartões
-  const ids = new Set(contasDoEscopo.map((a) => a.id))
-  const doEscopo = cards.data.some((c) => ids.has(c.id)) ? cards.data.filter((c) => ids.has(c.id)) : cards.data
+  // todos os cartões, sempre; com um cartão escolhido no topo, ele abre primeiro
+  const doEscopo = cards.data
+  const doTopo = contasDoEscopo.length === 1 ? doEscopo.find((c) => c.id === contasDoEscopo[0].id) : undefined
 
   if (doEscopo.length === 0) {
     return (
@@ -88,7 +88,7 @@ function CardsContent({ onNovo }: { onNovo: () => void }) {
   }
 
   const pedido = Number(q.get('cartao'))
-  const card = doEscopo.find((c) => c.id === pedido) ?? doEscopo[0]
+  const card = doEscopo.find((c) => c.id === pedido) ?? doTopo ?? doEscopo[0]
   const origens = accounts.filter((a) => a.tipo !== 'CARTAO' && a.moeda === card.moeda)
 
   return (
@@ -101,30 +101,23 @@ function CardsContent({ onNovo }: { onNovo: () => void }) {
           onChange={(v) => replaceQuery({ cartao: v, fatura: undefined })}
         />
       )}
-      <CartaoNaMoeda key={card.id} card={card} display={display} origens={origens} faturaPedida={q.get('fatura')} />
+      <CartaoNaMoeda key={card.id} card={card} origens={origens} faturaPedida={q.get('fatura')} />
     </>
   )
 }
 
-/** A fatura e os gráficos de um cartão sempre na moeda dele (ou convertidos, com "Tudo em"). */
+/** A fatura e os gráficos de um cartão sempre na moeda dele: é nela que o banco cobra. */
 function CartaoNaMoeda({
   card,
-  display,
   origens,
   faturaPedida,
 }: {
   card: CardInfo
-  display: Moeda | null
   origens: Account[]
   faturaPedida: string | null
 }) {
-  const money = useMoney(card.moeda, display)
-  return (
-    <>
-      <CurrencyNote money={money} source={card.moeda} />
-      <CardOverview card={card} money={money} origens={origens} faturaPedida={faturaPedida} />
-    </>
-  )
+  const money = useMoney(card.moeda, null)
+  return <CardOverview card={card} money={money} origens={origens} faturaPedida={faturaPedida} />
 }
 
 function CardOverview({
