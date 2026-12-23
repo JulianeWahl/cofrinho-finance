@@ -416,3 +416,19 @@ export const IconFilter = (p: P) => (
     <path d="M4 6h16M7 12h10M10 18h4" />
   </Icon>
 )
+
+export const IconShield = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-2.5Z" />
+    <path d="m9.2 12 2 2 3.8-3.8" />
+  </Icon>
+)
+
+export const IconUsers = (p: P) => (
+  <Icon {...p}>
+    <circle cx="9" cy="8.5" r="3.2" />
+    <path d="M3.5 19.5c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8" />
+    <path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8" />
+    <path d="M17.2 14.9c1.8.6 3 2.2 3.3 4.6" />
+  </Icon>
+)

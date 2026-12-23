@@ -2,7 +2,7 @@ import { useMe } from '../api/hooks'
 import { useAuth } from '../auth/AuthContext'
 import { Avatar } from '../components/Avatar'
 import { ThemeSwitch } from '../components/ThemeSwitch'
-import { IconAlert, IconLogout, IconPanel, IconSettings } from '../components/icons'
+import { IconAlert, IconLogout, IconPanel, IconSettings, IconShield } from '../components/icons'
 import { CatMark, Logo } from '../components/Logo'
 import { Badge, Tooltip } from '../components/ui'
 import { href } from '../lib/router'
@@ -86,10 +86,33 @@ export function Sidebar({ route, fechado, onToggle }: { route: Route | null; fec
             </Tooltip>
           )
         })}
+        <ItemAdmin route={route} fechado={fechado} />
       </nav>
 
       <SidebarFooter route={route} fechado={fechado} />
     </aside>
+  )
+}
+
+/** "Admin" só aparece para quem administra o cofrinho. */
+function ItemAdmin({ route, fechado }: { route: Route | null; fechado: boolean }) {
+  const me = useMe(true)
+  if (!me.data?.admin) return null
+  const ativo = route === '/admin'
+  return (
+    <Tooltip disabled={!fechado} label="Admin">
+      <a
+        href={href('/admin')}
+        aria-current={ativo ? 'page' : undefined}
+        aria-label={fechado ? 'Admin' : undefined}
+        className={`${navItem} mt-3 w-full border-t border-border pt-3 ${fechado ? 'justify-center px-0' : ''} ${
+          ativo ? 'text-text' : 'text-text-muted hover:text-text'
+        }`}
+      >
+        <IconShield className={`size-5 shrink-0 ${ativo ? 'text-brand-text' : ''}`} />
+        {!fechado && <span className="flex-1 truncate">Admin</span>}
+      </a>
+    </Tooltip>
   )
 }
 

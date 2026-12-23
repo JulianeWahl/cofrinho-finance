@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Etapa 18d: telas de conta. Entrar, criar conta pelo convite, confirmar o e-mail com
- * as 6 caixinhas, esqueci a senha, trocar a senha, convites (só admin) e vincular o bot.
+ * as 6 caixinhas, esqueci a senha, trocar a senha e vincular o bot (convites: admin.test.tsx).
  * O "servidor" é um mock de api() que responde como o backend.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -222,28 +222,6 @@ describe('configurações da conta', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }))
     expect(await screen.findByText('Senha trocada. O outro aparelho conectado foi desconectado.')).toBeTruthy()
     expect((screen.getByLabelText('Senha atual') as HTMLInputElement).value).toBe('')
-    await semViolacoes()
-  })
-
-  it('admin gera convite e vê o link para copiar', async () => {
-    window.location.hash = '#/config?secao=convites'
-    let lista: unknown[] = []
-    responder = ({ path, method }) => {
-      if (path === '/auth/me') return { ...LOGIN.owner, admin: true }
-      if (path === '/admin/convites' && method === 'POST') {
-        lista = [{ id: 1, email: null, situacao: 'PENDENTE', criadoEm: '2026-12-18T12:00:00Z', expiraEm: '2026-12-25T12:00:00Z', usadoEm: null, usadoPor: null }]
-        return { id: 1, email: null, link: 'http://localhost:5173/cadastro?convite=xyz', expiraEm: '2026-12-25T12:00:00Z' }
-      }
-      if (path === '/admin/convites') return lista
-      return []
-    }
-    abrir(<ConfigPage />)
-    expect(await screen.findByRole('link', { name: 'Convites' })).toBeTruthy()
-    expect(await screen.findByText('Nenhum convite ainda.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Gerar convite' }))
-    expect(await screen.findByText('http://localhost:5173/cadastro?convite=xyz')).toBeTruthy()
-    expect(await screen.findByText('Esperando')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Copiar http://localhost:5173/cadastro?convite=xyz' })).toBeTruthy()
     await semViolacoes()
   })
 })

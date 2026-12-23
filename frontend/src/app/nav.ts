@@ -44,6 +44,7 @@ export function sectionOf(route: Route | null): Section | undefined {
 /** Nome da tela atual (título da aba do navegador e topo). */
 export function routeTitle(route: Route): string {
   if (route === '/config') return 'Configurações'
+  if (route === '/admin') return 'Admin'
   const tab = PANORAMA_TABS.find((t) => t.route === route)
   if (tab && route !== '/panorama') return tab.label
   return sectionOf(route)?.label ?? 'Cofrinho'

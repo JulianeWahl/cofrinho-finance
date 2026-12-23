@@ -51,7 +51,7 @@ beforeEach(() => {
   renderButton.mockClear()
   respostaGoogle = () => ({
     token: 'jwt-da-ana', tipo: 'Bearer', expiresAt: '2099-01-01T00:00:00Z',
-    owner: { id: 6, nome: 'Ana Demo', email: 'ana.demo@exemplo.com', admin: false, temSenha: false, google: true, tourVisto: false, avatar: 5 },
+    owner: { id: 6, nome: 'Ana Demo', email: 'ana.demo@exemplo.com', admin: false, papel: 'USER', temSenha: false, google: true, tourVisto: false, avatar: 5 },
   })
   window.google = {
     accounts: {

@@ -15,6 +15,7 @@ export const ROUTES = [
   '/potes',
   '/bot',
   '/config',
+  '/admin',
 ] as const
 export type Route = (typeof ROUTES)[number]
 
@@ -34,6 +35,7 @@ const ANTIGAS: Record<string, string> = {
 const SECOES_MOVIDAS: Record<string, string> = {
   categorias: '/panorama/categorias',
   telegram: '/bot',
+  convites: '/admin?aba=convites',
 }
 
 function juntar(destino: string, params: URLSearchParams): string {

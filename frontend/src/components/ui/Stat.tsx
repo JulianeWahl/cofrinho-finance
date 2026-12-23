@@ -47,7 +47,7 @@ export function Faixa({
   className = '',
 }: {
   children: ReactNode
-  colunas?: 2 | 3 | 4
+  colunas?: 2 | 3 | 4 | 5
   label?: string
   /** ex.: h-full, para ficar da altura do bloco ao lado */
   className?: string
@@ -55,7 +55,7 @@ export function Faixa({
   return (
     <section
       aria-label={label}
-      className={`grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border shadow-raised ${colunas === 2 ? '' : colunas === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} ${className}`}
+      className={`grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border shadow-raised ${colunas === 2 ? '' : colunas === 3 ? 'lg:grid-cols-3' : colunas === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} ${className}`}
     >
       <NaFaixa.Provider value>{children}</NaFaixa.Provider>
     </section>

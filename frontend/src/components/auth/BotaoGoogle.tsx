@@ -67,10 +67,13 @@ export function BotaoGoogle({
   clientId,
   texto,
   convite = null,
+  aoConfirmar,
 }: {
   clientId: string
-  texto: 'signin_with' | 'signup_with'
+  texto: 'signin_with' | 'signup_with' | 'continue_with'
   convite?: string | null
+  /** em vez de entrar: entrega o token a quem pediu (ex.: confirmar que é você no Admin) */
+  aoConfirmar?: (credencial: string) => Promise<void>
 }) {
   const { entrar } = useAuth()
   const { resolved } = useTheme()
@@ -79,9 +82,11 @@ export function BotaoGoogle({
   const [erro, setErro] = useState<Error | null>(null)
   const [emTeste, setEmTeste] = useState(false)
   const conviteAtual = useRef(convite)
+  const confirmarAtual = useRef(aoConfirmar)
   useEffect(() => {
     conviteAtual.current = convite
-  }, [convite])
+    confirmarAtual.current = aoConfirmar
+  }, [convite, aoConfirmar])
   // a janelinha do Google abriu (a página perdeu o foco com o ponteiro no botão) e ainda não respondeu
   const esperando = useRef(false)
   const sobre = useRef(false)
@@ -103,6 +108,10 @@ export function BotaoGoogle({
             if (!credential) return
             setErro(null)
             try {
+              if (confirmarAtual.current) {
+                await confirmarAtual.current(credential)
+                return
+              }
               entrar(
                 await api<LoginResponse>('/auth/google', {
                   method: 'POST',

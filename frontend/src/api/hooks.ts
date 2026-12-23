@@ -9,7 +9,12 @@ import type {
   Category,
   CategoryComparison,
   CategoryTreeNode,
+  AdminCadastro,
   Convite,
+  LinhaRegistro,
+  PainelAdmin,
+  PeriodoAdmin,
+  UsuarioAdmin,
   EvolucaoPatrimonio,
   Heatmap,
   Insights,
@@ -284,6 +289,28 @@ export function useBotInfo(esperandoVinculo = false) {
 /** Convites de cadastro (só admin). */
 export function useConvites(enabled: boolean) {
   return useQuery({ queryKey: ['convites'], queryFn: () => api<Convite[]>('/admin/convites'), enabled })
+}
+
+// ------------------------------------------------------------------- admin
+
+export function useAdminMetricas(periodo: PeriodoAdmin) {
+  return useQuery({
+    queryKey: ['admin', 'metricas', periodo],
+    queryFn: () => api<PainelAdmin>('/admin/metricas', { params: { periodo } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAdminUsuarios() {
+  return useQuery({ queryKey: ['admin', 'usuarios'], queryFn: () => api<UsuarioAdmin[]>('/admin/usuarios') })
+}
+
+export function useAdminRegistro() {
+  return useQuery({ queryKey: ['admin', 'registro'], queryFn: () => api<LinhaRegistro[]>('/admin/registro') })
+}
+
+export function useAdminCadastro() {
+  return useQuery({ queryKey: ['admin', 'cadastro'], queryFn: () => api<AdminCadastro>('/admin/cadastro') })
 }
 
 // ------------------------------------------------------------- patrimônio
