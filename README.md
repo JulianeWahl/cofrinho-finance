@@ -7,6 +7,11 @@
 <p align="center"><strong>O cofrinho não julga. Só mostra.</strong><br>
 Finanças pessoais em reais, euros e dólares, com lançamento pelo Telegram.</p>
 
+<p align="center">
+  <a href="https://cofrinho-finance.vercel.app"><img src="https://img.shields.io/badge/Teste_agora-cofrinho--finance.vercel.app-db2777?style=for-the-badge" alt="Teste agora no site público do Cofrinho"></a><br>
+  <strong>Teste agora: <a href="https://cofrinho-finance.vercel.app">https://cofrinho-finance.vercel.app</a></strong>
+</p>
+
 ![Visão geral do Cofrinho no tema claro, com dados fictícios](docs/screenshots/visao-geral-claro.webp)
 
 > Todas as imagens usam dados fictícios (a usuária de exemplo "Ana Demo").
@@ -178,6 +183,8 @@ docker compose up -d --build
 Abra **http://localhost:8081** e entre com o `ADMIN_EMAIL` e o `ADMIN_PASSWORD` do `.env`. Esse primeiro usuário é criado no primeiro boot.
 O app começa vazio: crie uma conta em **Configurações → Contas e cartões**, importe um extrato ou lance pelo bot.
 
+A Pluggy (conexão automática com bancos) é **opcional** e fica de fora deste passo. Sem ela, os extratos entram por OFX, como no site público.
+
 Para parar: `docker compose down`. Os dados ficam no volume; `docker compose down -v` apaga tudo.
 
 ### Desenvolvimento
@@ -214,7 +221,7 @@ O Traefik pede o certificado HTTPS sozinho. Só as portas 80 e 443 ficam abertas
 | `TZ` | fuso que define "hoje" e "mês corrente" |
 | `CORS_ALLOWED_ORIGINS`, `FRONTEND_PORT` | endereços e porta do frontend |
 | `TELEGRAM_*` | bot do Telegram (abaixo) |
-| `PLUGGY_*` | Open Finance (abaixo) |
+| `PLUGGY_*` | **opcional**: Open Finance, só numa instalação própria (abaixo) |
 | `DOMAIN`, `ACME_EMAIL`, `COMPOSE_FILE` | produção com HTTPS |
 
 O [`.env.example`](.env.example) explica cada uma e como gerar os segredos.
@@ -247,7 +254,9 @@ Valores no formato brasileiro (`25,90`, `1.234,56`). As categorias ignoram maiú
 </details>
 
 <details>
-<summary>Open Finance (Pluggy)</summary>
+<summary>Open Finance (Pluggy), opcional</summary>
+
+**Opcional, só para quem roda a própria instalação.** No site público, a conexão automática com bancos está em desenvolvimento e fica desligada. Lá os extratos entram por OFX.
 
 A Pluggy faz a ponte com os bancos. O Cofrinho só tem acesso de **leitura**, e a senha do banco é digitada na janela da Pluggy, nunca passa pelo app.
 
