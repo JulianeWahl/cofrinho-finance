@@ -15,7 +15,7 @@ import { groupByDay } from '../lib/extrato'
 import { idsDePagamentoDeFatura } from '../lib/pagamentoDeFatura'
 import { currentMonth, monthLabel, monthRange, relativeDayLabel, todayIso } from '../lib/month'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
-import { ConvertedNote, NoAccounts, ScopeGate } from './common'
+import { ConversaoDica, NoAccounts, ScopeGate } from './common'
 
 type TipoFiltro = 'TODOS' | Tipo
 
@@ -165,8 +165,6 @@ function TransactionsContent() {
 
   return (
     <>
-      {display && <ConvertedNote moedas={moedasDoEscopo} para={display} />}
-
       {/* computador: tudo numa linha; celular: busca + botão "Filtros (N)" que abre uma folha */}
       <section aria-label="Filtros" className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-0 flex-1 basis-full sm:basis-60">
@@ -193,7 +191,7 @@ function TransactionsContent() {
       </Dialog>
 
       <section aria-label="Totais" className="grid grid-cols-3 overflow-hidden rounded-card border border-border fundo-card shadow-raised">
-        <Total icone={IconList} label="Lançamentos" loading={totals.isPending}>
+        <Total icone={IconList} label="Lançamentos" loading={totals.isPending} info={<ConversaoDica moedas={moedasDoEscopo} para={display} />}>
           {quantidade}
         </Total>
         <Total icone={IconArrowIn} label="Entrou" loading={totals.isPending}>
@@ -313,12 +311,14 @@ function Total({
   label,
   loading,
   ultima = false,
+  info,
   children,
 }: {
   icone: ComponentType<SVGProps<SVGSVGElement>>
   label: string
   loading: boolean
   ultima?: boolean
+  info?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -326,6 +326,7 @@ function Total({
       <p className="flex items-center gap-1.5 text-caption text-text-muted">
         <Icone className="size-4 shrink-0 max-sm:hidden" />
         {label}
+        {info}
       </p>
       <div className="mt-1 text-body font-semibold tabular-nums sm:text-title">{loading ? <Skeleton className="h-6 w-20" /> : children}</div>
     </div>

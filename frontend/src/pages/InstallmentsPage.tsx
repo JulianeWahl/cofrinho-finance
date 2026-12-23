@@ -13,7 +13,7 @@ import { contagem, erroData, erroParcelas, erroValor, LIMITES, limitesDeData, te
 import { formatDate, formatMoney, parseMoney } from '../lib/money'
 import { monthLabel, todayIso } from '../lib/month'
 import { usePersistentState } from '../lib/usePersistentState'
-import { ConvertedNote, NoAccounts, ScopeGate, useScopeMatch } from './common'
+import { ConversaoDica, NoAccounts, ScopeGate, useScopeMatch } from './common'
 
 type Aba = 'ATIVO' | 'FINALIZADO'
 
@@ -60,7 +60,7 @@ function InstallmentsContent({ onNovo }: { onNovo: () => void }) {
               setAba={setAba}
               onNovo={onNovo}
               onDelete={setApagar}
-              moedaNota={display ? <ConvertedNote moedas={moedasDoEscopo} para={display} /> : null}
+              moedaNota={<ConversaoDica moedas={moedasDoEscopo} para={display} />}
             />
           )
         }}
@@ -134,9 +134,8 @@ function Conteudo({
 
   return (
     <>
-      {moedaNota}
       <Faixa>
-        <Stat icon={IconWallet} label="Ainda falta pagar" value={<MoneyList totais={restante} />} hint={`${ativos.length} em andamento`} />
+        <Stat icon={IconWallet} label="Ainda falta pagar" value={<MoneyList totais={restante} />} hint={`${ativos.length} em andamento`} info={moedaNota} />
         <Stat icon={IconInstallments} label="Por mês" value={<MoneyList totais={porMes} />} hint="soma das parcelas ativas" />
         <Stat
           icon={IconCheck}
