@@ -16,7 +16,7 @@ import { polyfillDom, renderWithProviders } from './dom'
 
 const conta = (id: number, nome: string, moeda: Account['moeda'], saldo: number): Account => ({
   id, nome, moeda, tipo: 'CORRENTE', instituicao: null, saldoInicial: saldo, saldoAtual: saldo,
-  limite: null, limiteDisponivel: null, diaFechamento: null, diaVencimento: null,
+  limite: null, limiteDisponivel: null, diaFechamento: null, diaVencimento: null, gatinho: 2,
 })
 
 let contas: Account[]

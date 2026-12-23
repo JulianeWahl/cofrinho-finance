@@ -9,6 +9,7 @@ import { useState } from 'react'
 import type { CardInfo } from '../../api/types'
 import type { Money } from '../../lib/fx'
 import { sugerirMoeda } from '../../lib/moedaSugerida'
+import { Avatar } from '../Avatar'
 import { CHIP_PNG, CONTACTLESS_PNG } from './cardImages'
 
 /** O banco do cartão: o informado; senão, o que dá para reconhecer no nome ("Nubank Roxinho"). */
@@ -31,6 +32,7 @@ export function FlipCard({
   card,
   money,
   titular,
+  gatinho,
   size = 22,
   className = '',
 }: {
@@ -39,6 +41,8 @@ export function FlipCard({
   titular?: string
   size?: number
   className?: string
+  /** o gatinho do cartão (um dos 10 dos avatares), no canto de baixo da frente */
+  gatinho?: number
 }) {
   const [virado, setVirado] = useState(false)
   const fatura = card.faturaFechada && card.faturaFechada.diasAteVencer >= 0 ? card.faturaFechada : card.faturaAtual
@@ -75,6 +79,7 @@ export function FlipCard({
             {money.format(card.limite)}
           </p>
           <p className="cf-flip-name">{titular ?? card.nome}</p>
+          {gatinho !== undefined && <Avatar avatar={gatinho} nome={card.nome} className="cf-flip-gatinho" px={48} />}
         </div>
         <div className="cf-flip-back">
           <div className="cf-flip-strip" />

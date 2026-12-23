@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 
+import { useGatinhoDaConta } from '../../api/hooks'
 import type { CardInfo } from '../../api/types'
 import { useMoney } from '../../lib/fx'
 import { FlipCard } from '../fancy/FlipCard'
@@ -10,13 +11,14 @@ import { IconButton } from '../ui'
 /** Um cartão do carrossel, sempre na moeda dele (a fatura é cobrada nessa moeda). */
 function Slide({ card, i, total }: { card: CardInfo; i: number; total: number }) {
   const money = useMoney(card.moeda, null)
+  const gatinhoDe = useGatinhoDaConta()
   return (
     <li
       className="flex w-full shrink-0 snap-center justify-center"
       aria-roledescription="slide"
       aria-label={`${i + 1} de ${total}: ${card.nome}`}
     >
-      <FlipCard card={card} money={money} />
+      <FlipCard card={card} money={money} gatinho={gatinhoDe(card.id)} />
     </li>
   )
 }

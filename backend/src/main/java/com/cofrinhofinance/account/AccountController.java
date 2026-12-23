@@ -14,8 +14,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.cofrinhofinance.owner.CurrentOwner;
+import com.cofrinhofinance.owner.Owner;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 
 @RestController
 @RequestMapping("/api/accounts")
@@ -51,6 +55,17 @@ class AccountController {
     }
 
     /** Exclui a conta e tudo o que é dela. */
+    record GatinhoRequest(@NotNull(message = AccountRequest.MSG_GATINHO)
+                          @Min(value = 1, message = AccountRequest.MSG_GATINHO)
+                          @Max(value = Owner.AVATARES, message = AccountRequest.MSG_GATINHO) Integer gatinho) {
+    }
+
+    /** Troca o gatinho da conta (um dos 10 dos avatares). Salva na hora, sem o resto do formulário. */
+    @PutMapping("/{id}/gatinho")
+    AccountResponse trocarGatinho(@PathVariable Long id, @Valid @RequestBody GatinhoRequest req) {
+        return service.trocarGatinho(currentOwner.id(), id, req.gatinho());
+    }
+
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(currentOwner.id(), id);
