@@ -153,8 +153,8 @@ function OverviewContent({ mes }: { mes: string }) {
   return (
     <>
       {/* o foco: patrimônio grande à esquerda, o que o cofrinho notou à direita */}
-      {/* cada cartão com a altura do próprio conteúdo: nenhum estica para acompanhar o vizinho */}
-      <div className="grid gap-5 lg:grid-cols-5 lg:items-start">
+      {/* a exceção à regra "card não estica": o Patrimônio tem sempre a altura da coluna de avisos */}
+      <div data-linha="heroi" className="grid gap-5 lg:grid-cols-5 lg:items-stretch">
         {/* os detalhes da conversão ficam só no ⓘ do Patrimônio */}
         <div className="lg:col-span-3">
           <PatrimonioHero accounts={accounts} />

@@ -102,7 +102,7 @@ const INVESTIMENTOS: Investimento[] = [
 
 const conta = (id: number, nome: string, moeda: Account['moeda'], saldo: number): Account => ({
   id, nome, moeda, tipo: 'CORRENTE', instituicao: null, saldoInicial: saldo, saldoAtual: saldo,
-  limite: null, limiteDisponivel: null, diaFechamento: null, diaVencimento: null,
+  limite: null, limiteDisponivel: null, diaFechamento: null, diaVencimento: null, gatinho: 2,
 })
 const CONTAS = [conta(1, 'Conta corrente', 'BRL', 4000), conta(2, 'Conta em euro', 'EUR', 1000)]
 

@@ -72,6 +72,8 @@ function TransactionsContent() {
   const tree = useCategoryTree()
   const conv = useConversor(display)
   const setOculta = useSetOculta()
+  // o gatinho de cada conta, ao lado do nome dela em cada linha
+  const gatinhoDe = (id: number) => accounts.find((a) => a.id === id)?.gatinho
   const [hoje] = useState(todayIso)
   const idOcultas = useId()
 
@@ -265,6 +267,7 @@ function TransactionsContent() {
                         key={t.id}
                         t={t}
                         pagamentoDeFatura={pagamentosDeFatura.has(t.id)}
+                        gatinhoDaConta={gatinhoDe(t.accountId)}
                         exibir={conv}
                         busy={setOculta.isPending && setOculta.variables?.id === t.id}
                         onToggleOculta={(x) => setOculta.mutate({ id: x.id, oculta: !x.oculta })}

@@ -9,9 +9,10 @@ import { useAuth } from '../auth/AuthContext'
 import { AccountForm } from '../components/accounts/AccountForm'
 import { TIPO_NOME } from '../components/accounts/tipos'
 import { CampoSenha } from '../components/auth/CampoSenha'
-import { Avatar, AVATARES_DISPONIVEIS } from '../components/Avatar'
+import { GatinhoDaConta } from '../components/accounts/GatinhoDaConta'
+import { GradeDeGatinhos } from '../components/GradeDeGatinhos'
 import { ThemeSwitch } from '../components/ThemeSwitch'
-import { IconBank, IconCheck, IconLogout, IconPalette, IconPlus, IconSync, IconUser, IconWallet } from '../components/icons'
+import { IconBank, IconLogout, IconPalette, IconPlus, IconSync, IconUser, IconWallet } from '../components/icons'
 import {
   Badge,
   Button,
@@ -211,43 +212,16 @@ function Aparencia() {
 function EscolherAvatar() {
   const me = useMe(true)
   const trocar = useTrocarAvatar()
-  const atual = me.data?.avatar
   return (
     <Card>
-      <fieldset>
-        <legend className="text-body font-semibold">Seu gatinho</legend>
-        <p className="text-caption text-text-muted">Aparece no menu e no topo. Fica salvo na sua conta.</p>
-        <div className="mt-4 grid grid-cols-5 gap-2 sm:gap-3">
-          {AVATARES_DISPONIVEIS.map((n) => {
-            const marcado = atual === n
-            return (
-              <label
-                key={n}
-                className={`relative flex cursor-pointer items-center justify-center rounded-card border-2 p-1.5 transition-colors duration-fast has-focus-visible:outline-2 has-focus-visible:outline-focus ${
-                  marcado ? 'border-brand bg-brand-soft' : 'border-transparent hover:bg-fill'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="avatar"
-                  value={n}
-                  checked={marcado}
-                  onChange={() => trocar.mutate(n)}
-                  className="sr-only"
-                  aria-label={`Gatinho ${n}`}
-                />
-                <Avatar avatar={n} className="size-full max-w-20" px={80} />
-                {marcado && (
-                  <span className="absolute top-0.5 right-0.5 flex size-5 items-center justify-center rounded-full bg-brand text-on-brand shadow-raised">
-                    <IconCheck className="size-3.5" />
-                  </span>
-                )}
-              </label>
-            )
-          })}
-        </div>
-        {trocar.error ? <ErrorState error={trocar.error} /> : null}
-      </fieldset>
+      <GradeDeGatinhos
+        nome="avatar"
+        legenda="Seu gatinho"
+        ajuda="Aparece no menu e no topo. Fica salvo na sua conta."
+        atual={me.data?.avatar}
+        onEscolher={(n) => trocar.mutate(n)}
+      />
+      {trocar.error ? <ErrorState error={trocar.error} /> : null}
     </Card>
   )
 }
@@ -346,7 +320,8 @@ function Contas({ abrirNova }: { abrirNova: boolean }) {
                   key={a.id}
                   className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 first:pt-0 last:pb-0"
                 >
-                  <span className="min-w-0 flex-1 basis-48">
+                  <GatinhoDaConta gatinho={a.gatinho} nome={a.nome} className="size-10" px={40} />
+                  <span className="min-w-0 flex-1 basis-40">
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="truncate text-body font-semibold">{a.nome}</span>
                       <span className="shrink-0">

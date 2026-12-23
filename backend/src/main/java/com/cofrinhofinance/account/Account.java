@@ -1,6 +1,7 @@
 package com.cofrinhofinance.account;
 
 import java.math.BigDecimal;
+import java.util.concurrent.ThreadLocalRandom;
 
 import com.cofrinhofinance.common.Moeda;
 import com.cofrinhofinance.owner.Owner;
@@ -66,6 +67,13 @@ public class Account {
     @Column(nullable = false)
     private boolean reserva;
 
+    /**
+     * Um dos 10 gatinhos dos avatares (1 a {@link Owner#AVATARES}), o ícone da conta.
+     * Nasce sorteado; o AccountService troca por um livre (diferente do avatar e das outras contas).
+     */
+    @Column(nullable = false)
+    private short gatinho = (short) ThreadLocalRandom.current().nextInt(1, Owner.AVATARES + 1);
+
     protected Account() {
     }
 
@@ -111,6 +119,14 @@ public class Account {
     public Short getDiaFechamento() { return diaFechamento; }
     public Short getDiaVencimento() { return diaVencimento; }
     public boolean isReserva() { return reserva; }
+    public int getGatinho() { return gatinho; }
+
+    public void setGatinho(int gatinho) {
+        if (gatinho < 1 || gatinho > Owner.AVATARES) {
+            throw new IllegalArgumentException("gatinho fora de 1.." + Owner.AVATARES);
+        }
+        this.gatinho = (short) gatinho;
+    }
     public void setReserva(boolean reserva) { this.reserva = reserva; }
 
     /** Muda os dados editáveis. Moeda e tipo ficam fixos (mudariam o sentido do histórico). */

@@ -1,4 +1,5 @@
 import type { Transaction } from '../../api/types'
+import { GatinhoDaConta } from '../accounts/GatinhoDaConta'
 import { CategoryTile } from '../CategoryTile'
 import { IconEye, IconEyeOff } from '../icons'
 import { Badge, Money } from '../ui'
@@ -20,6 +21,7 @@ export function TransactionRow({
   exibir,
   onToggleOculta,
   busy,
+  gatinhoDaConta,
 }: {
   t: Transaction
   /** transferência que vai para um cartão (ver ehPagamentoDeFatura) */
@@ -27,11 +29,13 @@ export function TransactionRow({
   exibir: (valor: number, moeda: Transaction['moeda']) => ValorExibido
   onToggleOculta: (t: Transaction) => void
   busy: boolean
+  /** o gatinho da conta (um dos 10 dos avatares), ao lado do nome dela */
+  gatinhoDaConta?: number
 }) {
   const transferencia = t.transferId !== null
   const receita = t.tipo === 'RECEITA'
   const titulo = t.descricao?.trim() || t.categoryNome || (transferencia ? 'Transferência' : 'Sem descrição')
-  const meta = [transferencia ? (pagamentoDeFatura ? 'Pagamento de fatura' : 'Transferência') : t.categoryNome, t.accountNome].filter(Boolean).join(' · ')
+  const categoria = transferencia ? (pagamentoDeFatura ? 'Pagamento de fatura' : 'Transferência') : t.categoryNome
   const v = exibir(t.valor, t.moeda)
 
   return (
@@ -49,7 +53,17 @@ export function TransactionRow({
           {titulo}
         </p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption font-normal text-text-muted">
-          <span className="truncate">{meta}</span>
+          <span className="flex min-w-0 items-center gap-1">
+            <span className="truncate">{[categoria, t.accountNome].filter(Boolean).length > 1 ? `${categoria} · ` : categoria}</span>
+            {t.accountNome && (
+              <span className="flex min-w-0 items-center gap-1">
+                {gatinhoDaConta !== undefined && (
+                  <GatinhoDaConta gatinho={gatinhoDaConta} nome={t.accountNome} className="size-4 text-caption" px={16} />
+                )}
+                <span className="truncate">{t.accountNome}</span>
+              </span>
+            )}
+          </span>
           {t.parcelaNumero !== null && (
             <Badge tone="info">
               Parcela {t.parcelaNumero}/{t.totalParcelas}

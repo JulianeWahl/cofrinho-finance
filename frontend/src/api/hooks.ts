@@ -69,6 +69,31 @@ export function useAccounts() {
   return useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('/accounts') })
 }
 
+/** O gatinho de cada conta pelo id (cartões e lançamentos só trazem o id da conta). */
+export function useGatinhoDaConta(): (accountId: number) => number | undefined {
+  const contas = useAccounts().data
+  return (id) => (Array.isArray(contas) ? contas.find((a) => a.id === id)?.gatinho : undefined)
+}
+
+/** Troca o gatinho da conta: aparece na hora (otimista) e volta se o servidor recusar. */
+export function useTrocarGatinhoConta(accountId: number) {
+  const qc = useQueryClient()
+  const toast = useToastSeHouver()
+  return useMutation({
+    mutationFn: (gatinho: number) => api<Account>(`/accounts/${accountId}/gatinho`, { method: 'PUT', body: { gatinho } }),
+    onMutate: (gatinho) => {
+      const antes = qc.getQueryData<Account[]>(['accounts'])
+      qc.setQueryData<Account[]>(['accounts'], (l) => l?.map((a) => (a.id === accountId ? { ...a, gatinho } : a)))
+      return { antes }
+    },
+    onError: (_e, _g, ctx) => qc.setQueryData(['accounts'], ctx?.antes),
+    onSuccess: (conta) => {
+      qc.setQueryData<Account[]>(['accounts'], (l) => l?.map((a) => (a.id === conta.id ? { ...a, gatinho: conta.gatinho } : a)))
+      toast?.({ title: 'Salvo', tone: 'success' })
+    },
+  })
+}
+
 export function useCategories() {
   return useQuery({
     queryKey: ['categories'],

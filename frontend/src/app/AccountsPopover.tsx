@@ -2,7 +2,9 @@ import { useState } from 'react'
 
 import { useOpenFinance } from '../api/hooks'
 import type { Account, ConexaoBancaria, Moeda } from '../api/types'
-import { IconAlert, IconCard, IconCheck, IconChevronDown, IconPencil, IconPlus, IconSync, IconWallet } from '../components/icons'
+import { GatinhoDaConta } from '../components/accounts/GatinhoDaConta'
+import { TIPO_NOME } from '../components/accounts/tipos'
+import { IconAlert, IconCheck, IconChevronDown, IconPencil, IconPlus, IconSync, IconWallet } from '../components/icons'
 import { Button, ButtonLink, Money, Popover, usePopoverClose } from '../components/ui'
 import { href } from '../lib/router'
 import { haQuanto } from '../lib/sync'
@@ -158,16 +160,16 @@ function Grupo({
                   ativa === a.id ? 'bg-fill' : ''
                 }`}
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-fill text-text-muted">
-                  {a.tipo === 'CARTAO' ? <IconCard className="size-4" /> : <IconWallet className="size-4" />}
-                </span>
+                <GatinhoDaConta gatinho={a.gatinho} nome={a.nome} />
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-body font-semibold">{a.nome}</span>
                   </span>
                   <span className="flex items-center gap-1 text-caption text-text-muted">
                     <Sit className={`size-3.5 shrink-0 ${SIT_COR[sit.tom]} ${sit.tom === 'rodando' ? 'animate-spin' : ''}`} />
-                    <span className="truncate">{sit.texto}</span>
+                    <span className="truncate">
+                      {TIPO_NOME[a.tipo]} · {sit.texto}
+                    </span>
                   </span>
                 </span>
                 <Money value={a.saldoAtual} currency={a.moeda} className={`text-body font-semibold tabular-nums ${a.saldoAtual < 0 ? 'text-negative' : ''}`} />

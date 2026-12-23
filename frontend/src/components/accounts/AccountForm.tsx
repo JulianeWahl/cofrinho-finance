@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
-import { useApiMutation } from '../../api/hooks'
+import { useApiMutation, useMe, useTrocarGatinhoConta } from '../../api/hooks'
+import { useScope } from '../../app/scope'
 import type { Account, Moeda, TipoConta } from '../../api/types'
 import { sugerirMoeda } from '../../lib/moedaSugerida'
 import { erroDoCampo } from '../../api/client'
 import { contagem, erroDia, erroValor, lerValor, LIMITES, temErro } from '../../lib/limites'
 import { DialogForm, Field, IntInput, MenuCampo, MoneyInput, Segmented, TextInput } from '../ui'
+import { GradeDeGatinhos } from '../GradeDeGatinhos'
+import { sortearGatinhoLivre } from './GatinhoDaConta'
 import { TIPO_NOME } from './tipos'
 
 
@@ -58,6 +61,16 @@ export function AccountForm({
   const [limite, setLimite] = useState(conta?.limite != null ? String(conta.limite).replace('.', ',') : '')
   const [fecha, setFecha] = useState(conta?.diaFechamento ? String(conta.diaFechamento) : '')
   const [vence, setVence] = useState(conta?.diaVencimento ? String(conta.diaVencimento) : '')
+  // o gatinho: conta nova já nasce com um livre sorteado; na edição, a troca salva na hora
+  const { accounts } = useScope()
+  const avatar = useMe(true).data?.avatar
+  // o sorteio refaz quando o avatar e as contas chegam; depois que a pessoa escolhe, vale a escolha
+  const usados = accounts.map((a) => a.gatinho).join(',')
+  const sorteado = useMemo(() => sortearGatinhoLivre(avatar, usados ? usados.split(',').map(Number) : []), [avatar, usados])
+  const [escolhido, setGatinhoNovo] = useState<number | null>(null)
+  const gatinhoNovo = escolhido ?? sorteado
+  const trocarGatinho = useTrocarGatinhoConta(conta?.id ?? 0)
+  const gatinhoAtual = editar ? (accounts.find((a) => a.id === conta.id)?.gatinho ?? conta.gatinho) : gatinhoNovo
   // criar conta só acontece no fluxo de conectar, que já avisa sozinho; aqui só avisamos a edição
   const salvar = useApiMutation<object, Account>(
     editar ? 'PUT' : 'POST',
@@ -107,6 +120,7 @@ export function AccountForm({
             limite: cartao ? lim : null,
             diaFechamento: cartao ? dia(fecha) : null,
             diaVencimento: cartao ? dia(vence) : null,
+            ...(editar ? {} : { gatinho: gatinhoNovo }),
           },
           { onSuccess: (criada) => onDone(criada) },
         )
@@ -142,6 +156,15 @@ export function AccountForm({
           </div>
         </div>
       )}
+
+      <GradeDeGatinhos
+        nome="gatinho-da-conta"
+        legenda="Gatinho da conta"
+        ajuda={editar ? 'Troca na hora, sem precisar salvar.' : undefined}
+        compacta
+        atual={gatinhoAtual}
+        onEscolher={(g) => (editar ? trocarGatinho.mutate(g) : setGatinhoNovo(g))}
+      />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Nome" error={erros.nome} hint={contagem(nome, LIMITES.nome)}>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CategoryTile } from '../components/CategoryTile'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import { useApiMutation, useCards, useInvoice, useInvoiceHistory } from '../api/hooks'
+import { useApiMutation, useCards, useGatinhoDaConta, useInvoice, useInvoiceHistory } from '../api/hooks'
 import type { Account, CardInfo, InvoiceSummary, Moeda } from '../api/types'
 import { useScope } from '../app/scope'
 import { FlipCard } from '../components/fancy/FlipCard'
@@ -244,9 +244,10 @@ function venceEm(f: InvoiceSummary): string {
 /** Cartão preto que vira (fatura na frente, limite no verso) + uso do limite. */
 function CardVisual({ card, money }: { card: CardInfo; money: Money }) {
   const pct = card.percentualUsado
+  const gatinhoDe = useGatinhoDaConta()
   return (
     <div className="flex flex-col items-center gap-5 rounded-card border border-border fundo-card p-5 shadow-raised sm:p-6 lg:w-88 lg:shrink-0">
-      <FlipCard card={card} money={money} size={21} />
+      <FlipCard card={card} money={money} size={21} gatinho={gatinhoDe(card.id)} />
       <div className="w-full space-y-1.5">
         <div className="flex items-baseline justify-between gap-2 text-body">
           <span className="font-semibold">

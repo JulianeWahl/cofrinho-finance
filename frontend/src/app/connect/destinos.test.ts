@@ -16,6 +16,7 @@ function conta(p: Partial<Account>): Account {
     limiteDisponivel: null,
     diaFechamento: null,
     diaVencimento: null,
+    gatinho: 2,
     ...p,
   }
 }

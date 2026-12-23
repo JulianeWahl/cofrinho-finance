@@ -158,6 +158,8 @@ export interface Account {
   limiteDisponivel: number | null
   diaFechamento: number | null
   diaVencimento: number | null
+  /** um dos 10 gatinhos dos avatares (1 a 10): o ícone da conta em todo lugar */
+  gatinho: number
 }
 
 export interface Category {

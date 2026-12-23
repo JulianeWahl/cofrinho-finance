@@ -27,6 +27,7 @@ const CONTA: Account = {
   limiteDisponivel: null,
   diaFechamento: null,
   diaVencimento: null,
+  gatinho: 2,
 }
 
 vi.mock('../api/client', async (original) => ({

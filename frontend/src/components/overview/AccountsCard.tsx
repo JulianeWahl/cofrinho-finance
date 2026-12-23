@@ -2,18 +2,11 @@ import type { Account, DisplayCurrency, Moeda, TipoConta } from '../../api/types
 import { useScope } from '../../app/scope'
 import { somaPorMoeda, useConversor } from '../../lib/fx'
 import { href } from '../../lib/router'
-import { CategoryTile } from '../CategoryTile'
+import { GatinhoDaConta } from '../accounts/GatinhoDaConta'
 import { ButtonLink, Card, Money, MoneyList, Progress } from '../ui'
 
 const TIPO: Record<TipoConta, string> = { CORRENTE: 'Conta corrente', POUPANCA: 'Poupança', CARTEIRA: 'Carteira', CARTAO: 'Cartão' }
 const GRUPO_NOME: Record<Moeda, string> = { BRL: 'Reais', EUR: 'Euros', USD: 'Dólares' }
-
-/** Ilustração 3D de cada tipo de conta (as mesmas das categorias). */
-function Figura({ tipo }: { tipo: TipoConta }) {
-  if (tipo === 'CARTAO') return <CategoryTile especial="pagamento-fatura" size="lg" />
-  const icone = tipo === 'POUPANCA' ? 'grafico' : tipo === 'CARTEIRA' ? 'dinheiro' : 'banco'
-  return <CategoryTile icone={icone} size="lg" />
-}
 
 /**
  * Todas as contas da pessoa, sempre, agrupadas por moeda com o total de cada grupo (como o
@@ -98,7 +91,7 @@ function Linha({ a, ativa }: { a: Account; ativa: boolean }) {
       className={`rounded-control border px-2 py-2 ${ativa ? 'border-brand-text/40 bg-fill' : 'border-transparent'}`}
     >
       <div className="flex items-center gap-3">
-        <Figura tipo={a.tipo} />
+        <GatinhoDaConta gatinho={a.gatinho} nome={a.nome} className="size-12" px={48} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-body font-semibold">{a.nome}</p>
           <p className="flex min-w-0 items-center gap-1.5 text-caption font-normal text-text-muted">

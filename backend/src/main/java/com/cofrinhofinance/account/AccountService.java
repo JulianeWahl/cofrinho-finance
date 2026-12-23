@@ -3,8 +3,12 @@ package com.cofrinhofinance.account;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -83,6 +87,7 @@ public class AccountService {
             }
             a = new Account(owner, nome, req.moeda(), saldoInicial, tipo, instituicao);
         }
+        a.setGatinho(req.gatinho() != null ? req.gatinho() : gatinhoLivre(ownerId));
         return AccountResponse.of(accounts.save(a), saldoInicial, saldoInicial);
     }
 
@@ -106,7 +111,42 @@ public class AccountService {
         BigDecimal saldoInicial = req.saldoInicial() == null ? BigDecimal.ZERO : req.saldoInicial();
         String instituicao = StringUtils.hasText(req.instituicao()) ? req.instituicao().trim() : null;
         a.atualizar(nome, saldoInicial, instituicao, req.limite(), req.diaFechamento(), req.diaVencimento());
+        if (req.gatinho() != null) {
+            a.setGatinho(req.gatinho());
+        }
         return get(ownerId, accountId);
+    }
+
+    /** Troca só o gatinho da conta (1 a 10; o controller já validou). */
+    @Transactional
+    public AccountResponse trocarGatinho(Long ownerId, Long accountId, int gatinho) {
+        require(ownerId, accountId).setGatinho(gatinho);
+        return get(ownerId, accountId);
+    }
+
+    /**
+     * Um gatinho sorteado entre os livres: nem o avatar do dono nem o de outra conta dele.
+     * Sem nenhum livre (mais de 9 contas), qualquer um que não seja o avatar.
+     */
+    int gatinhoLivre(Long ownerId) {
+        int avatar = owners.findById(ownerId).map(Owner::getAvatar).orElse(0);
+        Set<Integer> usados = new HashSet<>();
+        for (Account c : accounts.findByOwnerIdOrderByIdAsc(ownerId)) {
+            usados.add(c.getGatinho());
+        }
+        List<Integer> livres = new ArrayList<>();
+        List<Integer> semAvatar = new ArrayList<>();
+        for (int g = 1; g <= Owner.AVATARES; g++) {
+            if (g == avatar) {
+                continue;
+            }
+            semAvatar.add(g);
+            if (!usados.contains(g)) {
+                livres.add(g);
+            }
+        }
+        List<Integer> escolha = livres.isEmpty() ? semAvatar : livres;
+        return escolha.get(ThreadLocalRandom.current().nextInt(escolha.size()));
     }
 
     /**

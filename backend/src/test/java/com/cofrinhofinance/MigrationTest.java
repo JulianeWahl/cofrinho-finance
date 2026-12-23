@@ -230,6 +230,35 @@ class MigrationTest {
                 .containsExactly("a@x.com ADMIN true", "b@x.com USER true");
     }
 
+    @Test
+    void v19DaUmGatinhoAsContasQueJaExistemSemOAvatarESemRepetir() throws Exception {
+        String db = novoBanco();
+        flyway(db, "18").migrate();
+        // A com avatar 3 e 11 contas (mais que os 9 gatinhos livres); B com avatar 7 e 2 contas
+        exec(db, """
+                INSERT INTO owner (nome, email, senha_hash, avatar) VALUES ('A', 'a@x.com', 'h', 3), ('B', 'b@x.com', 'h', 7);
+                INSERT INTO account (owner_id, nome, moeda) SELECT 1, 'A' || n, 'BRL' FROM generate_series(1, 11) AS n;
+                INSERT INTO account (owner_id, nome, moeda) VALUES (2, 'B1', 'EUR'), (2, 'B2', 'USD');
+                """);
+        flyway(db).migrate();
+
+        // ninguém ficou sem gatinho, todos de 1 a 10, nunca o do avatar do dono
+        assertThat(query(db, "SELECT count(*)::text FROM account WHERE gatinho IS NULL OR gatinho NOT BETWEEN 1 AND 10"))
+                .containsExactly("0");
+        assertThat(query(db, "SELECT count(*)::text FROM account a JOIN owner o ON o.id = a.owner_id WHERE a.gatinho = o.avatar"))
+                .containsExactly("0");
+        // as 9 primeiras de A usam os 9 gatinhos livres, sem repetir; B não repete
+        assertThat(query(db, "SELECT count(DISTINCT gatinho)::text FROM (SELECT gatinho FROM account WHERE owner_id = 1"
+                + " ORDER BY id LIMIT 9) x")).containsExactly("9");
+        assertThat(query(db, "SELECT count(DISTINCT gatinho)::text FROM account WHERE owner_id = 2")).containsExactly("2");
+        // nada apagado
+        assertThat(query(db, "SELECT count(*)::text FROM account")).containsExactly("13");
+        // fora de 1 a 10 o banco recusa; sem informar, nasce com um válido
+        assertRecusa(db, "UPDATE account SET gatinho = 11 WHERE id = 1");
+        exec(db, "INSERT INTO account (owner_id, nome, moeda) VALUES (2, 'B3', 'BRL')");
+        assertThat(query(db, "SELECT (gatinho BETWEEN 1 AND 10)::text FROM account WHERE nome = 'B3'")).containsExactly("true");
+    }
+
     // ------------------------------------------------------------------ apoio
 
     private static int contador;

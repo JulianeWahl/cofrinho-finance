@@ -435,6 +435,19 @@
   box-shadow: 0 0 80px -16px var(--color-heroi-brilho);
 }
 
+/*
+ * Valor do card herói do Panorama: um pouco maior que o "hero" e sempre numa linha só.
+ * O tamanho acompanha a largura do card (@container) e o número de caracteres do valor
+ * (--digitos, posto pelo componente): no máximo 4rem, no mínimo o h1 (celular estreito).
+ */
+@utility valor-heroi {
+  font-size: clamp(var(--text-h1), calc(150cqi / var(--digitos, 12)), 4rem);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
 /* durações nomeadas (respeitam prefers-reduced-motion) */
 @utility duration-fast {
   transition-duration: var(--motion-fast);

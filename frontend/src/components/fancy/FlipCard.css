@@ -55,6 +55,15 @@
   height: 1.25em;
 }
 
+/* o gatinho do cartão: canto de baixo à direita, onde ficaria a bandeira */
+.cf-flip-gatinho {
+  position: absolute;
+  right: 1.1em;
+  bottom: 0.9em;
+  width: 2.4em;
+  height: 2.4em;
+}
+
 .cf-flip-number {
   position: absolute;
   font-weight: bold;
