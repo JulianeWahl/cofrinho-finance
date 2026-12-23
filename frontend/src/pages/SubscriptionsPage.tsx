@@ -7,7 +7,7 @@ import type { DetectResult, Moeda, Periodicidade, Subscription } from '../api/ty
 import { useScope } from '../app/scope'
 import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field, TextInput } from '../components/forms'
 import { IconCheck, IconPlus, IconRepeat, IconSearch, IconCalendar, IconCoins } from '../components/icons'
-import { Badge, Button, Card, EmptyState, ErrorState, Money, MoneyList, PageHeader, QueryState, Segmented, Skeleton, Stat, useToast } from '../components/ui'
+import { Badge, Button, Card, Faixa, EmptyState, ErrorState, Money, MoneyList, PageHeader, QueryState, Segmented, Skeleton, Stat, useToast } from '../components/ui'
 import { somaPorMoeda, useConversor, useMoney } from '../lib/fx'
 import { quandoCobra, resultadoDaBusca } from '../lib/assinaturas'
 import { formatDayMonth, formatMoney, parseMoney } from '../lib/money'
@@ -74,11 +74,11 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
         query={list}
         loading={
           <div className="space-y-5" aria-busy>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Faixa>
               {[0, 1, 2, 3].map((i) => (
                 <Stat key={i} label="" value="" loading />
               ))}
-            </div>
+            </Faixa>
             <Skeleton className="h-64 w-full rounded-card" />
           </div>
         }
@@ -140,7 +140,7 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
   return (
     <>
       {display && <ConvertedNote moedas={moedasDoEscopo} para={display} />}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Faixa>
         <Stat icon={IconRepeat} label="Por mês" value={<MoneyList totais={mensal} />} hint="anuais contam ÷ 12" />
         <Stat
           icon={IconCalendar}
@@ -150,7 +150,7 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
         />
         <Stat icon={IconCheck} label="Ativas" value={ativas.length} hint={pausadas.length ? `${pausadas.length} pausadas` : 'nenhuma pausada'} />
         <Stat icon={IconCoins} label="Média por serviço" value={ativas.length ? <MoneyList totais={media} /> : <span className="text-text-muted">Sem assinaturas</span>} hint="por mês" />
-      </div>
+      </Faixa>
 
       {erro ? <ErrorState error={erro} /> : null}
 

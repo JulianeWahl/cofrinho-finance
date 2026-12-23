@@ -7,7 +7,7 @@ import type { Installment } from '../api/types'
 import { useScope } from '../app/scope'
 import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field, TextInput } from '../components/forms'
 import { IconCalendar, IconCheck, IconInstallments, IconPlus, IconTrash, IconWallet } from '../components/icons'
-import { Badge, Button, Card, Empty, EmptyState, IconButton, Money, MoneyList, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
+import { Badge, Button, Card, Faixa, Empty, EmptyState, IconButton, Money, MoneyList, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
 import { somaPorMoeda, useConversor, useMoney } from '../lib/fx'
 import { formatDate, formatMoney, parseMoney } from '../lib/money'
 import { monthLabel, todayIso } from '../lib/month'
@@ -21,7 +21,7 @@ export function InstallmentsPage() {
   return (
     <>
       <PageHeader
-        title="Parcelamentos"
+        title="Parcelas"
         subtitle="Compras parceladas e quanto ainda falta."
         actions={
           <Button variant="primary" icon={IconPlus} onClick={() => setNovo(true)}>
@@ -89,11 +89,11 @@ function InstallmentsContent({ onNovo }: { onNovo: () => void }) {
 function CarregandoParcelas() {
   return (
     <div className="space-y-5" aria-busy>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Faixa>
         {[0, 1, 2, 3].map((i) => (
           <Stat key={i} label="" value="" loading />
         ))}
-      </div>
+      </Faixa>
       <Skeleton className="h-64 w-full rounded-card" />
     </div>
   )
@@ -134,7 +134,7 @@ function Conteudo({
   return (
     <>
       {moedaNota}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Faixa>
         <Stat icon={IconWallet} label="Ainda falta pagar" value={<MoneyList totais={restante} />} hint={`${ativos.length} em andamento`} />
         <Stat icon={IconInstallments} label="Por mês" value={<MoneyList totais={porMes} />} hint="soma das parcelas ativas" />
         <Stat
@@ -151,7 +151,7 @@ function Conteudo({
           value={fim ? <span className="first-letter:uppercase">{monthLabel(fim.slice(0, 7))}</span> : <span className="text-text-muted">Já está livre</span>}
           hint={fim ? 'última parcela' : 'sem parcelas'}
         />
-      </div>
+      </Faixa>
 
       <Card
         title="Suas compras"

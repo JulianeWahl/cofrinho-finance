@@ -13,7 +13,7 @@ export { Empty, EmptyState, ErrorState, QueryState, Skeleton, Spin, Spinner } fr
 export type { QueryLike } from './Feedback'
 export { Field, inputClass, Segmented, Select, TextInput } from './Field'
 export { Money, MoneyList } from './Money'
-export { Progress, Stat } from './Stat'
+export { Faixa, Progress, Stat } from './Stat'
 export type { StatTone } from './Stat'
 export { ToastProvider, useToast, useToastSeHouver } from './Toast'
 export type { ToastOptions, ToastTone } from './Toast'
