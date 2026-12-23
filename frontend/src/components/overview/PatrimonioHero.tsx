@@ -57,7 +57,7 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
     <section aria-labelledby="patrimonio-titulo" className={MOLDURA}>
       {cabecalho(
         'Soma das contas, sem os cartões.' +
-          (p.inclui.length > 0 ? ` Convertido pela ${descreverCotacao(rates.data?.fonte, rates.data?.date)}, só para exibição.` : ''),
+          (p.inclui.length > 0 ? ` Convertido pela ${descreverCotacao(rates.data?.fonte, rates.data?.date)}, só para exibição; cada lançamento continua na moeda da sua conta.` : ''),
       )}
       <p className="mt-1 text-display tabular-nums lg:text-hero">
         <Money value={p.total} currency={p.moeda} />

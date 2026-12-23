@@ -97,6 +97,14 @@ describe('Uma moeda por vez', () => {
     expect(card.textContent).toMatch(/US\$\s250,00/)
   })
 
+  it('conversão ligada: nenhum aviso "Tudo em…" na Visão geral; a cotação fica só no ⓘ do Patrimônio', async () => {
+    localStorage.setItem('cf.converter', JSON.stringify('BRL'))
+    abrir()
+    const info = await screen.findByRole('button', { name: 'Como o patrimônio é calculado' })
+    await waitFor(() => expect(document.getElementById(info.getAttribute('aria-describedby')!)?.textContent).toMatch(/Convertido pela/))
+    expect(screen.queryByText(/Tudo em BRL/)).toBeNull()
+  })
+
   it('card "Suas contas": a conta do filtro em destaque; saldo negativo em vermelho com "−"', async () => {
     contas = [conta(1, 'Conta corrente', 'BRL', 16900), conta(2, 'Conta em euro', 'EUR', -80)]
     localStorage.setItem('cf.conta', JSON.stringify(2))

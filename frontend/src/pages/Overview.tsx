@@ -33,7 +33,7 @@ import { currentMonth, monthRange, todayIso } from '../lib/month'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
 import { primeiroNome } from '../lib/nome'
 import { usePersistentState } from '../lib/usePersistentState'
-import { ConvertedNote, NoAccounts, ScopeGate } from './common'
+import { NoAccounts, ScopeGate } from './common'
 
 function saudacao(d = new Date()): string {
   const h = d.getHours()
@@ -154,11 +154,11 @@ function OverviewContent({ mes }: { mes: string }) {
     <>
       {/* o foco: patrimônio grande à esquerda, o que o cofrinho notou à direita */}
       <div className="grid gap-5 lg:grid-cols-5 lg:items-stretch">
-        <div className="flex flex-col gap-3 lg:col-span-3">
+        {/* os detalhes da conversão ficam só no ⓘ do Patrimônio */}
+        <div className="flex flex-col lg:col-span-3">
           <div className="flex-1">
             <PatrimonioHero accounts={accounts} />
           </div>
-          {display && <ConvertedNote moedas={moedasDoEscopo} para={display} />}
         </div>
         <div className="lg:col-span-2">
           <ListaDeAvisos query={insights} />
