@@ -46,7 +46,7 @@ export function FaixaDeNumeros({
   return (
     <section aria-label="Números do mês" className="space-y-3">
       {falhas.length > 0 && <ErrorState error={falhas[0].error} onRetry={recarregar} />}
-      <div className="grid grid-cols-2 overflow-hidden rounded-card border border-border bg-surface shadow-raised lg:grid-cols-4">
+      <div className="grid grid-cols-2 overflow-hidden rounded-card border border-border fundo-card shadow-raised lg:grid-cols-4">
         <Celula
           posicao={0}
           icon={IconWallet}

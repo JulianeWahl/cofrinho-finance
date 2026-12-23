@@ -14,8 +14,9 @@ fora do `index.css`, nada de classe arbitrária do Tailwind, escala de texto fec
 1. **Um ponto de foco por área.** Cada bloco tem uma coisa principal (um número, um aviso, um gráfico);
    o resto fica menor e mais apagado.
 2. **Respiro.** Mais espaço entre blocos do que dentro deles. Espaço resolve hierarquia antes de cor ou borda.
-3. **Contenção.** Nada de patinhas, brilhos, ondas ou gradientes decorativos. O mascote 3D só nos lugares
-   grandes (entrada, vazios, erro, tour).
+3. **Contenção.** Nada de patinhas, ondas ou enfeites. O mascote 3D só nos lugares grandes (entrada,
+   vazios, erro, tour). A única exceção é o **fundo mesclado** (seção 2.1, decisão de 2026-12-23): degradês
+   muito sutis, nunca atrás de texto com contraste abaixo de 4,5:1.
 4. **Cor com função.** Rosa só em ação e destaque (botão principal, aba ativa, link, item ativo).
    Dourado só em detalhe mínimo (a moeda do gatinho). Verde e vermelho só para dinheiro e variação,
    sempre com sinal.
@@ -25,16 +26,34 @@ fora do `index.css`, nada de classe arbitrária do Tailwind, escala de texto fec
 
 | Camada | Escuro | Claro | Uso |
 |---|---|---|---|
-| `bg` | gray-950 (#0e0e11) | gray-50 | fundo da página, liso (sem brilho) |
-| `surface` | gray-900 (#16161a) | branco | cards, faixa de números, lista de avisos |
+| `bg` | gray-950 (#0e0e11) | gray-50 | cor de base da página (com o fundo mesclado por cima) |
+| `surface` | gray-900 (#16161a) | branco | superfícies lisas (menus, janelas, campos) |
+| `card-topo` → `card-base` | gray-850 → entre 900 e 950 | branco → quase gray-50 | degradê dos cards |
 | `surface-raised` | gray-850 | branco | item em destaque dentro de um card (aviso principal, cartão) |
 | `border` | gray-750 | gray-200 | contorno de card (1px) e divisórias finas |
 
-- **Card** = `surface` + `border` 1px + `radius-card` (20px). Sombra só no claro (`shadow-raised`);
-  no escuro, a borda já separa.
+- **Card** = `fundo-card` (degradê vertical leve, mais claro em cima) + `border` 1px + `radius-card`
+  (20px). Sombra só no claro (`shadow-raised`); no escuro, a borda já separa.
 - **Divisória fina**: 1px `border`, vertical entre números de uma faixa e horizontal entre linhas de lista.
   Não vai até a borda do card: para no padding (inset).
-- **Sem gradiente de fundo.** O brilho colorido da saudação atual (`glow-*`) sai.
+### 2.1 Fundo mesclado (vale em todas as telas)
+
+- **Página** (`fundo-mesclado`, no `body`): sobre `bg`, duas manchas radiais muito leves, fixas ao rolar.
+  Rosa (`brand-500`, 9% no claro e 11% no escuro) no canto de cima à esquerda; roxo (`cat-7`, 7% e 10%)
+  no canto de baixo à direita. No claro fica branco com um toque rosado nos cantos.
+- **Card herói** (`card-heroi`, só o Patrimônio do Panorama): acabamento do gráfico 7D/1M. Degradê interno
+  (`heroi-topo` → `heroi-base`), brilho rosa em cima à esquerda, borda de 1,5px que clareia para baixo
+  e halo rosa leve em volta. É o **único** card com brilho forte.
+- **Demais cards** (`fundo-card`): degradê vertical bem leve e borda fina de 1px. Sem brilho.
+- **Contraste**: todo texto sobre esses fundos tem ≥ 4,5:1 (medido no Patrimônio: menor valor 5,1:1).
+- Com cores forçadas (Windows), os degradês somem sozinhos e ficam cores do sistema.
+
+### 2.2 Equilíbrio de colunas
+
+- Duas colunas lado a lado têm a **mesma altura** (`items-stretch`). Se um lado tem menos conteúdo,
+  ele fica num card que ocupa a altura toda, com o conteúdo centralizado na vertical. Nada de buraco
+  embaixo de um bloco solto.
+- Entre blocos da página: 20px (`space-y-5`), inclusive entre o cabeçalho e o primeiro bloco.
 
 ## 3. Espaçamento (base 4px)
 
@@ -88,13 +107,15 @@ acessibilidade (axe) e entrada na vitrine (`dev/VitrineTela`).
 ### 6.2 Número-herói (`NumeroHeroi`)
 - Rótulo `title` `text-muted` com ícone de ajuda opcional; valor `hero`; linha de apoio `body`
   ("Você também tem € 8.398,48 · ver em €", o link em rosa).
-- Sem card no computador (fica solto à esquerda, é o foco); no celular dentro de card.
+- No card herói (`card-heroi`), da altura da coluna de avisos, com o conteúdo centralizado na vertical.
 
 ### 6.3 Faixa de números (`FaixaDeNumeros`)
 - Um card só, com N células separadas por divisórias verticais finas.
 - Célula: ícone 16px `text-muted` (não rosa) + rótulo `caption`; valor `title` embaixo.
 - Celular: grade 2×2 com divisória vertical e horizontal.
 - Substitui o `OverviewKpis` (4 cards soltos).
+- "Limite disponível" soma os mesmos cartões do bloco Cartões (os da moeda da aba), qualquer que seja
+  o filtro de conta: os dois números nunca se contradizem.
 
 ### 6.4 Lista de avisos com seta (`ListaDeAvisos`)
 - Aviso principal em `surface-raised`: ícone em quadradinho suave (verde, vermelho ou neutro conforme o
@@ -155,7 +176,7 @@ acessibilidade (axe) e entrada na vitrine (`dev/VitrineTela`).
 | `OverviewKpis` (4 cards) | `FaixaDeNumeros` |
 | `InsightHero` | `ListaDeAvisos` |
 | `PatrimonioHero` | `NumeroHeroi` |
-| Brilho colorido da saudação (`glow-*`) | sai; fundo liso |
+| Brilho colorido da saudação (`glow-*`) | sai; no lugar, o fundo mesclado (2.1) |
 | `BottomBar` (4 seções) | `BarraDeBaixo` (5 posições com "+" e "Mais") |
 | `Select` nativo (2 lugares) | menu do design system (`Menu`) |
 | `checkbox` solto (Importar, Extrato, Reserva) | `Switch` para ligar/desligar; `Checkbox` desenhado para seleção em lista |
@@ -166,6 +187,9 @@ acessibilidade (axe) e entrada na vitrine (`dev/VitrineTela`).
 
 - **Muda**: `--text-hero` 2.6875rem → 3.5rem (altura de linha 1.05).
 - **Sai** (no fim do Panorama): `--color-glow-*` e `--color-glass`, se nada mais usar.
+- **Novos (fundo mesclado)**: `--color-mescla-rosa`, `--color-mescla-roxo`, `--color-card-topo`, `--color-card-base`,
+  `--color-heroi-topo`, `--color-heroi-base`, `--color-heroi-borda`, `--color-heroi-brilho` e as utilidades
+  `fundo-mesclado`, `fundo-card` e `card-heroi`.
 - **Novos**: `--spacing-barra-de-baixo` (altura da barra do celular, para o conteúdo não ficar embaixo dela).
 - Rosa da marca: **continua** `brand-600` no claro e `brand-400` no escuro (ver conflito 4).
 
@@ -193,4 +217,4 @@ Todos aprovados como abaixo (decisões de 2026-12-22).
 | 11 | Ícones rosa na faixa de números | `text-muted` (rosa só em ação e destaque) |
 | 12 | Texto de 10–11px nos blocos do celular | mínimo `caption` (12px) |
 | 13 | "Cofrinho" com C maiúsculo e sem o subtítulo no menu | **Aprovado**: "Cofrinho" com C maiúsculo, sem subtítulo no menu (o slogan fica no login) |
-| 14 | Brilho rosado no topo do fundo | fundo liso (regra de contenção) |
+| 14 | Brilho rosado no topo do fundo | **Mudou em 2026-12-23**: fundo mesclado sutil (seção 2.1) |

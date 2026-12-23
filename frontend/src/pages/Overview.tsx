@@ -31,6 +31,7 @@ import { useConversor, useMoney } from '../lib/fx'
 import type { Convertido } from '../lib/fx'
 import { currentMonth, monthRange, todayIso } from '../lib/month'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
+import { primeiroNome } from '../lib/nome'
 import { usePersistentState } from '../lib/usePersistentState'
 import { ConvertedNote, NoAccounts, ScopeGate } from './common'
 
@@ -41,7 +42,7 @@ function saudacao(d = new Date()): string {
 
 export function Overview() {
   const me = useMe(true)
-  const nome = me.data?.nome.split(' ')[0]
+  const nome = primeiroNome(me.data?.nome)
   const query = useRouteQuery()
   const atual = currentMonth()
   const pedido = query.get('mes')
@@ -117,13 +118,12 @@ function OverviewContent({ mes }: { mes: string }) {
   const installments = useInstallments()
   const subscriptions = useSubscriptions()
 
-  const idsDoEscopo = new Set(contasDoEscopo.map((a) => a.id))
   const todosCartoes = cards.data ?? []
   // uma moeda por vez: só os cartões da aba (convertendo, todos)
   const cartoesDaTela = display ? todosCartoes : todosCartoes.filter((c) => c.moeda === aba)
-  const cartoes = todosCartoes.filter((c) => idsDoEscopo.has(c.id))
-  // números do mês numa moeda só: a dos gráficos (convertendo, com "Tudo em")
-  const cartoesKpi = cartoes.flatMap((c) => {
+  // "Limite disponível" soma os mesmos cartões do bloco Cartões (os da moeda da aba),
+  // numa moeda só: a dos gráficos (convertendo, com "Tudo em")
+  const cartoesKpi = cartoesDaTela.flatMap((c) => {
     const limite = conv(c.limite, c.moeda)
     if (limite.currency !== moeda) return []
     return [{ ...c, limite: limite.value, disponivel: conv(c.disponivel, c.moeda).value }]
@@ -153,9 +153,11 @@ function OverviewContent({ mes }: { mes: string }) {
   return (
     <>
       {/* o foco: patrimônio grande à esquerda, o que o cofrinho notou à direita */}
-      <div className="grid gap-5 lg:grid-cols-5 lg:items-start lg:gap-8">
-        <div className="space-y-3 lg:col-span-3 lg:pt-2">
-          <PatrimonioHero accounts={accounts} />
+      <div className="grid gap-5 lg:grid-cols-5 lg:items-stretch">
+        <div className="flex flex-col gap-3 lg:col-span-3">
+          <div className="flex-1">
+            <PatrimonioHero accounts={accounts} />
+          </div>
           {display && <ConvertedNote moedas={moedasDoEscopo} para={display} />}
         </div>
         <div className="lg:col-span-2">

@@ -23,7 +23,7 @@ export function Card({
   className?: string
 }) {
   return (
-    <section className={`rounded-card border border-border bg-surface shadow-raised ${paddings[padding]} ${className}`}>
+    <section className={`rounded-card border border-border fundo-card shadow-raised ${paddings[padding]} ${className}`}>
       {(title || action) && (
         <header className={`mb-4 flex flex-wrap items-start justify-between gap-2 ${padding === 'none' ? 'px-5 pt-5 sm:px-6 sm:pt-6' : ''}`}>
           <div className="min-w-0">

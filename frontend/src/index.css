@@ -191,6 +191,16 @@
   --color-tile-cinza: var(--color-gray-100);
   /* fundinho claro atrás das ilustrações 3D das categorias (claro nos dois temas) */
   --color-fundo-ilustracao: var(--color-gray-100);
+
+  /* fundo mesclado: manchas de cor muito leves nos cantos da página e degradê dos cards */
+  --color-mescla-rosa: color-mix(in oklab, var(--color-brand-500) 9%, transparent);
+  --color-mescla-roxo: color-mix(in oklab, var(--color-cat-7-light) 7%, transparent);
+  --color-card-topo: var(--color-white);
+  --color-card-base: color-mix(in oklab, var(--color-white) 70%, var(--color-gray-50));
+  --color-heroi-topo: color-mix(in oklab, var(--color-brand-500) 7%, var(--color-white));
+  --color-heroi-base: var(--color-white);
+  --color-heroi-borda: color-mix(in oklab, var(--color-brand-500) 35%, var(--color-gray-200));
+  --color-heroi-brilho: color-mix(in oklab, var(--color-brand-500) 16%, transparent);
   --color-on-tile-cinza: var(--color-gray-600);
 
   /* tipografia: Inter, escala 1,25 a partir de 14px */
@@ -344,6 +354,15 @@
   --color-on-tile-roxo: color-mix(in oklab, var(--color-cat-7-dark) 72%, var(--color-white));
   --color-tile-cinza: var(--color-gray-800);
   --color-fundo-ilustracao: color-mix(in oklab, var(--color-white) 90%, var(--color-gray-900));
+
+  --color-mescla-rosa: color-mix(in oklab, var(--color-brand-500) 11%, transparent);
+  --color-mescla-roxo: color-mix(in oklab, var(--color-cat-7-dark) 10%, transparent);
+  --color-card-topo: var(--color-gray-850);
+  --color-card-base: color-mix(in oklab, var(--color-gray-900) 60%, var(--color-gray-950));
+  --color-heroi-topo: color-mix(in oklab, var(--color-brand-500) 10%, var(--color-gray-850));
+  --color-heroi-base: var(--color-gray-950);
+  --color-heroi-borda: color-mix(in oklab, var(--color-gray-975) 40%, transparent);
+  --color-heroi-brilho: color-mix(in oklab, var(--color-brand-400) 22%, transparent);
   --color-on-tile-cinza: var(--color-gray-300);
 
   /* no escuro a sombra some no fundo: um brilho de 1px no topo marca a borda de cima */
@@ -376,7 +395,7 @@
   }
 
   body {
-    @apply bg-bg text-text antialiased;
+    @apply fundo-mesclado text-text antialiased;
     font-family: var(--font-sans);
     /* Inter: algarismos tabulares em todo o app (valores sempre alinhados) */
     font-variant-numeric: tabular-nums;
@@ -415,6 +434,32 @@
     forced-color-adjust: none;
     background: CanvasText;
   }
+}
+
+/*
+ * Fundo mesclado (docs/design-padrao.md): a página tem duas manchas de cor bem leves nos
+ * cantos (rosa em cima à esquerda, roxo embaixo à direita), fixas ao rolar. Os cards têm um
+ * degradê vertical leve (mais claro em cima) e borda fina; o card herói (Patrimônio) tem o
+ * acabamento do gráfico 7D/1M: brilho interno rosa, borda luminosa e halo.
+ */
+@utility fundo-mesclado {
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(48rem 36rem at 0% 0%, var(--color-mescla-rosa), transparent 70%),
+    radial-gradient(44rem 34rem at 100% 100%, var(--color-mescla-roxo), transparent 70%);
+  background-attachment: fixed;
+}
+@utility fundo-card {
+  background-color: var(--color-card-base);
+  background-image: linear-gradient(to bottom, var(--color-card-topo), var(--color-card-base));
+}
+@utility card-heroi {
+  border: 1.5px solid transparent;
+  background:
+    radial-gradient(ellipse 80% 70% at 25% 0%, var(--color-heroi-brilho), transparent 70%) padding-box,
+    linear-gradient(to bottom, var(--color-heroi-topo), var(--color-heroi-base)) padding-box,
+    linear-gradient(to top, var(--color-heroi-borda), color-mix(in oklab, var(--color-heroi-borda) 15%, transparent)) border-box;
+  box-shadow: 0 0 80px -16px var(--color-heroi-brilho);
 }
 
 /* durações nomeadas (respeitam prefers-reduced-motion) */

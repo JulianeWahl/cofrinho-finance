@@ -36,7 +36,7 @@ export function ListaDeAvisos({ query }: { query: QueryLike<Insights> }) {
     <QueryState
       query={query}
       loading={
-        <div className="rounded-card border border-border bg-surface-raised p-5" aria-hidden>
+        <div className="rounded-card border border-border fundo-card p-5" aria-hidden>
           <Skeleton className="h-4 w-32" />
           <div className="mt-3">
             <Skeleton className="h-5 w-3/4" />
@@ -69,7 +69,7 @@ function Conteudo({ data }: { data: Insights }) {
 
   return (
     <section aria-label="O cofrinho notou" className="space-y-3">
-      <Alvo rota={rotaDoAviso(destaque.codigo)} className="flex gap-4 rounded-card border border-border bg-surface-raised p-5">
+      <Alvo rota={rotaDoAviso(destaque.codigo)} className="flex gap-4 rounded-card border border-border fundo-card p-5">
         <span className={`flex size-11 shrink-0 items-center justify-center rounded-control ${t.tile}`}>
           <Icone className="size-5" aria-hidden />
           <span className="sr-only">{t.label}:</span>
@@ -100,7 +100,7 @@ function Linha({ insight, sozinha }: { insight: Insight; sozinha: boolean }) {
     <li className={sozinha ? 'col-span-2 lg:col-span-1' : ''}>
       <Alvo
         rota={rotaDoAviso(insight.codigo)}
-        className="flex h-full gap-3 rounded-card border border-border bg-surface p-3 lg:rounded-control lg:border-0 lg:bg-transparent lg:px-2 lg:py-3"
+        className="flex h-full gap-3 rounded-card border border-border fundo-card p-3 lg:rounded-control lg:border-0 lg:bg-none lg:bg-transparent lg:px-2 lg:py-3"
       >
         <Icone className="mt-0.5 size-4 shrink-0 text-text-muted" aria-hidden />
         <span className="sr-only">{t.label}:</span>

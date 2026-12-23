@@ -6,8 +6,11 @@ import { HideValuesButton } from '../HideValuesButton'
 import { Money } from '../ui'
 import { VoceTambemTem } from './VoceTambemTem'
 
-/** No celular num card; no computador solto, sem moldura: é o foco da tela. */
-const MOLDURA = 'rounded-card border border-border bg-surface p-5 shadow-raised lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none'
+/**
+ * O card herói: o único com brilho (acabamento do gráfico 7D/1M). Ocupa a altura da coluna
+ * de avisos ao lado e centraliza o conteúdo na vertical, para os dois lados ficarem iguais.
+ */
+const MOLDURA = 'card-heroi flex h-full flex-col justify-center rounded-panel p-5 sm:p-6 lg:px-8 lg:py-7'
 
 const NOME_PLURAL: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros', USD: 'dólares' }
 
