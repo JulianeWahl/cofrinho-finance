@@ -34,7 +34,7 @@ export function ConvitesECadastro() {
 function ModoDoCadastro() {
   const cadastro = useAdminCadastro()
   const mudar = useAcaoAdmin<{ modo: ModoCadastro }>('PUT', () => '/admin/cadastro', {
-    salvo: (_, b) => `Cadastro agora: ${MODOS.find((m) => m.value === b.modo)?.label.toLowerCase()}.`,
+    salvo: (_, b) => `Cadastro ${MODOS.find((m) => m.value === b.modo)?.label.toLowerCase()}.`,
   })
 
   return (

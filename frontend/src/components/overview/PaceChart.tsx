@@ -25,7 +25,6 @@ export function PaceChart({ query, money }: { query: QueryLike<SpendingPace>; mo
     <Card
       title="Ritmo de gastos"
       subtitle={data ? `Acumulado até o dia ${data.diaReferencia}, comparado com ${anterior}` : undefined}
-      className="h-full"
     >
       <QueryState
         query={query}
@@ -58,8 +57,8 @@ function Pace({ data, money, anterior }: { data: SpendingPace; money: MoneyFx; a
   const menos = data.diferenca < 0
   const Seta = menos ? IconTrendDown : IconTrendUp
   const resumo =
-    `Até o dia ${data.diaReferencia} foram ${formatMoney(money.value(data.totalAtual), cur)} em gastos; ` +
-    `no mesmo ponto de ${anterior}, ${formatMoney(money.value(data.totalAnteriorAteDia), cur)}.`
+    `Até o dia ${data.diaReferencia} foram ${formatMoney(money.value(data.totalAtual), cur)} em gastos. ` +
+    `No mesmo ponto de ${anterior}, foram ${formatMoney(money.value(data.totalAnteriorAteDia), cur)}.`
 
   return (
     <figure>
@@ -144,7 +143,7 @@ function Pace({ data, money, anterior }: { data: SpendingPace; money: MoneyFx; a
       </div>
 
       <ChartTable
-        caption={`Gasto acumulado por dia: este mês e ${anterior}`}
+        caption={`Gasto acumulado por dia, este mês e ${anterior}`}
         columns={[
           { key: 'dia', label: 'Dia' },
           { key: 'a', label: 'Este mês', numeric: true },

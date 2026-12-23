@@ -7,7 +7,7 @@ import { contagem, erroValor, LIMITES, temErro } from '../../lib/limites'
 import { parseMoney } from '../../lib/money'
 import { currentMonth } from '../../lib/month'
 import { IconPicker } from '../forms'
-import { DialogForm, Field, Segmented, TextInput } from '../ui'
+import { DialogForm, Field, MoneyInput, Segmented, TextInput } from '../ui'
 
 /** Criar ou editar um pote. No pote Reserva só mudam nome, ícone e prazo. */
 export function PoteForm({ pote, reserva = false, onDone, onCancel }: { pote?: Pote; reserva?: boolean; onDone: () => void; onCancel: () => void }) {
@@ -76,7 +76,7 @@ export function PoteForm({ pote, reserva = false, onDone, onCancel }: { pote?: P
             />
           </div>
           <Field label="Meta" error={erros.meta}>
-            <TextInput required inputMode="decimal" aria-invalid={!!erros.meta} value={meta} onChange={(e) => setMeta(e.target.value)} placeholder="3.000,00" />
+            <MoneyInput required aria-invalid={!!erros.meta} placeholder="3.000,00" value={meta} onChange={setMeta} />
           </Field>
         </div>
       )}

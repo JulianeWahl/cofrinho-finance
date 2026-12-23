@@ -138,8 +138,8 @@ public class OpenFinanceService {
         Account account = accounts.require(ownerId, accountId);
         if (alvo.isCartao() != account.isCartao()) {
             throw new BusinessException(alvo.isCartao()
-                    ? "\"" + alvo.getNome() + "\" é um cartão: ligue a um cartão do cofrinho."
-                    : "\"" + alvo.getNome() + "\" é uma conta: ligue a uma conta do cofrinho (não a um cartão).");
+                    ? "\"" + alvo.getNome() + "\" é um cartão. Ligue a um cartão do cofrinho."
+                    : "\"" + alvo.getNome() + "\" é uma conta. Ligue a uma conta do cofrinho, não a um cartão.");
         }
         if (alvo.getMoeda() != null && !alvo.getMoeda().equalsIgnoreCase(account.getMoeda().name())) {
             throw new BusinessException("\"" + alvo.getNome() + "\" é em " + alvo.getMoeda() + ", mas \""
@@ -171,7 +171,7 @@ public class OpenFinanceService {
         } else if ("WAITING_USER_INPUT".equals(item.status())) {
             avisos.add("O banco está pedindo uma confirmação (token). Reconecte para concluir.");
         } else if ("UPDATING".equals(item.status())) {
-            avisos.add("A Pluggy ainda está buscando dados no banco; o que chegar depois entra na próxima sincronização.");
+            avisos.add("A Pluggy ainda está buscando dados no banco. O que chegar depois entra na próxima sincronização.");
         }
 
         LocalDate hoje = LocalDate.now(clock);
@@ -204,7 +204,7 @@ public class OpenFinanceService {
                     r.parecidas(), r.jaExistiam()));
         }
         if (resultado.isEmpty()) {
-            avisos.add("Nenhuma conta ligada: escolha qual conta do cofrinho recebe cada conta do banco.");
+            avisos.add("Nenhuma conta ligada. Escolha qual conta do cofrinho recebe cada conta do banco.");
         }
         Integer investidos = sincronizarInvestimentos(ownerId, c, avisos);
         c.sincronizado(Instant.now(clock));
@@ -217,7 +217,7 @@ public class OpenFinanceService {
         try {
             doBanco = pluggy.investments(c.getItemId());
         } catch (BusinessException | NotFoundException e) {
-            avisos.add("Não consegui buscar os investimentos agora; os que já estavam aqui ficam como estavam.");
+            avisos.add("Não consegui buscar os investimentos agora. Os que já estavam aqui ficam como estavam.");
             return null;
         }
         return investimentos.sincronizar(ownerId, c.getId(), doBanco.stream()

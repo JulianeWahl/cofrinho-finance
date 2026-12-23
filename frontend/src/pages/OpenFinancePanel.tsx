@@ -37,7 +37,7 @@ export function OpenFinancePanel() {
           <div className="space-y-3 text-left">
             <p>
               O cofrinho usa a <strong>Pluggy</strong> (Open Finance) para buscar os lançamentos direto do banco. Você faz login
-              no banco dentro da janela da Pluggy: <strong>o cofrinho nunca vê a sua senha</strong>.
+              no banco dentro da janela da Pluggy, e <strong>o cofrinho nunca vê a sua senha</strong>.
             </p>
             <ol className="list-decimal space-y-1 pl-5">
               <li>
@@ -74,7 +74,7 @@ export function OpenFinancePanel() {
         <ul className="grid gap-2 text-caption text-text-muted sm:grid-cols-3">
           <li className="flex gap-2">
             <IconLock className="size-4 shrink-0 text-brand-text" />
-            Login feito na janela da Pluggy; o cofrinho não vê nem guarda a sua senha.
+            O login é feito na janela da Pluggy. O cofrinho não vê nem guarda a sua senha.
           </li>
           <li className="flex gap-2">
             <IconLink className="size-4 shrink-0 text-brand-text" />
@@ -82,12 +82,12 @@ export function OpenFinancePanel() {
           </li>
           <li className="flex gap-2">
             <IconTrash className="size-4 shrink-0 text-brand-text" />
-            Desconectar apaga o acesso na Pluggy; o que já foi importado fica.
+            Desconectar apaga o acesso na Pluggy, mas o que já foi importado fica.
           </li>
         </ul>
         {s.includeSandbox && (
           <p className="mt-3 rounded-control bg-info-soft px-3 py-2 text-caption text-info">
-            Modo de teste ligado: escolha <strong>Pluggy Bank</strong> e entre com usuário <code>user-ok</code> e senha{' '}
+            Modo de teste ligado. Escolha <strong>Pluggy Bank</strong> e entre com usuário <code>user-ok</code> e senha{' '}
             <code>password-ok</code>.
           </p>
         )}
@@ -119,7 +119,7 @@ function ConexaoCard({ conexao: c, onReconectar }: { conexao: ConexaoBancaria; o
       }
       subtitle={
         c.ultimaSync
-          ? `Última sincronização: ${new Date(c.ultimaSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`
+          ? `Sincronizada em ${new Date(c.ultimaSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`
           : 'Ainda não sincronizada'
       }
       action={
@@ -228,7 +228,7 @@ function SyncResult({ r }: { r: Sincronizacao }) {
   return (
     <div role="status" className="mb-3 space-y-1 rounded-control bg-positive-soft px-3 py-2 text-body text-positive">
       <p className="font-semibold">
-        {r.importadas === 0 ? 'Tudo em dia: nada novo.' : `${r.importadas} lançamentos novos importados.`}
+        {r.importadas === 0 ? 'Tudo em dia, nada novo.' : `${r.importadas} lançamentos novos importados.`}
       </p>
       {r.contas.map((c) => (
         <p key={c.nome} className="text-caption">

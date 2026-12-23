@@ -39,8 +39,8 @@ function Chart({ data, money }: { data: Monthly; money: MoneyFx }) {
   const somaS = points.reduce((t, p) => t + p.saidas, 0)
   const pior = points.reduce((a, b) => (b.saidas > a.saidas ? b : a), points[0])
   const resumo =
-    `Entradas e saídas dos últimos 12 meses: ${formatMoney(somaE, cur)} de entradas e ${formatMoney(somaS, cur)} de saídas. ` +
-    `Mês com mais saídas: ${formatMonth(pior.mes)} (${formatMoney(pior.saidas, cur)}).`
+    `Nos últimos 12 meses, entraram ${formatMoney(somaE, cur)} e saíram ${formatMoney(somaS, cur)}. ` +
+    `O mês com mais saídas foi ${formatMonth(pior.mes)}, com ${formatMoney(pior.saidas, cur)}.`
 
   return (
     <figure>

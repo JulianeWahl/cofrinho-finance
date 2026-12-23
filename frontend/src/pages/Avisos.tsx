@@ -35,7 +35,7 @@ export function AlgoDeuErrado() {
   return (
     <Aviso
       titulo="Algo deu errado"
-      texto="Esta tela travou por um erro nosso. Seus dados estão salvos; recarregar costuma resolver."
+      texto="Esta tela travou por um erro nosso. Seus dados estão salvos. Recarregar costuma resolver."
       acao={
         <Button variant="primary" onClick={() => window.location.reload()}>
           Recarregar

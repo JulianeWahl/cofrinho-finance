@@ -78,8 +78,8 @@ export function PotesPage() {
                 </div>
               }
             >
-              Uma viagem, um notebook, a entrada do apartamento: dê uma meta e um prazo e o cofrinho diz quanto guardar por
-              mês. O dinheiro continua na conta; o pote só separa quanto é de cada objetivo.
+              Uma viagem, um notebook, a entrada do apartamento. Defina quanto quer juntar e até quando, e o Cofrinho mostra
+              quanto guardar por mês. O dinheiro continua na sua conta, o pote só separa o que é de cada sonho.
             </EmptyState>
           </Card>
         }
@@ -107,7 +107,7 @@ export function PotesPage() {
                 </Button>
               </Card>
             )}
-            <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-4 md:grid-cols-2 md:items-start xl:grid-cols-3">
               {lista.length === 0 && (
                 <li className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted md:col-span-2 xl:col-span-3">
                   Nenhum pote nesta moeda.
@@ -222,7 +222,7 @@ function PoteCard({
   const reserva = p.tipo === 'RESERVA'
   const pct = p.percentual ?? 0
   return (
-    <Card className="flex h-full flex-col">
+    <Card className="flex flex-col">
       <div className="flex items-center gap-3">
         <CategoryTile icone={chaveDoIcone(p.icone)} />
         <div className="min-w-0 flex-1">
@@ -328,7 +328,7 @@ function Plano({ pote: p }: { pote: Pote }) {
       return (
         <p className="text-body text-text-muted">
           {p.tipo === 'RESERVA'
-            ? 'Ainda sem meta: falta o gasto médio de pelo menos um mês completo.'
+            ? 'Ainda sem meta. Falta o gasto médio de pelo menos um mês completo.'
             : 'Sem meta definida.'}
         </p>
       )

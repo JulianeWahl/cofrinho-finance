@@ -31,7 +31,7 @@ export const MSG = {
   email: `Digite um e-mail válido, com até ${LIMITES.email} caracteres.`,
   codigo: `O código tem ${LIMITES.codigo} números.`,
   senhaMaxima: `A senha pode ter até ${LIMITES.senhaMaxima} caracteres.`,
-  ofxTamanho: 'Arquivo grande demais (máx. 5 MB); exporte um período menor.',
+  ofxTamanho: 'Arquivo grande demais (máx. 5 MB). Exporte um período menor.',
   ofxExtensao: 'Envie um arquivo .ofx (o extrato exportado pelo banco).',
 } as const
 

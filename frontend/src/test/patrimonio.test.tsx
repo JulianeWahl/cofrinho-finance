@@ -216,7 +216,7 @@ describe('Patrimônio', () => {
     fireEvent.click(within(dialogo).getByRole('button', { name: /^Tipo/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Tesouro Direto' }))
     digitar('Quanto vale hoje', '12.345,67')
-    digitar('Valor aplicado', '10.000')
+    digitar('Valor aplicado', '10.000,00')
     expect(within(dialogo).getByText(/preencha o valor aplicado e a data juntos/)).toBeTruthy()
     digitar('Data da aplicação', '2025-06-01')
     digitar(/Vencimento/, '2035-05-15')

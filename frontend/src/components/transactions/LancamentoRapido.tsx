@@ -8,7 +8,7 @@ import { contagem, erroData, erroValor, LIMITES, limitesDeData, temErro } from '
 import { parseMoney } from '../../lib/money'
 import { todayIso } from '../../lib/month'
 import { AccountSelect, CategoryPicker, DialogForm, Field, TextInput } from '../forms'
-import { Segmented } from '../ui'
+import { MoneyInput, Segmented } from '../ui'
 
 /**
  * Lançamento rápido (o "+" da barra de baixo): um gasto ou uma entrada à mão.
@@ -62,7 +62,7 @@ export function LancamentoRapido({ onDone }: { onDone: () => void }) {
         ]}
       />
       <Field label="Valor" error={erros.valor}>
-        <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="42,90" />
+        <MoneyInput required aria-invalid={!!erros.valor} placeholder="42,90" value={valor} onChange={setValor} />
       </Field>
       <Field label="Descrição" error={erros.descricao} hint={contagem(descricao, LIMITES.descricao)}>
         <TextInput maxLength={LIMITES.descricao} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Padaria" />

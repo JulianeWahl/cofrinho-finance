@@ -10,7 +10,7 @@ import { VoceTambemTem } from './VoceTambemTem'
  * O card herói: o único com brilho (acabamento do gráfico 7D/1M). Ocupa a altura da coluna
  * de avisos ao lado e centraliza o conteúdo na vertical, para os dois lados ficarem iguais.
  */
-const MOLDURA = 'card-heroi flex h-full flex-col justify-center rounded-panel p-5 sm:p-6 lg:px-8 lg:py-7'
+const MOLDURA = 'card-heroi flex flex-col justify-center rounded-panel p-5 sm:p-6 lg:px-8 lg:py-7'
 
 const NOME_PLURAL: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros', USD: 'dólares' }
 
@@ -57,7 +57,7 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
     <section aria-labelledby="patrimonio-titulo" className={MOLDURA}>
       {cabecalho(
         'Soma das contas, sem os cartões.' +
-          (p.inclui.length > 0 ? ` Convertido pela ${descreverCotacao(rates.data?.fonte, rates.data?.date)}, só para exibição; cada lançamento continua na moeda da sua conta.` : ''),
+          (p.inclui.length > 0 ? ` Convertido pela ${descreverCotacao(rates.data?.fonte, rates.data?.date)}, só para exibição. Cada lançamento continua na moeda da sua conta.` : ''),
       )}
       <p className="mt-1 text-display tabular-nums lg:text-hero">
         <Money value={p.total} currency={p.moeda} />
@@ -75,13 +75,13 @@ export function PatrimonioHero({ accounts }: { accounts: Account[] }) {
       )}
       {p.semCotacao.length > 0 && (
         <p className="mt-1 text-body text-text-muted">
-          Fora da soma, sem cotação hoje:{' '}
           {p.semCotacao.map(([m, v], i) => (
             <span key={m}>
               {i > 0 && ' e '}
               <Money value={v} currency={m} className="font-semibold text-text" />
             </span>
-          ))}
+          ))}{' '}
+          {p.semCotacao.length === 1 ? 'fica' : 'ficam'} fora da soma porque não há cotação hoje.
         </p>
       )}
     </section>

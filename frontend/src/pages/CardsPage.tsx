@@ -8,7 +8,25 @@ import { useScope } from '../app/scope'
 import { FlipCard } from '../components/fancy/FlipCard'
 import { AccountSelect, Dialog, DialogForm, Field, TextInput } from '../components/forms'
 import { IconCalendar, IconCard, IconChevronLeft, IconChevronRight, IconPlus, IconWallet } from '../components/icons'
-import { Badge, Button, Card, Faixa, Empty, EmptyState, IconButton, MenuCampo, Money as MoneyValue, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
+import {
+  Badge,
+  Button,
+  Card,
+  Empty,
+  EmptyState,
+  Faixa,
+  IconButton,
+  IntInput,
+  MenuCampo,
+  Money as MoneyValue,
+  MoneyInput,
+  PageHeader,
+  Progress,
+  QueryState,
+  Segmented,
+  Skeleton,
+  Stat,
+} from '../components/ui'
 import { ChartTable, ChartTooltip, useChartAxes } from '../components/charts'
 import { useChartTheme } from '../lib/chartTheme'
 import { useMoney } from '../lib/fx'
@@ -153,10 +171,10 @@ function CardOverview({
 
   return (
     <>
-      <div className="flex flex-col gap-4 lg:flex-row">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <CardVisual card={card} money={money} />
         <div className="min-w-0 flex-1">
-          <Faixa colunas={2} label="Números do cartão" className="lg:h-full">
+          <Faixa colunas={2} label="Números do cartão">
             <Stat
               icon={IconCard}
               label="Fatura aberta"
@@ -270,7 +288,7 @@ function InvoiceChart({
   const maior = points.reduce((x, y) => (y.exib > x.exib ? y : x), points[0])
   const resumo =
     `Total de cada fatura, de ${monthLabel(points[0].mes)} a ${monthLabel(points[points.length - 1].mes)}. ` +
-    `Maior fatura: ${monthLabel(maior.mes)}, ${formatMoney(maior.exib, cur)}. As futuras já têm as parcelas programadas.`
+    `A maior fatura é a de ${monthLabel(maior.mes)}, com ${formatMoney(maior.exib, cur)}. As futuras já têm as parcelas programadas.`
 
   return (
     <figure>
@@ -504,12 +522,12 @@ function PayInvoiceForm({
       }}
     >
       <p className="text-body text-text-muted">
-        Vira uma transferência: sai da conta escolhida e abate a dívida do cartão. Não conta como gasto.
+        Vira uma transferência. Sai da conta escolhida e abate a dívida do cartão, sem contar como gasto.
       </p>
       <AccountSelect accounts={origens} value={de} onChange={setDe} label="Pagar com" />
       <div className="grid grid-cols-2 gap-3">
         <Field label={`Valor (${card.moeda})`} error={erros.valor} hint={sugerido > 0 ? `Sugerido: ${money.format(sugerido)}` : undefined}>
-          <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" />
+          <MoneyInput required aria-invalid={!!erros.valor} placeholder="0,00" value={valor} onChange={setValor} />
         </Field>
         <Field label="Data" error={erros.data}>
           <TextInput required type="date" {...limitesDeData()} aria-invalid={!!erros.data} value={data} onChange={(e) => setData(e.target.value)} />
@@ -584,17 +602,17 @@ function NewCardForm({ onDone }: { onDone: () => void }) {
         </Field>
         <MenuCampo<Moeda> label="Moeda" value={m} onChange={setM} options={(['BRL', 'EUR', 'USD'] as Moeda[]).map((x) => ({ value: x, label: x }))} />
         <Field label="Limite" error={erros.limite}>
-          <TextInput required inputMode="decimal" aria-invalid={!!erros.limite} value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="5.000,00" />
+          <MoneyInput required aria-invalid={!!erros.limite} placeholder="5.000,00" value={limite} onChange={setLimite} />
         </Field>
         <Field label="Dia do fechamento" error={erros.fecha}>
-          <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.fecha} value={fecha} onChange={(e) => setFecha(e.target.value)} placeholder="3" />
+          <IntInput required aria-invalid={!!erros.fecha} placeholder="3" max={31} value={fecha} onChange={setFecha} />
         </Field>
         <Field label="Dia do vencimento" error={erros.vence}>
-          <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.vence} value={vence} onChange={(e) => setVence(e.target.value)} placeholder="10" />
+          <IntInput required aria-invalid={!!erros.vence} placeholder="10" max={31} value={vence} onChange={setVence} />
         </Field>
       </div>
       <Field label="Quanto já deve hoje (opcional)" error={erros.divida} hint="Fatura em aberto antes de começar a usar o Cofrinho.">
-        <TextInput inputMode="decimal" aria-invalid={!!erros.divida} value={divida} onChange={(e) => setDivida(e.target.value)} placeholder="0,00" />
+        <MoneyInput aria-invalid={!!erros.divida} placeholder="0,00" value={divida} onChange={setDivida} />
       </Field>
     </DialogForm>
   )

@@ -140,7 +140,7 @@ public class AnalyticsService {
             throw new BusinessException("Período inválido: 'from' é posterior a 'to'.");
         }
         if (ChronoUnit.MONTHS.between(f, t) + 1 > MAX_MONTHS) {
-            throw new BusinessException("Período longo demais: máximo de " + MAX_MONTHS + " meses.");
+            throw new BusinessException("Período longo demais. O máximo é " + MAX_MONTHS + " meses.");
         }
         return new MonthlyResponse(s.moeda(), f, t,
                 AnalyticsCalculator.monthlySeries(f, t, daily(s, f.atDay(1), t.atEndOfMonth())));
@@ -287,7 +287,7 @@ public class AnalyticsService {
             throw new BusinessException("Período inválido: 'from' é posterior a 'to'.");
         }
         if (ChronoUnit.DAYS.between(f, t) + 1 > maxDays) {
-            throw new BusinessException("Período longo demais: máximo de " + maxDays + " dias.");
+            throw new BusinessException("Período longo demais. O máximo é " + maxDays + " dias.");
         }
         return new Period(f, t);
     }

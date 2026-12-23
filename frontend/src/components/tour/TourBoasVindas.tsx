@@ -36,13 +36,13 @@ export function TourBoasVindas({ nome }: { nome: string }) {
       icone: IconBank,
       texto: (
         <>
-          Comece pelas suas contas: conecte o banco pelo Open Finance, importe um extrato OFX (a moeda vem do próprio
+          Comece pelas suas contas. Conecte o banco pelo Open Finance, importe um extrato OFX (a moeda vem do próprio
           arquivo) ou crie uma conta à mão.
         </>
       ),
     },
     {
-      titulo: 'Panorama: uma moeda por vez',
+      titulo: 'Panorama, uma moeda por vez',
       icone: IconChart,
       texto: (
         <>
@@ -68,12 +68,12 @@ export function TourBoasVindas({ nome }: { nome: string }) {
         <>
           <span className="block">
             Mande <code className="font-semibold text-brand-text">/gasto 25,90 Mercado</code> para {usuarioBot} e o
-            lançamento entra na hora. Para ligar o Telegram a esta conta:
+            lançamento entra na hora. Para ligar o Telegram a esta conta, são dois passos.
           </span>
           <ol className="mt-2 list-decimal space-y-1 pl-5">
-            <li>abra a página Bot e toque em Gerar código;</li>
+            <li>Abra a página Bot e toque em Gerar código.</li>
             <li>
-              mande <code className="font-semibold text-brand-text">/vincular</code> e o código de 6 dígitos para{' '}
+              Mande <code className="font-semibold text-brand-text">/vincular</code> e o código de 6 dígitos para{' '}
               {usuarioBot} (ou toque no link, que já leva o código).
             </li>
           </ol>

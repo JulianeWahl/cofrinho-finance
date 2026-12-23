@@ -152,10 +152,10 @@ describe('Uma moeda por vez', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Moeda da tela' })).toBeNull()
   })
 
-  it('moeda nova (primeiro OFX em dólar): a aba aparece com o aviso "Nova moeda: dólar"', async () => {
+  it('moeda nova (primeiro OFX em dólar): a aba aparece com o aviso "Primeira conta em dólar"', async () => {
     localStorage.setItem('cf.moedas-conhecidas', JSON.stringify(['BRL', 'EUR']))
     abrir(<MoedaTabs />)
-    expect(await screen.findByText('Nova moeda: dólar')).toBeTruthy()
+    expect(await screen.findByText('Primeira conta em dólar')).toBeTruthy()
     expect(within(screen.getByRole('radiogroup', { name: 'Moeda da tela' })).getByRole('radio', { name: /Dólares/ })).toBeTruthy()
   })
 

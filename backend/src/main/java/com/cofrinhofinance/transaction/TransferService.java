@@ -90,7 +90,7 @@ public class TransferService {
         } else {
             if (req.valorDestino() == null) {
                 throw new BusinessException("Contas em moedas diferentes (" + de.getMoeda() + " → "
-                        + para.getMoeda() + "): informe valorDestino, o quanto chegou no destino.");
+                        + para.getMoeda() + "). Informe quanto chegou no destino.");
             }
             valorDestino = req.valorDestino();
         }

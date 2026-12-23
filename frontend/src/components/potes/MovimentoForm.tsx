@@ -6,7 +6,7 @@ import { erroDoCampo } from '../../api/client'
 import { contagem, erroData, erroValor, LIMITES, temErro } from '../../lib/limites'
 import { formatMoney, parseMoney } from '../../lib/money'
 import { todayIso } from '../../lib/month'
-import { DialogForm, Field, Segmented, TextInput } from '../ui'
+import { DialogForm, Field, MoneyInput, Segmented, TextInput } from '../ui'
 
 type Acao = 'guardar' | 'retirar'
 
@@ -54,12 +54,12 @@ export function MovimentoForm({ pote, acao: inicial, onDone, onCancel }: { pote:
         ]}
       />
       <p className="text-caption text-text-muted">
-        No pote agora: {formatMoney(pote.guardado, pote.moeda)}. O dinheiro continua na conta: o pote só separa quanto é
+        O pote tem {formatMoney(pote.guardado, pote.moeda)} agora. O dinheiro continua na conta, o pote só separa quanto é
         para este objetivo.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={`Valor (${pote.moeda})`} error={erros.valor}>
-          <TextInput required autoFocus inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="200,00" />
+          <MoneyInput required autoFocus aria-invalid={!!erros.valor} placeholder="200,00" value={valor} onChange={setValor} />
         </Field>
         <Field label="Data" error={erros.data}>
           <TextInput required type="date" min={`${LIMITES.anoMinimo}-01-01`} max={todayIso()} aria-invalid={!!erros.data} value={data} onChange={(e) => setData(e.target.value)} />

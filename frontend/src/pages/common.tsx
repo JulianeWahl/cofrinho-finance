@@ -32,7 +32,7 @@ export function NoAccounts() {
         </Button>
       }
     >
-      Conecte um banco ou crie uma conta manual. Pelo bot também dá: <code className="font-semibold">/add_conta Nubank BRL</code>.
+      Conecte um banco ou crie uma conta manual. Pelo bot também dá, com <code className="font-semibold">/add_conta Nubank BRL</code>.
     </EmptyState>
   )
 }
@@ -44,7 +44,7 @@ export function CurrencyNote({ money, source }: { money: Money; source?: Moeda |
     return (
       <p role="status" className="flex items-center gap-1.5 text-caption text-warning">
         <IconAlert className="size-3.5 shrink-0" />
-        Sem cotação agora: os valores ficam em {de}, sem conversão.
+        Sem cotação agora. Os valores ficam em {de}, sem conversão.
       </p>
     )
   }
@@ -52,7 +52,7 @@ export function CurrencyNote({ money, source }: { money: Money; source?: Moeda |
   return (
     <p className="text-caption text-text-muted">
       Valores em {de} convertidos para {money.currency} pela {descreverCotacao(money.rateSource, money.rateDate)}. Só
-      para exibição: passe o mouse ou foque num valor para ver o original.
+      para exibição. Passe o mouse ou foque num valor para ver o original.
     </p>
   )
 }
@@ -68,8 +68,8 @@ export function ConversaoDica({ moedas, para }: { moedas: Moeda[]; para: Moeda |
   if (!para || outras.length === 0) return null
   return (
     <InfoDica rotulo="Como os valores são convertidos">
-      Tudo em {para}: {outras.join(' e ')} convertido pela {descreverCotacao(rates?.fonte, rates?.date)}, só para exibição;
-      cada lançamento continua na moeda da sua conta.
+      Tudo em {para}, com {outras.join(' e ')} convertido pela {descreverCotacao(rates?.fonte, rates?.date)}, só para exibição.
+      Cada lançamento continua na moeda da sua conta.
     </InfoDica>
   )
 }

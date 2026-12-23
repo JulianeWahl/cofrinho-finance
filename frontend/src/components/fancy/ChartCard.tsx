@@ -152,7 +152,7 @@ export function ChartCard({ params, ready, money }: { params: ScopeParams; ready
               )}
             </p>
           )}
-          <p className="cf-chart-note">Conta até hoje: não muda com o mês escolhido lá em cima.</p>
+          <p className="cf-chart-note">Conta até hoje e não muda com o mês escolhido lá em cima.</p>
         </div>
 
         {falhou ? (
@@ -188,7 +188,7 @@ export function ChartCard({ params, ready, money }: { params: ScopeParams; ready
               <svg
                 viewBox={`0 0 ${box.w} ${box.h}`}
                 role="img"
-                aria-label={`Gasto acumulado: ${money.format(totalAtual)} nos ${periodo.nome}, contra ${money.format(totalAnterior)} no período anterior.`}
+                aria-label={`Gasto acumulado de ${money.format(totalAtual)} nos ${periodo.nome}, contra ${money.format(totalAnterior)} no período anterior.`}
               >
                 <defs>
                   <linearGradient id="cf-chart-atual" x1="0" y1="0" x2="1" y2="0">

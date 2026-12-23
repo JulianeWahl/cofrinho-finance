@@ -132,7 +132,7 @@ describe('Potes', () => {
 
     fireEvent.click(within(cartao).getByRole('button', { name: 'Retirar' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Viagem a Lisboa' })
-    fireEvent.change(within(dialogo).getByLabelText('Valor (EUR)'), { target: { value: '50' } })
+    fireEvent.change(within(dialogo).getByLabelText('Valor (EUR)'), { target: { value: '50,00' } })
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Retirar' }))
     await waitFor(() => expect(chamadas.some((c) => c.method === 'POST')).toBe(true))
     expect(chamadas.find((c) => c.method === 'POST')).toMatchObject({ path: '/potes/2/movimentos', body: { valor: -50, descricao: null } })
@@ -145,9 +145,9 @@ describe('Potes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Novo pote' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Novo pote' })
     fireEvent.change(within(dialogo).getByLabelText('Nome'), { target: { value: 'Carro' } })
+    // letras nem entram no campo de valor (a máscara só aceita números)
     fireEvent.change(within(dialogo).getByLabelText('Meta'), { target: { value: 'abc' } })
-    // a mensagem aparece ao lado do campo, antes de enviar
-    expect(within(dialogo).getByText('Digite um valor como 42,90.')).toBeTruthy()
+    expect((within(dialogo).getByLabelText('Meta') as HTMLInputElement).value).toBe('')
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Criar pote' }))
     expect(chamadas.some((c) => c.method === 'POST')).toBe(false)
     await semViolacoes()

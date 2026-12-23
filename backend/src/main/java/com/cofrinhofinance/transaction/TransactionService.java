@@ -115,7 +115,7 @@ public class TransactionService {
     public TransactionResponse update(Long ownerId, Long id, TransactionRequest req) {
         Transaction t = require(ownerId, id);
         if (t.isTransferencia()) {
-            throw new BusinessException("Esta transação é parte de uma transferência; edite a transferência.");
+            throw new BusinessException("Esta transação é parte de uma transferência. Edite a transferência.");
         }
         Resolved r = resolve(ownerId, req);
         t.update(r.account(), r.category(), r.tipo(), req.valor(), clean(req.descricao()), r.data());

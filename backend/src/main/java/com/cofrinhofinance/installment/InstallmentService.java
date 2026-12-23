@@ -64,7 +64,7 @@ public class InstallmentService {
         Account account = accounts.require(ownerId, req.accountId());
         Category category = categories.require(ownerId, req.categoryId());
         if (category.getTipo() != Tipo.DESPESA) {
-            throw new BusinessException("Parcelamento é uma despesa: escolha uma categoria de DESPESA.");
+            throw new BusinessException("Parcelamento é uma despesa. Escolha uma categoria de despesa.");
         }
         int n = req.parcelas();
         LocalDate compra = req.dataCompra() == null ? LocalDate.now(clock) : req.dataCompra();

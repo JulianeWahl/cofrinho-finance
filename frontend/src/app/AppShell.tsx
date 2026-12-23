@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* no computador: abas no centro e contas à direita; no celular as abas descem para uma 2ª linha */}
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 gap-y-2 px-3 py-2.5 sm:gap-x-2 sm:px-6 lg:h-16 lg:flex-nowrap lg:px-8 lg:py-0">
             {/* celular: a marca no lugar do avatar (perfil e o resto ficam no "Mais" da barra de baixo) */}
-            <a href={href('/panorama')} aria-label="Cofrinho: ir para o Panorama" className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-control lg:hidden">
+            <a href={href('/panorama')} aria-label="Cofrinho, ir para o Panorama" className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-control lg:hidden">
               <CatMark className="size-7 shrink-0" />
               <span className="text-title font-extrabold tracking-tight">Cofrinho</span>
             </a>

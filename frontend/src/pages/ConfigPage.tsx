@@ -276,7 +276,7 @@ function Conversao() {
           <p id="converter-ajuda" className="text-caption text-text-muted">
             {ligada
               ? 'A tela soma todas as moedas, convertidas só para exibição. Cada conta continua na sua moeda.'
-              : 'Desligada: a tela mostra uma moeda por vez, nas abas R$ | € | US$ do topo.'}
+              : 'Com ela desligada, a tela mostra uma moeda por vez, nas abas R$ | € | US$ do topo.'}
           </p>
         </div>
         <Switch

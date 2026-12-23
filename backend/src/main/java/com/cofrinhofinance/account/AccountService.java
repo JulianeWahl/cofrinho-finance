@@ -94,11 +94,11 @@ public class AccountService {
             throw new ConflictException("Já existe uma conta chamada \"" + nome + "\".");
         }
         if (req.moeda() != a.getMoeda()) {
-            throw new BusinessException("A moeda de uma conta não pode mudar; crie outra conta.");
+            throw new BusinessException("A moeda de uma conta não pode mudar. Crie outra conta.");
         }
         if (req.tipo() != null && req.tipo() != a.getTipo()
                 && (req.tipo() == TipoConta.CARTAO || a.getTipo() == TipoConta.CARTAO)) {
-            throw new BusinessException("Uma conta não pode virar cartão (nem o contrário); crie outra.");
+            throw new BusinessException("Uma conta não pode virar cartão, nem o contrário. Crie outra.");
         }
         if (a.isCartao() && (req.limite() == null || req.diaFechamento() == null || req.diaVencimento() == null)) {
             throw new BusinessException("Cartão precisa de limite, diaFechamento e diaVencimento.");

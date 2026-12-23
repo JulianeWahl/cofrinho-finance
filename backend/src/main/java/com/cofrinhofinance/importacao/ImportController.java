@@ -65,7 +65,7 @@ class ImportController {
             throw new BusinessException("Envie um arquivo .ofx (o extrato exportado pelo banco).");
         }
         if (arquivo.getSize() > MAX_BYTES) {
-            throw new BusinessException("Arquivo grande demais (máx. 5 MB); exporte um período menor.");
+            throw new BusinessException("Arquivo grande demais (máx. 5 MB). Exporte um período menor.");
         }
         return accountId == null
                 ? service.previaOfxContaDoArquivo(currentOwner.id(), arquivo.getBytes())

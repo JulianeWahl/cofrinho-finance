@@ -80,7 +80,7 @@ public final class OfxParser {
         Matcher m = BLOCO_TRANSACAO.matcher(texto);
         while (m.find()) {
             if (linhas.size() >= MAX_TRANSACOES) {
-                throw new BusinessException("O extrato tem mais de " + MAX_TRANSACOES + " lançamentos; exporte um período menor.");
+                throw new BusinessException("O extrato tem mais de " + MAX_TRANSACOES + " lançamentos. Exporte um período menor.");
             }
             ExtratoLinha linha = transacao(folhas(m.group(1)), repetidas);
             if (linha != null) {

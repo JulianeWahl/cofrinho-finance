@@ -4,7 +4,7 @@ import { useApiMutation } from '../../api/hooks'
 import type { Investimento, InvestimentoRequest, Moeda, TipoInvestimento } from '../../api/types'
 import { parseMoney } from '../../lib/money'
 import { todayIso } from '../../lib/month'
-import { DialogForm, Field, MenuCampo, Segmented, TextInput } from '../ui'
+import { DialogForm, Field, MenuCampo, MoneyInput, Segmented, TextInput } from '../ui'
 import { erroDoCampo } from '../../api/client'
 import { contagem, erroValor, lerValor, temErro } from '../../lib/limites'
 
@@ -113,9 +113,9 @@ export function InvestimentoForm({
           />
         </div>
         <Field label="Quanto vale hoje" error={erros.valor}>
-          <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="10.000,00" />
+          <MoneyInput required aria-invalid={!!erros.valor} placeholder="10.000,00" value={valor} onChange={setValor} />
         </Field>
-        <Field label="Taxa (opcional)" hint="Como o banco mostra: 110% do CDI, IPCA + 6%.">
+        <Field label="Taxa (opcional)" hint="Escreva como o banco mostra, por exemplo 110% do CDI ou IPCA + 6%.">
           <TextInput maxLength={60} value={taxa} onChange={(e) => setTaxa(e.target.value)} placeholder="110% do CDI" />
         </Field>
         <Field label="Vencimento (opcional)">
@@ -127,7 +127,7 @@ export function InvestimentoForm({
         <legend className="px-1 text-caption font-semibold text-text-muted">Para comparar com o CDI (opcional)</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Valor aplicado" error={erros.aplicado}>
-            <TextInput inputMode="decimal" aria-invalid={!!erros.aplicado} value={aplicado} onChange={(e) => setAplicado(e.target.value)} placeholder="9.000,00" />
+            <MoneyInput aria-invalid={!!erros.aplicado} placeholder="9.000,00" value={aplicado} onChange={setAplicado} />
           </Field>
           <Field label="Data da aplicação">
             <TextInput type="date" max={todayIso()} value={dataAplicacao} onChange={(e) => setDataAplicacao(e.target.value)} />

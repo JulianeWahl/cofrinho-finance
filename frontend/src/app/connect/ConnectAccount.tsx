@@ -7,7 +7,17 @@ import { useOpenFinance, useSyncConnection } from '../../api/hooks'
 import type { Account, ConexaoBancaria, ContaBanco, OpenFinanceStatus } from '../../api/types'
 import { AccountForm } from '../../components/accounts/AccountForm'
 import { IconBank, IconCard, IconChevronLeft, IconChevronRight, IconPencil, IconWallet } from '../../components/icons'
-import { Button, Dialog, ErrorState, Field, MenuCampo, Spinner, TextInput, useToast } from '../../components/ui'
+import {
+  Button,
+  Dialog,
+  ErrorState,
+  Field,
+  IntInput,
+  MenuCampo,
+  MoneyInput,
+  Spinner,
+  useToast,
+} from '../../components/ui'
 import { formatMoney, parseMoney } from '../../lib/money'
 import { useScope } from '../scope'
 import { combina, moedaDe, nomeNovo, sugerirDestinos } from './destinos'
@@ -249,7 +259,7 @@ export function ConnectAccountProvider({ children }: { children: ReactNode }) {
               if (ligadas === 0) {
                 toast({
                   title: `${conexao.banco} conectado`,
-                  description: 'Nenhuma conta ligada ainda: ligue em Configurações > Importar e bancos.',
+                  description: 'Nenhuma conta foi ligada ainda. Dá para ligar em Configurações > Importar e bancos.',
                   tone: 'info',
                 })
                 return
@@ -298,7 +308,7 @@ function Escolher({
         <Opcao
           icon={IconBank}
           titulo="Conectar banco (Open Finance)"
-          texto="Os lançamentos chegam sozinhos. Você entra no banco pela janela segura da Pluggy; o cofrinho nunca vê sua senha."
+          texto="Os lançamentos chegam sozinhos. Você entra no banco pela janela segura da Pluggy, e o cofrinho nunca vê sua senha."
           aviso={
             carregando
               ? 'Verificando se a conexão com bancos está ativa…'
@@ -395,12 +405,12 @@ function PassoBanco({
           banco.
         </li>
         <li>
-          <strong className="text-text">Sem duplicar:</strong> o que você já lançou pelo bot não entra de novo.
+          <strong className="text-text">Sem duplicar.</strong> O que você já lançou pelo bot não entra de novo.
         </li>
       </ul>
       {sandbox && (
         <p className="rounded-field bg-info-soft px-3 py-2 text-caption text-info">
-          Modo de teste ligado: escolha <strong>Pluggy Bank</strong> e entre com <code>user-ok</code> /{' '}
+          Modo de teste ligado. Escolha <strong>Pluggy Bank</strong> e entre com <code>user-ok</code> /{' '}
           <code>password-ok</code>.
         </p>
       )}
@@ -611,7 +621,7 @@ function LinhaConta({
         value={destino}
         onChange={(v) => onDestino(v as Destino)}
         options={[
-          { value: 'nova', label: `Criar conta nova: “${nomeNovo(conta, banco)}”` },
+          { value: 'nova', label: `Criar conta nova “${nomeNovo(conta, banco)}”` },
           ...opcoes.map((a) => ({ value: `conta:${a.id}`, label: `${a.nome} · ${a.moeda}` })),
           { value: 'pular', label: 'Não importar esta' },
         ]}
@@ -619,31 +629,13 @@ function LinhaConta({
       {destino === 'nova' && ehCartao && precisaCartao && (
         <div className="grid grid-cols-3 gap-3">
           <Field label="Limite">
-            <TextInput
-              required
-              inputMode="decimal"
-              value={cartao.limite}
-              onChange={(e) => onCartao({ ...cartao, limite: e.target.value })}
-              placeholder="5.000,00"
-            />
+            <MoneyInput required value={cartao.limite} onChange={(limite) => onCartao({ ...cartao, limite })} placeholder="5.000,00" />
           </Field>
           <Field label="Fecha dia">
-            <TextInput
-              required
-              inputMode="numeric"
-              value={cartao.fecha}
-              onChange={(e) => onCartao({ ...cartao, fecha: e.target.value })}
-              placeholder="3"
-            />
+            <IntInput required max={31} value={cartao.fecha} onChange={(fecha) => onCartao({ ...cartao, fecha })} placeholder="3" />
           </Field>
           <Field label="Vence dia">
-            <TextInput
-              required
-              inputMode="numeric"
-              value={cartao.vence}
-              onChange={(e) => onCartao({ ...cartao, vence: e.target.value })}
-              placeholder="10"
-            />
+            <IntInput required max={31} value={cartao.vence} onChange={(vence) => onCartao({ ...cartao, vence })} placeholder="10" />
           </Field>
         </div>
       )}

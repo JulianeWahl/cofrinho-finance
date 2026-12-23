@@ -6,7 +6,25 @@ import type { Installment } from '../api/types'
 import { useScope } from '../app/scope'
 import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field, TextInput } from '../components/forms'
 import { IconCalendar, IconCheck, IconInstallments, IconPlus, IconTrash, IconWallet } from '../components/icons'
-import { Badge, Button, Card, Faixa, Empty, EmptyState, IconButton, Money, MoneyList, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
+import {
+  Badge,
+  Button,
+  Card,
+  Empty,
+  EmptyState,
+  Faixa,
+  IconButton,
+  IntInput,
+  Money,
+  MoneyInput,
+  MoneyList,
+  PageHeader,
+  Progress,
+  QueryState,
+  Segmented,
+  Skeleton,
+  Stat,
+} from '../components/ui'
 import { somaPorMoeda, useConversor, useMoney } from '../lib/fx'
 import { erroDoCampo } from '../api/client'
 import { contagem, erroData, erroParcelas, erroValor, LIMITES, limitesDeData, temErro } from '../lib/limites'
@@ -180,9 +198,9 @@ function Conteudo({
             Registre aqui a geladeira em 10× e o cofrinho lança cada parcela no mês certo. E avisa quando acaba.
           </EmptyState>
         ) : mostrados.length === 0 ? (
-          <Empty>{aba === 'ATIVO' ? 'Nenhum parcelamento em andamento: tudo quitado.' : 'Nenhum parcelamento terminou ainda.'}</Empty>
+          <Empty>{aba === 'ATIVO' ? 'Nenhum parcelamento em andamento. Tudo quitado.' : 'Nenhum parcelamento terminou ainda.'}</Empty>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid gap-3 md:grid-cols-2 md:items-start">
             {mostrados.map((i) => (
               <InstallmentCard key={i.id} item={i} onDelete={() => onDelete(i)} />
             ))}
@@ -274,7 +292,7 @@ function NewInstallmentForm({ onDone }: { onDone: () => void }) {
   }
   const nOk = parcelas !== '' && !erros.parcelas
   const contaMoeda = accounts.find((a) => a.id === conta)?.moeda ?? moeda ?? 'BRL'
-  const preview = total !== null && nOk ? `${n}× de ${formatMoney(Math.floor((total / n) * 100) / 100, contaMoeda)}` : null
+  const preview = total !== null && !erros.valor && nOk ? `${n}× de ${formatMoney(Math.floor((total / n) * 100) / 100, contaMoeda)}` : null
 
   return (
     <DialogForm
@@ -295,10 +313,10 @@ function NewInstallmentForm({ onDone }: { onDone: () => void }) {
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Valor total" error={erros.valor}>
-          <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="3.600,00" />
+          <MoneyInput required aria-invalid={!!erros.valor} placeholder="3.600,00" value={valor} onChange={setValor} />
         </Field>
         <Field label="Parcelas" error={erros.parcelas}>
-          <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.parcelas} value={parcelas} onChange={(e) => setParcelas(e.target.value)} />
+          <IntInput required aria-invalid={!!erros.parcelas} max={48} value={parcelas} onChange={setParcelas} />
         </Field>
       </div>
       {preview && (
@@ -309,7 +327,7 @@ function NewInstallmentForm({ onDone }: { onDone: () => void }) {
       )}
       <AccountSelect accounts={contas.length ? contas : accounts} value={conta} onChange={setConta} label="Cartão ou conta" />
       {tree.data && <CategoryPicker tree={tree.data} tipo="DESPESA" value={categoria} onChange={setCategoria} />}
-      <Field label="Data da compra" error={erros.data} hint="A 1ª parcela cai nesta data; as outras, no mesmo dia dos meses seguintes.">
+      <Field label="Data da compra" error={erros.data} hint="A 1ª parcela cai nesta data. As outras caem no mesmo dia dos meses seguintes.">
         <TextInput required type="date" {...limitesDeData()} aria-invalid={!!erros.data} value={data} onChange={(e) => setData(e.target.value)} />
       </Field>
     </DialogForm>

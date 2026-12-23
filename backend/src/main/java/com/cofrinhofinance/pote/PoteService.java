@@ -111,7 +111,7 @@ public class PoteService {
         }
         if (!p.isReserva() && req.moeda() != null && req.moeda() != p.getMoeda()
                 && movimentos.guardado(p.getId()).signum() != 0) {
-            throw new BusinessException("A moeda de um pote com dinheiro guardado não muda; crie outro pote.");
+            throw new BusinessException("A moeda de um pote com dinheiro guardado não muda. Crie outro pote.");
         }
         aplicar(p, req);
         PoteResponse r = dto(p);
