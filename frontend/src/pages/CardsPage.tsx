@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { CategoryTile } from '../components/CategoryTile'
-import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { useApiMutation, useCards, useInvoice, useInvoiceHistory } from '../api/hooks'
@@ -8,7 +7,7 @@ import type { Account, CardInfo, InvoiceSummary, Moeda } from '../api/types'
 import { useScope } from '../app/scope'
 import { FlipCard } from '../components/fancy/FlipCard'
 import { AccountSelect, Dialog, DialogForm, Field, TextInput } from '../components/forms'
-import { IconArrowIn, IconCalendar, IconCard, IconChevronLeft, IconChevronRight, IconPlus, IconTag, IconTransfer, IconWallet } from '../components/icons'
+import { IconCalendar, IconCard, IconChevronLeft, IconChevronRight, IconPlus, IconWallet } from '../components/icons'
 import { Badge, Button, Card, Faixa, Empty, EmptyState, IconButton, MenuCampo, Money as MoneyValue, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
 import { ChartTable, ChartTooltip, useChartAxes } from '../components/charts'
 import { useChartTheme } from '../lib/chartTheme'
@@ -355,7 +354,6 @@ function InvoiceDetailCard({
   money: Money
 }) {
   const fatura = useInvoice(card.id, mes)
-  const corDe = useCorDaCategoria()
   const i = faturas.findIndex((f) => f.mes === mes)
   const prev = i > 0 ? faturas[i - 1].mes : undefined
   const next = i >= 0 && i < faturas.length - 1 ? faturas[i + 1].mes : undefined
@@ -399,12 +397,14 @@ function InvoiceDetailCard({
             <ul className="-mx-5 divide-y divide-border sm:-mx-6">
               {dados.transacoes.map((t) => (
                 <li key={t.id} className="flex items-center gap-3 px-5 py-2.5 sm:px-6">
+                  {/* na fatura, uma transferência que entra no cartão é o pagamento dela */}
                   {!t.transferId && t.categoryId !== null ? (
-                    <CategoryTile icone={t.categoryIcone} cor={corDe(t.categoryId)} size="sm" />
+                    <CategoryTile icone={t.categoryIcone} size="sm" />
                   ) : (
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-fill text-text-muted" aria-hidden>
-                      {t.transferId ? <IconTransfer className="size-4" /> : t.tipo === 'RECEITA' ? <IconArrowIn className="size-4" /> : <IconTag className="size-4" />}
-                    </span>
+                    <CategoryTile
+                      size="sm"
+                      especial={t.transferId ? 'pagamento-fatura' : t.tipo === 'RECEITA' ? 'entrada' : 'saida'}
+                    />
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-semibold">{t.descricao || t.categoryNome || 'Sem descrição'}</p>

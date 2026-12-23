@@ -48,7 +48,18 @@ fora do `index.css`, nada de classe arbitrária do Tailwind, escala de texto fec
 - **Contraste**: todo texto sobre esses fundos tem ≥ 4,5:1 (medido no Patrimônio: menor valor 5,1:1).
 - Com cores forçadas (Windows), os degradês somem sozinhos e ficam cores do sistema.
 
-### 2.2 Equilíbrio de colunas
+### 2.2 Ícones de categoria (vale em todas as telas)
+
+- **Toda** categoria aparece com a sua ilustração 3D de gatinho (`CategoryTile`), sempre sobre o
+  fundinho claro (`fundo-ilustracao`), inclusive nas listas do Extrato e nos chips de subcategoria.
+  Não existe mais ícone de traço de categoria nem cor por categoria (a coluna `cor` fica no banco, sem uso).
+- Arquivos em `assets/categorias`, em 48, 96 e 192 px; a ligação é pela chave do ícone. Chave
+  desconhecida usa a etiqueta (a de "Outros").
+- Especiais no lugar da categoria: `transferencia`, `pagamento-fatura` (transferência que vai para um
+  cartão), `entrada` e `saida` (sem categoria).
+- Os ícones de **interface** (menu, setas, olhinho, editar, lixeira, filtros) continuam de traço.
+
+### 2.3 Equilíbrio de colunas
 
 - Duas colunas lado a lado têm a **mesma altura** (`items-stretch`). Se um lado tem menos conteúdo,
   ele fica num card que ocupa a altura toda, com o conteúdo centralizado na vertical. Nada de buraco
@@ -133,7 +144,7 @@ acessibilidade (axe) e entrada na vitrine (`dev/VitrineTela`).
 ### 6.6 Lista agrupada por dia (`ListaPorDia`)
 - Cabeçalho do dia: data `caption` à esquerda ("Hoje · 22 de dez"), total do dia à direita; fica grudado
   no topo ao rolar.
-- Linha: ícone da categoria (tile 36px), descrição `body` + linha de apoio `caption` (conta · categoria),
+- Linha: ilustração 3D da categoria (36px, ver 2.2), descrição `body` + linha de apoio `caption` (conta · categoria),
   valor à direita colorido com sinal.
 - Divisória fina entre linhas; sem card por linha.
 - Listas longas continuam rápidas (paginação/virtualização atual mantida).

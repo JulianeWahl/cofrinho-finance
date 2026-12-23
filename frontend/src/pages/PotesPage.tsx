@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useApiMutation, useMovimentosDoPote, usePotes } from '../api/hooks'
 import type { Moeda, MovimentoPote, Pote } from '../api/types'
 import { CategoryTile } from '../components/CategoryTile'
-import { chaveDoIcone, type CorTile } from '../components/categoryIcons'
+import { chaveDoIcone } from '../components/categoryIcons'
 import { IconArrowIn, IconArrowOut, IconBot, IconCalendar, IconChevronDown, IconJar, IconPencil, IconPlus, IconTrash } from '../components/icons'
 import { MovimentoForm } from '../components/potes/MovimentoForm'
 import { PoteForm } from '../components/potes/PoteForm'
@@ -224,7 +224,7 @@ function PoteCard({
   return (
     <Card className="flex h-full flex-col">
       <div className="flex items-center gap-3">
-        <CategoryTile icone={chaveDoIcone(p.icone)} cor={p.cor as CorTile | null} />
+        <CategoryTile icone={chaveDoIcone(p.icone)} />
         <div className="min-w-0 flex-1">
           <h2 className="text-title break-words">{p.nome}</h2>
           <p className="text-caption text-text-muted">

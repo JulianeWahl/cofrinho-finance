@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { CategoryTile } from './CategoryTile'
-import { CHAVES, CORES_TILE, ICONES, type CorTile, type IconeChave } from './categoryIcons'
+import { CHAVES, ICONES, type IconeChave } from './categoryIcons'
 import type { KeyboardEvent } from 'react'
 
 import type { Account, CategoryTreeNode, Tipo } from '../api/types'
@@ -78,10 +78,10 @@ const opcaoClass = (marcada: boolean) =>
   }`
 
 /**
- * Ícones das categorias numa grade (8 por linha), cada um no tile com a cor escolhida.
+ * Ilustrações das categorias numa grade (8 por linha), só os gatinhos 3D.
  * É um grupo de opções: o nome de cada ícone é lido pelo leitor de tela.
  */
-export function IconPicker({ value, cor, onChange }: { value: string; cor: string | null; onChange: (v: IconeChave) => void }) {
+export function IconPicker({ value, onChange }: { value: string; onChange: (v: IconeChave) => void }) {
   const { grade, foco, onKeyDown } = useGrade(CHAVES.length, 8, CHAVES.indexOf(value as IconeChave), (i) => onChange(CHAVES[i]))
   return (
     <div ref={grade} className="grid grid-cols-8 gap-1" role="radiogroup" aria-label="Ícone" onKeyDown={onKeyDown}>
@@ -97,38 +97,10 @@ export function IconPicker({ value, cor, onChange }: { value: string; cor: strin
           onClick={() => onChange(k)}
           className={opcaoClass(value === k)}
         >
-          <CategoryTile icone={k} cor={cor} size="sm" ilustrada />
+          <CategoryTile icone={k} size="sm" />
         </button>
       ))}
     </div>
   )
 }
 
-/** Cor do tile: as 8 cores, cada uma mostrando o ícone escolhido. */
-export function TileColorPicker({ icone, value, onChange }: { icone: string; value: CorTile; onChange: (c: CorTile) => void }) {
-  const { grade, foco, onKeyDown } = useGrade(
-    CORES_TILE.length,
-    CORES_TILE.length,
-    CORES_TILE.findIndex((c) => c.cor === value),
-    (i) => onChange(CORES_TILE[i].cor),
-  )
-  return (
-    <div ref={grade} className="grid grid-cols-8 gap-1" role="radiogroup" aria-label="Cor" onKeyDown={onKeyDown}>
-      {CORES_TILE.map((c, i) => (
-        <button
-          key={c.cor}
-          type="button"
-          role="radio"
-          aria-checked={value === c.cor}
-          aria-label={c.rotulo}
-          title={c.rotulo}
-          tabIndex={i === foco ? 0 : -1}
-          onClick={() => onChange(c.cor)}
-          className={opcaoClass(value === c.cor)}
-        >
-          <CategoryTile icone={icone} cor={c.cor} size="sm" />
-        </button>
-      ))}
-    </div>
-  )
-}

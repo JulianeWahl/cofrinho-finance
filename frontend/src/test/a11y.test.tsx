@@ -12,7 +12,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { Transaction } from '../api/types'
-import { IconPicker, TileColorPicker } from '../components/forms'
+import { IconPicker } from '../components/forms'
 import { IconPlus, IconTrash } from '../components/icons'
 import { TransactionRow } from '../components/transactions/TransactionRow'
 import {
@@ -113,7 +113,7 @@ describe('axe nas peças do app', () => {
     await semViolacoes()
   })
 
-  it('campos, segmentos e seletores de ícone e cor', async () => {
+  it('campos, segmentos e seletor de ícone', async () => {
     function Form() {
       const [v, setV] = useState<'a' | 'b'>('a')
       const [e, setE] = useState('carrinho')
@@ -121,8 +121,7 @@ describe('axe nas peças do app', () => {
         <form>
           <Field label="Descrição"><TextInput /></Field>
           <Segmented label="Tipo" value={v} onChange={setV} options={[{ value: 'a', label: 'Saídas' }, { value: 'b', label: 'Entradas' }]} />
-          <IconPicker value={e} cor={null} onChange={setE} />
-          <TileColorPicker icone={e} value="laranja" onChange={() => {}} />
+          <IconPicker value={e} onChange={setE} />
         </form>
       )
     }

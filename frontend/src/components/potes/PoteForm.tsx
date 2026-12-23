@@ -4,17 +4,15 @@ import { useApiMutation } from '../../api/hooks'
 import type { Moeda, Pote } from '../../api/types'
 import { parseMoney } from '../../lib/money'
 import { currentMonth } from '../../lib/month'
-import { corDoTile, type CorTile } from '../categoryIcons'
-import { IconPicker, TileColorPicker } from '../forms'
+import { IconPicker } from '../forms'
 import { DialogForm, Field, Segmented, TextInput } from '../ui'
 
-/** Criar ou editar um pote. No pote Reserva só mudam nome, ícone, cor e prazo. */
+/** Criar ou editar um pote. No pote Reserva só mudam nome, ícone e prazo. */
 export function PoteForm({ pote, reserva = false, onDone, onCancel }: { pote?: Pote; reserva?: boolean; onDone: () => void; onCancel: () => void }) {
   const editar = pote !== undefined
   const ehReserva = pote ? pote.tipo === 'RESERVA' : reserva
   const [nome, setNome] = useState(pote?.nome ?? (ehReserva ? 'Reserva de emergência' : ''))
   const [icone, setIcone] = useState<string>(pote?.icone ?? (ehReserva ? 'dinheiro' : 'presente'))
-  const [cor, setCor] = useState<CorTile | null>((pote?.cor as CorTile | null) ?? (ehReserva ? 'verde' : null))
   const [moeda, setMoeda] = useState<Moeda>(pote?.moeda ?? 'BRL')
   const [meta, setMeta] = useState(pote?.meta != null && !ehReserva ? String(pote.meta).replace('.', ',') : '')
   const [prazo, setPrazo] = useState(pote?.prazo ?? '')
@@ -23,7 +21,6 @@ export function PoteForm({ pote, reserva = false, onDone, onCancel }: { pote?: P
   })
   const metaNum = parseMoney(meta)
   const problema = !ehReserva && meta.trim() !== '' && (metaNum === null || metaNum <= 0) ? 'Confira a meta.' : null
-  const corVista = corDoTile(icone, cor)
 
   return (
     <DialogForm
@@ -37,7 +34,8 @@ export function PoteForm({ pote, reserva = false, onDone, onCancel }: { pote?: P
           {
             nome: nome.trim(),
             icone,
-            cor,
+            // sem escolha de cor (as ilustrações já têm a cor padrão): a que estava salva fica
+            cor: pote?.cor ?? null,
             moeda: ehReserva ? 'BRL' : moeda,
             meta: ehReserva ? null : metaNum,
             prazo: prazo || null,
@@ -84,13 +82,7 @@ export function PoteForm({ pote, reserva = false, onDone, onCancel }: { pote?: P
         <span className="text-caption font-semibold text-text-muted" aria-hidden>
           Ícone
         </span>
-        <IconPicker value={icone} cor={corVista} onChange={setIcone} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-caption font-semibold text-text-muted" aria-hidden>
-          Cor
-        </span>
-        <TileColorPicker icone={icone} value={corVista} onChange={setCor} />
+        <IconPicker value={icone} onChange={setIcone} />
       </div>
     </DialogForm>
   )

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { CategoryTile } from '../components/CategoryTile'
-import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { useApiMutation, useCategoryTree, useInstallments } from '../api/hooks'
 import type { Installment } from '../api/types'
 import { useScope } from '../app/scope'
@@ -201,11 +200,10 @@ function InstallmentCard({ item: i, onDelete }: { item: Installment; onDelete: (
   const m = (v: number) => <Money value={money.value(v)} currency={money.currency} original={money.converted ? { value: v, currency: i.moeda } : undefined} />
   const pct = (i.parcelasPagas / i.totalParcelas) * 100
   const ativo = i.status === 'ATIVO'
-  const corDe = useCorDaCategoria()
   return (
     <li className="flex min-w-0 flex-col gap-3 rounded-card border border-border bg-surface-sunken p-4">
       <div className="flex items-start gap-3">
-        <CategoryTile icone={i.categoryIcone} cor={corDe(i.categoryId)} />
+        <CategoryTile icone={i.categoryIcone} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{i.descricao}</p>
           <p className="truncate text-caption text-text-muted">

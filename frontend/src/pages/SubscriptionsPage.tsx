@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { CategoryTile } from '../components/CategoryTile'
-import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { useApiMutation, useCategoryTree, useSubscriptions } from '../api/hooks'
 import type { DetectResult, Moeda, Periodicidade, Subscription } from '../api/types'
 import { useScope } from '../app/scope'
@@ -279,14 +278,13 @@ function SubscriptionRow({
   apagada?: boolean
   children: React.ReactNode
 }) {
-  const corDe = useCorDaCategoria()
   const { display } = useScope()
   // cada assinatura na moeda da sua conta (ou convertida, com "Tudo em")
   const money = useMoney(s.moeda, display)
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:px-6">
       <span className={apagada ? 'opacity-60' : undefined}>
-        <CategoryTile icone={s.categoryIcone} cor={corDe(s.categoryId)} />
+        <CategoryTile icone={s.categoryIcone} />
       </span>
       <div className="min-w-0 flex-1">
         <p className={`truncate text-body font-semibold ${apagada ? 'text-text-muted' : ''}`}>{s.descricao}</p>

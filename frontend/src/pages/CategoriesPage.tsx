@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { useApiMutation, useCategoryTree } from '../api/hooks'
 import type { Category, CategoryTreeNode, Tipo } from '../api/types'
 import { CategoryTile } from '../components/CategoryTile'
-import { chaveDoIcone, corDoTile, type CorTile } from '../components/categoryIcons'
-import { ConfirmDialog, Dialog, DialogForm, Field, IconPicker, TextInput, TileColorPicker } from '../components/forms'
+import { chaveDoIcone } from '../components/categoryIcons'
+import { ConfirmDialog, Dialog, DialogForm, Field, IconPicker, TextInput } from '../components/forms'
 import { IconArrowIn, IconArrowOut, IconPencil, IconPlus } from '../components/icons'
 import { Button, Card, IconButton, PageHeader, QueryState, Segmented, Skeleton } from '../components/ui'
 import { href } from '../lib/router'
@@ -79,7 +79,7 @@ export function CategoriesPage() {
                 key={g.id}
                 title={
                   <span className="flex items-center gap-2">
-                    <CategoryTile icone={g.icone} cor={g.cor} size="md" ilustrada />
+                    <CategoryTile icone={g.icone} size="md" />
                     {g.nome}
                   </span>
                 }
@@ -100,7 +100,7 @@ export function CategoriesPage() {
                         className="hit-44 inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-caption font-semibold transition-colors duration-fast hover:bg-fill"
                         title={`Editar ${s.nome}`}
                       >
-                        <CategoryTile icone={s.icone} cor={s.cor ?? g.cor} size="xs" />
+                        <CategoryTile icone={s.icone} size="xs" />
                         {s.nome}
                         <span className="sr-only">(editar)</span>
                       </button>
@@ -175,12 +175,8 @@ function CategoryForm({
   const atual = edicao.modo === 'editar' ? edicao.cat : null
   const [nome, setNome] = useState(atual?.nome ?? '')
   const [icone, setIcone] = useState<string>(chaveDoIcone(atual?.icone))
-  // null = cor padrão do ícone (ou do grupo, numa subcategoria): só vira uma cor quando você escolhe
-  const [cor, setCor] = useState<CorTile | null>((atual?.cor as CorTile | null) ?? null)
-  const corDoGrupo = edicao.modo === 'sub' ? edicao.grupo.cor : null
-  const corVista = corDoTile(icone, cor ?? corDoGrupo)
   const criar = useApiMutation<{ nome: string } & Record<string, unknown>>('POST', () => '/categories', { salvo: (_, b) => `Categoria ${b.nome} criada.` })
-  const editar = useApiMutation<{ id: number; nome: string; icone: string; cor: string }>('PATCH', (b) => `/categories/${b.id}`, {
+  const editar = useApiMutation<{ id: number; nome: string; icone: string }>('PATCH', (b) => `/categories/${b.id}`, {
     salvo: (_, b) => `Categoria ${b.nome} atualizada.`,
   })
   const m = atual ? editar : criar
@@ -193,28 +189,22 @@ function CategoryForm({
       onCancel={onDone}
       onSubmit={() => {
         const n = nome.trim()
-        if (atual) editar.mutate({ id: atual.id, nome: n, icone, cor: cor ?? '' }, { onSuccess: onDone })
-        else if (edicao.modo === 'grupo') criar.mutate({ nome: n, tipo: edicao.tipo, icone, cor }, { onSuccess: onDone })
+        if (atual) editar.mutate({ id: atual.id, nome: n, icone }, { onSuccess: onDone })
+        else if (edicao.modo === 'grupo') criar.mutate({ nome: n, tipo: edicao.tipo, icone }, { onSuccess: onDone })
         else if (edicao.modo === 'sub')
-          criar.mutate({ nome: n, tipo: edicao.grupo.tipo, parentId: edicao.grupo.id, icone, cor }, { onSuccess: onDone })
+          criar.mutate({ nome: n, tipo: edicao.grupo.tipo, parentId: edicao.grupo.id, icone }, { onSuccess: onDone })
       }}
     >
       <Field label="Nome">
         <TextInput required autoFocus maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} />
       </Field>
       {/* sem <label> em volta: clicar no título escolheria o primeiro botão da grade.
-          O nome do grupo de opções vem do aria-label de cada seletor. */}
+          O nome do grupo de opções vem do aria-label da grade. */}
       <div className="flex flex-col gap-1.5">
         <span className="text-caption font-semibold text-text-muted" aria-hidden>
           Ícone
         </span>
-        <IconPicker value={icone} cor={corVista} onChange={setIcone} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-caption font-semibold text-text-muted" aria-hidden>
-          Cor
-        </span>
-        <TileColorPicker icone={icone} value={corVista} onChange={setCor} />
+        <IconPicker value={icone} onChange={setIcone} />
       </div>
       {atual && (
         <button type="button" onClick={() => onDelete(atual)} className="text-caption font-semibold text-negative hover:underline">

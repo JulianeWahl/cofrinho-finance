@@ -12,7 +12,7 @@ import { IconArrowIn, IconArrowOut, IconFilter, IconImport, IconList, IconSearch
 import { Badge, Button, ButtonLink, Card, Dialog, EmptyState, ErrorState, inputClass, Menu, Money, MoneyList, PageHeader, Segmented, Skeleton, Switch } from '../components/ui'
 import { somaPorMoeda, useConversor } from '../lib/fx'
 import { groupByDay } from '../lib/extrato'
-import { useCorDaCategoria } from '../lib/corDaCategoria'
+import { idsDePagamentoDeFatura } from '../lib/pagamentoDeFatura'
 import { currentMonth, monthLabel, monthRange, relativeDayLabel, todayIso } from '../lib/month'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
 import { ConvertedNote, NoAccounts, ScopeGate } from './common'
@@ -67,10 +67,9 @@ export function TransactionsPage() {
 }
 
 function TransactionsContent() {
-  const { paramsLista, ready, display, moedasDoEscopo } = useScope()
+  const { paramsLista, ready, display, moedasDoEscopo, accounts } = useScope()
   const [f, setF] = useFilters()
   const tree = useCategoryTree()
-  const corDe = useCorDaCategoria()
   const conv = useConversor(display)
   const setOculta = useSetOculta()
   const [hoje] = useState(todayIso)
@@ -104,6 +103,7 @@ function TransactionsContent() {
   const totals = useTransactionTotals(filters, ready)
 
   const items = useMemo(() => list.data?.pages.flatMap((p) => p.content) ?? [], [list.data])
+  const pagamentosDeFatura = useMemo(() => idsDePagamentoDeFatura(items, accounts), [items, accounts])
   const total = list.data?.pages[0]?.totalElements ?? 0
   const porDia = useMemo(() => groupByDay(items), [items])
   // totais por moeda; com "Tudo em", convertidos e somados (nunca soma moeda crua)
@@ -266,7 +266,7 @@ function TransactionsContent() {
                       <TransactionRow
                         key={t.id}
                         t={t}
-                        cor={corDe(t.categoryId)}
+                        pagamentoDeFatura={pagamentosDeFatura.has(t.id)}
                         exibir={conv}
                         busy={setOculta.isPending && setOculta.variables?.id === t.id}
                         onToggleOculta={(x) => setOculta.mutate({ id: x.id, oculta: !x.oculta })}

@@ -1,6 +1,6 @@
 import type { Transaction } from '../../api/types'
 import { CategoryTile } from '../CategoryTile'
-import { IconArrowIn, IconArrowOut, IconEye, IconEyeOff, IconTransfer } from '../icons'
+import { IconEye, IconEyeOff } from '../icons'
 import { Badge, Money } from '../ui'
 
 /** Valor já convertido para a moeda de exibição (com o original, se converteu). */
@@ -11,38 +11,37 @@ export interface ValorExibido {
 }
 
 /**
- * Uma linha do extrato: ícone (o da categoria no tile com a cor dela, ou entrada/saída/transferência),
+ * Uma linha do extrato: ilustração (a da categoria, ou transferência, pagamento de fatura, entrada ou saída sem categoria),
  * descrição, categoria · conta, selos e valor com sinal (+ entrada, − saída).
  */
 export function TransactionRow({
   t,
-  cor,
+  pagamentoDeFatura = false,
   exibir,
   onToggleOculta,
   busy,
 }: {
   t: Transaction
-  /** cor do tile da categoria (useCorDaCategoria) */
-  cor?: string | null
+  /** transferência que vai para um cartão (ver ehPagamentoDeFatura) */
+  pagamentoDeFatura?: boolean
   exibir: (valor: number, moeda: Transaction['moeda']) => ValorExibido
   onToggleOculta: (t: Transaction) => void
   busy: boolean
 }) {
   const transferencia = t.transferId !== null
   const receita = t.tipo === 'RECEITA'
-  const Fallback = transferencia ? IconTransfer : receita ? IconArrowIn : IconArrowOut
   const titulo = t.descricao?.trim() || t.categoryNome || (transferencia ? 'Transferência' : 'Sem descrição')
-  const meta = [transferencia ? 'Transferência' : t.categoryNome, t.accountNome].filter(Boolean).join(' · ')
+  const meta = [transferencia ? (pagamentoDeFatura ? 'Pagamento de fatura' : 'Transferência') : t.categoryNome, t.accountNome].filter(Boolean).join(' · ')
   const v = exibir(t.valor, t.moeda)
 
   return (
     <li className={`group flex items-center gap-3 px-4 py-3 sm:px-5 ${t.oculta ? 'opacity-60' : ''}`}>
       {!transferencia && t.categoryId !== null ? (
-        <CategoryTile icone={t.categoryIcone} cor={cor} />
+        <CategoryTile icone={t.categoryIcone} />
       ) : (
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-fill text-text-muted" aria-hidden>
-          <Fallback className="size-4" />
-        </span>
+        <CategoryTile
+          especial={transferencia ? (pagamentoDeFatura ? 'pagamento-fatura' : 'transferencia') : receita ? 'entrada' : 'saida'}
+        />
       )}
 
       <div className="min-w-0 flex-1">
