@@ -12,7 +12,7 @@ import type { Money as MoneyFx } from '../../lib/fx'
 import { formatDayMonth } from '../../lib/money'
 import { todayIso } from '../../lib/month'
 import { usePersistentState } from '../../lib/usePersistentState'
-import { ChartTable } from '../charts'
+import { ChartTable, linhasAcumuladas } from '../charts'
 import { IconTrendDown, IconTrendUp } from '../icons'
 import { ErrorState, Money } from '../ui'
 
@@ -105,8 +105,8 @@ export function ChartCard({ params, ready, money }: { params: ScopeParams; ready
   const subiu = variacao !== null && variacao > 0
   const Seta = subiu ? IconTrendUp : IconTrendDown
   const cur = money.currency
-  // tabela: no máximo ~12 linhas (de tantos em tantos dias, sempre com o último)
-  const passo = Math.max(1, Math.ceil(periodo.dias / 12))
+  // tabela: dia a dia até 1 mês; nos períodos longos, de tantos em tantos dias (sempre com o último)
+  const passo = periodo.dias <= 31 ? 1 : Math.max(1, Math.ceil(periodo.dias / 12))
   const linhas = atual
     .map((p, i) => ({ i, p }))
     .filter(({ i }) => i % passo === passo - 1 || i === atual.length - 1)
@@ -235,14 +235,14 @@ export function ChartCard({ params, ready, money }: { params: ScopeParams; ready
                     { key: 'a', label: 'Este período', numeric: true },
                     { key: 'b', label: 'Anterior', numeric: true },
                   ]}
-                  rows={linhas.map(({ i, p }) => ({
-                    key: p.data,
-                    cells: {
-                      dia: `${formatDayMonth(p.data)} (anterior: ${formatDayMonth(anterior[i].data)})`,
-                      a: <Money value={money.value(p.valor)} currency={cur} />,
-                      b: <Money value={money.value(anterior[i].valor)} currency={cur} />,
-                    },
-                  }))}
+                  rows={linhasAcumuladas(
+                    linhas.map(({ i, p }) => ({ data: p.data, comparada: anterior[i].data, a: p.valor, b: anterior[i].valor })),
+                    (v) => <Money value={money.value(v ?? 0)} currency={cur} />,
+                  )}
+                  total={{
+                    a: <Money value={money.value(totalAtual)} currency={cur} />,
+                    b: <Money value={money.value(totalAnterior)} currency={cur} />,
+                  }}
                 />
               </div>
             )}

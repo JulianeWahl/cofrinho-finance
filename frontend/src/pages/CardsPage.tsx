@@ -333,6 +333,7 @@ function InvoiceChart({
             total: <MoneyValue value={p.exib} currency={cur} />,
           },
         }))}
+        total={{ total: <MoneyValue value={points.reduce((t, p) => t + p.exib, 0)} currency={cur} /> }}
       />
     </figure>
   )

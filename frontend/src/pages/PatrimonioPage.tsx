@@ -331,7 +331,7 @@ function GraficoEvolucao({
       </div>
       {temInvestido && e.investimentosDesde && (
         <p className="mt-2 text-caption text-text-muted">
-          Os investimentos entram no gráfico a partir de {mesCurto(e.investimentosDesde)}, quando o cofrinho começou a
+          Os investimentos entram no gráfico a partir de {mesCurto(e.investimentosDesde)}, quando o Cofrinho começou a
           acompanhar. As contas vêm desde o primeiro lançamento.
         </p>
       )}
@@ -352,6 +352,16 @@ function GraficoEvolucao({
             t: <Money value={p.total} currency={moeda} />,
           },
         }))}
+        total={
+          pontos.length
+            ? {
+                mes: `Último (${mesCurto(pontos.at(-1)!.mes)})`,
+                c: <Money value={pontos.at(-1)!.contas} currency={moeda} />,
+                i: pontos.at(-1)!.investido === null ? 'sem registro' : <Money value={pontos.at(-1)!.investido!} currency={moeda} />,
+                t: <Money value={pontos.at(-1)!.total} currency={moeda} />,
+              }
+            : undefined
+        }
       />
     </figure>
   )
@@ -609,6 +619,11 @@ function Indices({ r }: { r: RendimentoPatrimonio }) {
           key: p.mes,
           cells: { mes: mesCurto(p.mes), c: ganho(p.cdi), i: p.ipca === null ? 'ainda não saiu' : ganho(p.ipca) },
         }))}
+        total={(() => {
+          const ultimoIpca = [...pontos].reverse().find((p) => p.ipca !== null)
+          const u = pontos.at(-1)
+          return u ? { mes: 'Acumulado', c: ganho(u.cdi), i: ultimoIpca ? ganho(ultimoIpca.ipca!) : 'ainda não saiu' } : undefined
+        })()}
       />
     </figure>
   )

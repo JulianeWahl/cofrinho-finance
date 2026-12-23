@@ -93,15 +93,21 @@ function Chart({ data, money }: { data: Monthly; money: MoneyFx }) {
           { key: 's', label: 'Saídas', numeric: true },
           { key: 'r', label: 'Resultado', numeric: true },
         ]}
-        rows={points.map((p) => ({
+        // os meses vazios antes do primeiro lançamento só repetiriam R$ 0,00
+        rows={points.slice(Math.max(0, points.findIndex((p) => p.entradas !== 0 || p.saidas !== 0))).map((p) => ({
           key: p.mes,
           cells: {
             mes: formatMonth(p.mes),
-            e: <Money value={p.entradas} currency={cur} />,
-            s: <Money value={p.saidas} currency={cur} />,
-            r: <Money value={p.resultado} currency={cur} sign="always" />,
+            e: <Money value={p.entradas} currency={cur} tone />,
+            s: <Money value={-p.saidas} currency={cur} tone />,
+            r: <Money value={p.resultado} currency={cur} tone />,
           },
         }))}
+        total={{
+          e: <Money value={somaE} currency={cur} tone />,
+          s: <Money value={-somaS} currency={cur} tone />,
+          r: <Money value={somaE - somaS} currency={cur} tone />,
+        }}
       />
     </figure>
   )

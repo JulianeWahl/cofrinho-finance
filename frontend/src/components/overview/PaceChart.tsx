@@ -5,10 +5,17 @@ import { useChartTheme } from '../../lib/chartTheme'
 import type { Money as MoneyFx } from '../../lib/fx'
 import { addMonths, monthName } from '../../lib/month'
 import { formatMoney } from '../../lib/money'
-import { ChartLegend, ChartTable, ChartTooltip, useChartAxes, useSvgId } from '../charts'
+import { ChartLegend, ChartTable, ChartTooltip, linhasAcumuladas, useChartAxes, useSvgId } from '../charts'
 import { IconTrendDown, IconTrendUp } from '../icons'
 import { Badge, Card, Empty, Money, QueryState, Skeleton } from '../ui'
 import type { QueryLike } from '../ui'
+
+/** "2026-12" + 7 → "2026-12-07" (dia que não existe no mês curto fica no último). */
+function diaIso(mes: string, dia: number): string {
+  const [y, m] = mes.split('-').map(Number)
+  const ultimo = new Date(y, m, 0).getDate()
+  return `${mes}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`
+}
 
 /** Gasto acumulado dia a dia: este mês (rosa, área) × mês anterior (cinza tracejado). */
 export function PaceChart({ query, money }: { query: QueryLike<SpendingPace>; money: MoneyFx }) {
@@ -141,16 +148,20 @@ function Pace({ data, money, anterior }: { data: SpendingPace; money: MoneyFx; a
         columns={[
           { key: 'dia', label: 'Dia' },
           { key: 'a', label: 'Este mês', numeric: true },
-          { key: 'b', label: <span className="first-letter:uppercase">{anterior}</span>, numeric: true },
+          { key: 'b', label: anterior.charAt(0).toUpperCase() + anterior.slice(1), numeric: true },
         ]}
-        rows={points.map((p) => ({
-          key: String(p.dia),
-          cells: {
-            dia: p.dia,
-            a: p.atual === null ? 'sem dado' : <Money value={p.atual} currency={cur} />,
-            b: p.anterior === null ? 'sem dado' : <Money value={p.anterior} currency={cur} />,
-          },
-        }))}
+        rows={linhasAcumuladas(
+          // só até hoje: os dias que ainda não chegaram não têm o que comparar
+          points
+            .filter((p) => p.atual !== null)
+            .map((p) => ({ data: diaIso(data.mes, p.dia), comparada: diaIso(addMonths(data.mes, -1), p.dia), a: p.atual, b: p.anterior })),
+          (v) => (v === null ? 'sem dado' : <Money value={v} currency={cur} />),
+        )}
+        total={{
+          dia: `Até o dia ${data.diaReferencia}`,
+          a: <Money value={money.value(data.totalAtual)} currency={cur} />,
+          b: <Money value={money.value(data.totalAnteriorAteDia)} currency={cur} />,
+        }}
       />
     </figure>
   )
