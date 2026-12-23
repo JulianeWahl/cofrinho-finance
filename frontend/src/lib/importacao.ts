@@ -6,12 +6,13 @@ export type EstadoLinha = { rotulo: string; tom: 'brand' | 'warning' | 'neutral'
 export function estadoDaLinha(i: ItemPrevia): EstadoLinha {
   if (i.status === 'JA_IMPORTADO') return { rotulo: 'Já importado', tom: 'neutral', dica: 'fica de fora' }
   if (i.status === 'PARECIDO') {
-    const p = i.parecido
-    const [, m, d] = (p?.data ?? '').split('-')
+    // mesma data e valor, outro identificador. Pode ser repetido ou duas compras iguais (dois cafés).
+    // Fica desmarcado e a pessoa decide.
+    const [, m, d] = (i.parecido?.data ?? '').split('-')
     return {
-      rotulo: 'Parece repetido',
+      rotulo: 'Possível duplicado',
       tom: 'warning',
-      dica: p ? `igual a "${p.descricao ?? 'sem descrição'}" de ${d}/${m}${p.origem === 'TELEGRAM' ? ' (bot)' : ''}` : undefined,
+      dica: i.parecido ? `já existe um lançamento igual em ${d}/${m}` : undefined,
     }
   }
   return { rotulo: 'Novo', tom: 'brand' }

@@ -20,6 +20,7 @@ import { polyfillDom, renderWithProviders } from './dom'
 type Chamada = { path: string; method: string; body: Record<string, unknown> }
 let chamadas: Chamada[] = []
 let contas: Account[] = []
+let previaAtual: PreviaImportacao
 
 const ITEM: ItemPrevia = {
   idExterno: 'ofx:c1',
@@ -101,7 +102,7 @@ vi.mock('../api/client', async (original) => ({
     chamadas.push(c)
     if (path === '/open-finance') return { configurado: false, includeSandbox: false, conexoes: [] }
     if (path === '/accounts') return contas
-    if (path === '/imports/ofx/preview') return structuredClone(PREVIA)
+    if (path === '/imports/ofx/preview') return structuredClone(previaAtual)
     if (path === '/imports/ofx/confirm') return structuredClone(RESULTADO)
     if (path === '/imports/ajustar-saldo') return { ajuste: 500, saldo: 643.6 }
     if (path === '/accounts/apagar-tudo') return { contas: 1 }
@@ -134,6 +135,7 @@ beforeEach(() => {
   localStorage.clear()
   chamadas = []
   contas = [CONTA]
+  previaAtual = PREVIA
 })
 afterEach(() => cleanup())
 
@@ -187,6 +189,62 @@ describe('fatura de cartão pelo OFX', () => {
       'Parcela 2 de 3 · já prevista',
     )
     expect(rotuloDaParcela({ numero: 3, total: 3, base: 'x', dataCompra: '2026-10-18', prevista: false })).toBe('Parcela 3 de 3')
+  })
+})
+
+describe('possível duplicado e Pix para outra pessoa', () => {
+  const linha = (id: string, descricao: string, valor: number, data: string, extra: Partial<ItemPrevia> = {}): ItemPrevia => ({
+    ...ITEM, idExterno: id, descricao, valor, data, categoryId: 7, parcela: null, ...extra,
+  })
+  const CONTA_PREVIA: PreviaImportacao = {
+    ...PREVIA,
+    accountId: 1,
+    accountNome: 'Conta Demo',
+    novaConta: null,
+    cartao: false,
+    arquivo: { ...PREVIA.arquivo!, chave: '999:55555-5', cartao: false, saldoBanco: null, saldoEm: null },
+    resumo: { novos: 3, jaImportados: 0, parecidos: 1, entradas: 0, saidas: 57 },
+    itens: [
+      linha('ofx:5008', 'COMPRA COM CARTAO - 11/11 07:40 PADARIA DEMO', 12, '2026-11-11', {
+        status: 'PARECIDO', parecido: { id: 77, descricao: 'Padaria', data: '2026-11-11', origem: 'MANUAL' },
+      }),
+      linha('ofx:5006', 'COMPRA COM CARTAO - 10/11 08:00 CAFE DEMO', 8.5, '2026-11-10'),
+      linha('ofx:5007', 'COMPRA COM CARTAO - 10/11 08:05 CAFE DEMO', 8.5, '2026-11-10'),
+      linha('ofx:5001', 'PIX - ENVIADO - 05/11 10:00 Bruno Demo', 40, '2026-11-05'),
+    ],
+  }
+
+  it('vem desmarcado com a data do que já existe, e entra só se a pessoa marcar', async () => {
+    previaAtual = CONTA_PREVIA
+    montar(<ImportPage />)
+    fireEvent.change(await screen.findByLabelText('Arquivo OFX'), { target: { files: [new File(['<OFX>'], 'extrato.ofx')] } })
+
+    expect(await screen.findByText('Possível duplicado')).toBeTruthy()
+    expect(screen.getByText('já existe um lançamento igual em 11/11')).toBeTruthy()
+    expect(screen.getByText('1 possível duplicado')).toBeTruthy()
+    const caixa = (nome: string) => screen.getByLabelText(`Importar ${nome}`) as HTMLInputElement
+    const padaria = caixa('COMPRA COM CARTAO - 11/11 07:40 PADARIA DEMO')
+    expect(padaria.checked).toBe(false)
+    // os dois cafés iguais no mesmo dia são compras reais e vêm marcados
+    expect(caixa('COMPRA COM CARTAO - 10/11 08:00 CAFE DEMO').checked).toBe(true)
+    expect(caixa('COMPRA COM CARTAO - 10/11 08:05 CAFE DEMO').checked).toBe(true)
+    // Pix para outra pessoa conta como gasto: não vem como transferência
+    expect(screen.queryByText(/Transferência ·/)).toBeNull()
+
+    // "selecionar todos os novos" não marca o possível duplicado
+    const todos = screen.getByLabelText('Selecionar todos os novos') as HTMLInputElement
+    fireEvent.click(todos)
+    fireEvent.click(todos)
+    expect(padaria.checked).toBe(false)
+    expect(screen.getByRole('button', { name: /Importar 3 lançamentos/ })).toBeTruthy()
+    await semViolacoes()
+
+    fireEvent.click(padaria)
+    fireEvent.click(screen.getByRole('button', { name: /Importar 4 lançamentos/ }))
+    await screen.findByText('2 lançamentos importados')
+    const itens = chamadas.find((c) => c.path === '/imports/ofx/confirm')!.body.itens as Record<string, unknown>[]
+    expect(itens.map((i) => i.idExterno).sort()).toEqual(['ofx:5001', 'ofx:5006', 'ofx:5007', 'ofx:5008'])
+    expect(itens.find((i) => i.idExterno === 'ofx:5001')).toMatchObject({ oculta: false })
   })
 })
 
