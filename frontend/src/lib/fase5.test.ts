@@ -89,6 +89,7 @@ describe('moverNaGrade (8 colunas, 20 itens)', () => {
 
 describe('estadoDaLinha', () => {
   const item = (parcial: Partial<ItemPrevia>): ItemPrevia => ({
+    descricaoOriginal: null,
     idExterno: 'x',
     data: '2026-12-10',
     valor: 10,

@@ -15,8 +15,9 @@ Erros seguem a RFC 9457 (`application/problem+json`):
 | 401 | sem token, token inválido/expirado, ou e-mail/senha errados |
 | 404 | recurso inexistente **ou de outro usuário** |
 | 409 | nome duplicado, ou apagar categoria/conta ainda em uso |
+| 413 | corpo grande demais (JSON acima de 512 KB; confirmação de importação acima de 5 MB) |
 | 422 | regra de negócio (tipo × categoria, período inválido, moedas misturadas, conta que não é cartão) |
-| 429 | login bloqueado após 5 falhas em 15 min (`Retry-After`) |
+| 429 | login bloqueado após 5 falhas em 15 min, ou importações demais em 10 min (`Retry-After`) |
 
 ## Autenticação
 
@@ -139,7 +140,7 @@ com `status` `ABERTA`, `FECHADA` (fechou e não venceu) ou `PASSADA`. Pagamentos
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/api/installments?status=ATIVO\|FINALIZADO` | `{resumos[], itens[]}` |
-| POST | `/api/installments` | `{accountId, categoryId, descricao, valorTotal, parcelas (2–120), dataCompra?}` → 201 |
+| POST | `/api/installments` | `{accountId, categoryId, descricao (até 140), valorTotal, parcelas (2–48), dataCompra?}` → 201 (limites em `docs/limites.md`) |
 | DELETE | `/api/installments/{id}` | apaga o plano e todas as parcelas → 204 |
 
 O POST gera uma despesa por mês a partir de `dataCompra`; os centavos que sobram da divisão vão

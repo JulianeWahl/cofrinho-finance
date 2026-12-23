@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 
-import { api, ApiError } from '../api/client'
+import { api, ApiError, erroDoCampo } from '../api/client'
 import type { LoginResponse, Mensagem, ModoCadastro } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { BotaoGoogle, Ou } from '../components/auth/BotaoGoogle'
@@ -13,6 +13,7 @@ import { CatMark } from '../components/Logo'
 import { Mascote } from '../components/Mascote'
 import { Button, ErrorState, Field, Skeleton, TextInput } from '../components/ui'
 import { medirSenha } from '../lib/senha'
+import { contagem, erroEmail, LIMITES } from '../lib/limites'
 
 type Tela =
   | { nome: 'entrar'; email?: string; aviso?: string }
@@ -291,6 +292,7 @@ function Cadastro({ convite, ir }: { convite: string | null; ir: Ir }) {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
+    if (erroEmail(email)) return
     if (!forca.aceita) {
       setErro(new Error(forca.dica ?? 'Escolha uma senha mais forte.'))
       return
@@ -314,14 +316,19 @@ function Cadastro({ convite, ir }: { convite: string | null; ir: Ir }) {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {precisaConvite && <Aviso>Convite aceito. É só preencher.</Aviso>}
-      <Field label="Seu nome" hint="Como o cofrinho vai te chamar.">
-        <TextInput required maxLength={100} autoComplete="name" autoFocus value={nome} onChange={(e) => setNome(e.target.value)} />
+      <Field label="Seu nome" hint={contagem(nome, LIMITES.nome) ?? 'Como o Cofrinho vai te chamar.'} error={erroDoCampo(erro, 'nome')}>
+        <TextInput required maxLength={LIMITES.nome} autoComplete="name" autoFocus value={nome} onChange={(e) => setNome(e.target.value)} />
       </Field>
-      <Field label="E-mail" hint={emailDoConvite ? 'O convite é para este e-mail.' : undefined}>
+      <Field
+        label="E-mail"
+        hint={emailDoConvite ? 'O convite é para este e-mail.' : undefined}
+        error={erroEmail(email) ?? erroDoCampo(erro, 'email')}
+      >
         <TextInput
           type="email"
           required
-          maxLength={255}
+          maxLength={LIMITES.email}
+          aria-invalid={!!erroEmail(email)}
           autoComplete="email"
           value={email}
           readOnly={!!emailDoConvite}
@@ -457,8 +464,8 @@ function Esqueci({ email: inicial, ir }: { email: string; ir: Ir }) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <Field label="E-mail da sua conta">
-        <TextInput type="email" required autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+      <Field label="E-mail da sua conta" error={erroEmail(email)}>
+        <TextInput type="email" required maxLength={LIMITES.email} autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
       {erro && <ErrorState error={erro} />}
       <Button type="submit" variant="primary" size="lg" loading={enviando} className="w-full">

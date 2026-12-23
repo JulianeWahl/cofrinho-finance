@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { useApiMutation } from '../../api/hooks'
 import type { Account, Moeda, TipoConta } from '../../api/types'
 import { sugerirMoeda } from '../../lib/moedaSugerida'
-import { parseMoney } from '../../lib/money'
+import { erroDoCampo } from '../../api/client'
+import { contagem, erroDia, erroValor, lerValor, LIMITES, temErro } from '../../lib/limites'
 import { DialogForm, Field, MenuCampo, Segmented, TextInput } from '../ui'
 import { TIPO_NOME } from './tipos'
 
@@ -66,10 +67,20 @@ export function AccountForm({
 
   // saldo pode ser negativo (cheque especial); no cartão é "quanto já deve"
   const negativo = saldo.trim().startsWith('-') || saldo.trim().startsWith('−')
-  const saldoNum = saldo.trim() === '' ? 0 : parseMoney(saldo.replace(/^[-−]/, ''))
-  const lim = parseMoney(limite)
+  const saldoNum = saldo.trim() === '' ? 0 : (lerValor(saldo.replace(/^[-−]/, ''))?.n ?? null)
+  const lim = lerValor(limite)?.n ?? null
   const dia = (s: string) => (/^\d{1,2}$/.test(s) && +s >= 1 && +s <= 31 ? +s : null)
-  const invalido = saldoNum === null || (cartao && (lim === null || dia(fecha) === null || dia(vence) === null))
+  const campo = (c: string) => erroDoCampo(salvar.error, c)
+  const erros = {
+    nome: campo('nome'),
+    instituicao: campo('instituicao'),
+    saldo: erroValor(saldo, 'qualquer') ?? campo('saldoInicial'),
+    limite: cartao ? (erroValor(limite, 'zero-ou-mais') ?? campo('limite')) : null,
+    fecha: cartao ? (erroDia(fecha) ?? campo('diaFechamento')) : null,
+    vence: cartao ? (erroDia(vence) ?? campo('diaVencimento')) : null,
+  }
+  const invalido =
+    temErro(erros) || saldoNum === null || (cartao && (lim === null || dia(fecha) === null || dia(vence) === null))
 
   // trocar entre cartão e conta comum não é permitido depois de criada
   const tiposPermitidos = (Object.keys(TIPO_NOME) as TipoConta[]).filter(
@@ -81,12 +92,7 @@ export function AccountForm({
       submitLabel={editar ? 'Salvar' : 'Criar conta'}
       cancelLabel={cancelLabel}
       pending={salvar.isPending}
-      error={
-        salvar.error ??
-        (invalido && (saldo || limite || fecha || vence)
-          ? new Error(cartao ? 'Confira limite e dias (1 a 31).' : 'Confira o saldo.')
-          : null)
-      }
+      error={salvar.error}
       onCancel={onCancel}
       onSubmit={() => {
         if (invalido || saldoNum === null) return
@@ -138,19 +144,19 @@ export function AccountForm({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Nome">
+        <Field label="Nome" error={erros.nome} hint={contagem(nome, LIMITES.nome)}>
           <TextInput
             required
             autoFocus
-            maxLength={60}
+            maxLength={LIMITES.nome}
             value={nome}
             onChange={(e) => setNome(e.target.value)}
             placeholder="Nubank"
           />
         </Field>
-        <Field label="Banco (opcional)">
+        <Field label="Banco (opcional)" error={erros.instituicao} hint={contagem(instituicao, LIMITES.nome)}>
           <TextInput
-            maxLength={60}
+            maxLength={LIMITES.nome}
             value={instituicao}
             onChange={(e) => setInstituicao(e.target.value)}
             placeholder="Nu Pagamentos"
@@ -189,20 +195,21 @@ export function AccountForm({
       </div>
       <Field
         label={cartao ? 'Quanto já devia ao começar' : 'Saldo inicial'}
-        hint={cartao ? 'Fatura em aberto antes de usar o cofrinho.' : 'Saldo antes do primeiro lançamento (use − se negativo).'}
+        hint={cartao ? 'Fatura em aberto antes de usar o Cofrinho.' : 'Saldo antes do primeiro lançamento (use − se negativo).'}
+        error={erros.saldo}
       >
-        <TextInput inputMode="decimal" value={saldo} onChange={(e) => setSaldo(e.target.value)} placeholder="0,00" />
+        <TextInput inputMode="decimal" aria-invalid={!!erros.saldo} value={saldo} onChange={(e) => setSaldo(e.target.value)} placeholder="0,00" />
       </Field>
       {cartao && (
         <div className="grid grid-cols-3 gap-3">
-          <Field label="Limite">
-            <TextInput required inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="5.000,00" />
+          <Field label="Limite" error={erros.limite}>
+            <TextInput required inputMode="decimal" aria-invalid={!!erros.limite} value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="5.000,00" />
           </Field>
-          <Field label="Fecha dia">
-            <TextInput required inputMode="numeric" value={fecha} onChange={(e) => setFecha(e.target.value)} placeholder="3" />
+          <Field label="Fecha dia" error={erros.fecha}>
+            <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.fecha} value={fecha} onChange={(e) => setFecha(e.target.value)} placeholder="3" />
           </Field>
-          <Field label="Vence dia">
-            <TextInput required inputMode="numeric" value={vence} onChange={(e) => setVence(e.target.value)} placeholder="10" />
+          <Field label="Vence dia" error={erros.vence}>
+            <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.vence} value={vence} onChange={(e) => setVence(e.target.value)} placeholder="10" />
           </Field>
         </div>
       )}

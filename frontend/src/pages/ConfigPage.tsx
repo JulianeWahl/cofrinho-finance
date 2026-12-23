@@ -31,6 +31,8 @@ import { medirSenha } from '../lib/senha'
 import { useTheme } from '../lib/theme'
 import { CopyButton } from './BotPage'
 import { ImportPage } from './ImportPage'
+import { erroDoCampo } from '../api/client'
+import { contagem, erroEmail, LIMITES } from '../lib/limites'
 
 type Secao = 'perfil' | 'aparencia' | 'contas' | 'importar' | 'convites'
 
@@ -114,8 +116,8 @@ function Perfil() {
           }}
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Nome">
-              <TextInput required maxLength={100} value={valor} onChange={(e) => setNome(e.target.value)} />
+            <Field label="Nome" error={erroDoCampo(salvar.error, 'nome')} hint={contagem(valor, LIMITES.nome)}>
+              <TextInput required maxLength={LIMITES.nome} value={valor} onChange={(e) => setNome(e.target.value)} />
             </Field>
             <Field label="E-mail de acesso" hint="É o seu login e não muda por aqui.">
               <TextInput value={me.data?.email ?? ''} readOnly disabled />
@@ -225,6 +227,7 @@ function Convites() {
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
           onSubmit={(e) => {
             e.preventDefault()
+            if (erroEmail(email)) return
             gerar.mutate(
               { email: email.trim() || null },
               {
@@ -237,8 +240,12 @@ function Convites() {
           }}
         >
           <div className="min-w-0 flex-1">
-            <Field label="E-mail de quem vai receber (opcional)" hint="Com e-mail, o link só serve para ele.">
-              <TextInput type="email" maxLength={255} value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Field
+              label="E-mail de quem vai receber (opcional)"
+              hint="Com e-mail, o link só serve para ele."
+              error={erroEmail(email) ?? erroDoCampo(gerar.error, 'email')}
+            >
+              <TextInput type="email" maxLength={LIMITES.email} aria-invalid={!!erroEmail(email)} value={email} onChange={(e) => setEmail(e.target.value)} />
             </Field>
           </div>
           <Button type="submit" variant="primary" icon={IconPlus} loading={gerar.isPending} className="sm:mb-6">

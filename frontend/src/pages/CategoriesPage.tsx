@@ -9,6 +9,8 @@ import { IconArrowIn, IconArrowOut, IconPencil, IconPlus } from '../components/i
 import { Button, Card, IconButton, PageHeader, QueryState, Segmented, Skeleton } from '../components/ui'
 import { href } from '../lib/router'
 import { usePersistentState } from '../lib/usePersistentState'
+import { erroDoCampo } from '../api/client'
+import { contagem, LIMITES } from '../lib/limites'
 
 /** O que o diálogo está fazendo: criar grupo, criar subcategoria ou editar uma categoria. */
 type Edicao =
@@ -195,8 +197,8 @@ function CategoryForm({
           criar.mutate({ nome: n, tipo: edicao.grupo.tipo, parentId: edicao.grupo.id, icone }, { onSuccess: onDone })
       }}
     >
-      <Field label="Nome">
-        <TextInput required autoFocus maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} />
+      <Field label="Nome" error={erroDoCampo(m.error, 'nome')} hint={contagem(nome, LIMITES.nome)}>
+        <TextInput required autoFocus maxLength={LIMITES.nome} value={nome} onChange={(e) => setNome(e.target.value)} />
       </Field>
       {/* sem <label> em volta: clicar no título escolheria o primeiro botão da grade.
           O nome do grupo de opções vem do aria-label da grade. */}

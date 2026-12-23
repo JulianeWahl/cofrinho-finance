@@ -37,12 +37,20 @@ export class ApiError extends Error {
   readonly status: number
   /** "codigo" do problema, quando o servidor manda (ex.: EMAIL_NAO_CONFIRMADO) */
   readonly codigo: string | undefined
+  /** mensagem de cada campo recusado na validação (400), ex.: { descricao: 'Use até 140 caracteres.' } */
+  readonly campos: Record<string, string>
 
-  constructor(status: number, message: string, codigo?: string) {
+  constructor(status: number, message: string, codigo?: string, campos: Record<string, string> = {}) {
     super(message)
     this.status = status
     this.codigo = codigo
+    this.campos = campos
   }
+}
+
+/** Mensagem do servidor para um campo, para mostrar ao lado dele. */
+export function erroDoCampo(erro: unknown, campo: string): string | undefined {
+  return erro instanceof ApiError ? erro.campos[campo] : undefined
 }
 
 export type Params = Record<string, string | number | null | undefined>
@@ -85,14 +93,23 @@ export async function api<T>(
   if (!res.ok) {
     let message = `Erro ${res.status}`
     let codigo: string | undefined
+    let campos: Record<string, string> = {}
     try {
       const problem = await res.json()
       if (problem?.detail) message = problem.detail
       if (typeof problem?.codigo === 'string') codigo = problem.codigo
+      if (problem?.errors && typeof problem.errors === 'object') {
+        campos = Object.fromEntries(
+          Object.entries(problem.errors as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'),
+        )
+        // "Dados inválidos." diz pouco: mostra o que o servidor recusou
+        const mensagens = [...new Set(Object.values(campos))]
+        if (mensagens.length) message = mensagens.join(' ')
+      }
     } catch {
       /* corpo vazio */
     }
-    throw new ApiError(res.status, message, codigo)
+    throw new ApiError(res.status, message, codigo, campos)
   }
   if (res.status === 204) return undefined as T
   return (await res.json()) as T

@@ -38,7 +38,7 @@ class ConviteController {
         return service.consultar(token);
     }
 
-    record CriarRequest(@Email @Size(max = 255) String email) {
+    record CriarRequest(@Email(message = com.cofrinhofinance.common.validacao.Limites.MSG_EMAIL) @Size(max = com.cofrinhofinance.common.validacao.Limites.EMAIL, message = com.cofrinhofinance.common.validacao.Limites.MSG_EMAIL) String email) {
     }
 
     /** Só admin. {@code {"email": null}} gera um convite que serve para qualquer e-mail. */

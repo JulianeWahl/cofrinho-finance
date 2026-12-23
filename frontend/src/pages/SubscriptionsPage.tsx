@@ -12,6 +12,8 @@ import { quandoCobra, resultadoDaBusca } from '../lib/assinaturas'
 import { formatDayMonth, formatMoney, parseMoney } from '../lib/money'
 import { todayIso } from '../lib/month'
 import { ConvertedNote, NoAccounts, ScopeGate, useScopeMatch } from './common'
+import { erroDoCampo } from '../api/client'
+import { contagem, erroData, erroValor, LIMITES, limitesDeData, temErro } from '../lib/limites'
 
 export function SubscriptionsPage() {
   const [novo, setNovo] = useState(false)
@@ -323,28 +325,33 @@ function NewSubscriptionForm({ onDone }: { onDone: () => void }) {
   const [data, setData] = useState(todayIso)
   const criar = useApiMutation<object>('POST', () => '/subscriptions')
   const v = parseMoney(valor)
+  const erros = {
+    descricao: erroDoCampo(criar.error, 'descricao'),
+    valor: erroValor(valor) ?? erroDoCampo(criar.error, 'valor'),
+    data: erroData(data) ?? erroDoCampo(criar.error, 'proximaCobranca'),
+  }
   const cat = categoria === '' ? (assinaturas?.id ?? '') : categoria
 
   return (
     <DialogForm
       submitLabel="Salvar"
       pending={criar.isPending}
-      error={criar.error ?? (valor && v === null ? new Error('Valor inválido.') : null)}
+      error={criar.error}
       onCancel={onDone}
       onSubmit={() => {
-        if (v === null || conta === '' || cat === '') return
+        if (temErro(erros) || v === null || conta === '' || cat === '') return
         criar.mutate(
           { accountId: conta, categoryId: cat, descricao: descricao.trim(), valor: v, periodicidade, proximaCobranca: data },
           { onSuccess: onDone },
         )
       }}
     >
-      <Field label="Serviço">
-        <TextInput required maxLength={255} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Netflix" />
+      <Field label="Serviço" error={erros.descricao} hint={contagem(descricao, LIMITES.descricao)}>
+        <TextInput required maxLength={LIMITES.descricao} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Netflix" />
       </Field>
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Valor">
-          <TextInput required inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="55,90" />
+        <Field label="Valor" error={erros.valor}>
+          <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="55,90" />
         </Field>
         <Segmented<Periodicidade>
           label="Periodicidade"
@@ -356,8 +363,8 @@ function NewSubscriptionForm({ onDone }: { onDone: () => void }) {
           ]}
         />
       </div>
-      <Field label="Próxima cobrança" hint="O dia desta data vira o dia de cobrança de todo mês.">
-        <TextInput required type="date" value={data} onChange={(e) => setData(e.target.value)} />
+      <Field label="Próxima cobrança" error={erros.data} hint="O dia desta data vira o dia de cobrança de todo mês.">
+        <TextInput required type="date" {...limitesDeData()} aria-invalid={!!erros.data} value={data} onChange={(e) => setData(e.target.value)} />
       </Field>
       <AccountSelect accounts={contas.length ? contas : accounts} value={conta} onChange={setConta} label="Cobrada em" />
       {tree.data && <CategoryPicker tree={tree.data} tipo="DESPESA" value={cat} onChange={setCategoria} />}

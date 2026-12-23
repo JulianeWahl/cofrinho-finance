@@ -91,6 +91,10 @@ public class Transaction {
     @Column(nullable = false, length = 8)
     private Origem origem = Origem.MANUAL;
 
+    /** Texto inteiro de uma importação quando {@link #descricao} foi cortada (não é exibido). */
+    @Column(name = "descricao_original", length = 500)
+    private String descricaoOriginal;
+
     /** Identificador no sistema de origem (OFX FITID, id da Pluggy...). */
     @Column(name = "id_externo", length = 120)
     private String idExterno;
@@ -157,6 +161,10 @@ public class Transaction {
         this.idExterno = idExterno;
     }
 
+    public void setDescricaoOriginal(String descricaoOriginal) {
+        this.descricaoOriginal = descricaoOriginal;
+    }
+
     public void setOculta(boolean oculta) {
         this.oculta = oculta;
     }
@@ -199,4 +207,5 @@ public class Transaction {
     public RecurringPayment getRecurringPayment() { return recurringPayment; }
     public Origem getOrigem() { return origem; }
     public String getIdExterno() { return idExterno; }
+    public String getDescricaoOriginal() { return descricaoOriginal; }
 }

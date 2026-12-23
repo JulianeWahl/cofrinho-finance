@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { useApiMutation, useCategoryTree } from '../../api/hooks'
 import type { Tipo } from '../../api/types'
 import { useScope } from '../../app/scope'
+import { erroDoCampo } from '../../api/client'
+import { contagem, erroData, erroValor, LIMITES, limitesDeData, temErro } from '../../lib/limites'
 import { parseMoney } from '../../lib/money'
 import { todayIso } from '../../lib/month'
 import { AccountSelect, CategoryPicker, DialogForm, Field, TextInput } from '../forms'
@@ -27,15 +29,20 @@ export function LancamentoRapido({ onDone }: { onDone: () => void }) {
   const criar = useApiMutation<object>('POST', () => '/transactions', { salvo: 'Lançamento registrado.' })
 
   const total = parseMoney(valor)
+  const erros = {
+    valor: erroValor(valor) ?? erroDoCampo(criar.error, 'valor'),
+    descricao: erroDoCampo(criar.error, 'descricao'),
+    data: erroData(data) ?? erroDoCampo(criar.error, 'data'),
+  }
 
   return (
     <DialogForm
       submitLabel="Lançar"
       pending={criar.isPending}
-      error={criar.error ?? (valor && total === null ? new Error('Digite um valor maior que zero.') : null)}
+      error={criar.error}
       onCancel={onDone}
       onSubmit={() => {
-        if (total === null || conta === '' || categoria === '') return
+        if (temErro(erros) || total === null || conta === '' || categoria === '') return
         criar.mutate(
           { accountId: conta, categoryId: categoria, tipo, valor: total, descricao: descricao.trim(), data },
           { onSuccess: onDone },
@@ -54,16 +61,16 @@ export function LancamentoRapido({ onDone }: { onDone: () => void }) {
           { value: 'RECEITA', label: 'Entrada' },
         ]}
       />
-      <Field label="Valor">
-        <TextInput required inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="42,90" />
+      <Field label="Valor" error={erros.valor}>
+        <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="42,90" />
       </Field>
-      <Field label="Descrição">
-        <TextInput maxLength={255} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Padaria" />
+      <Field label="Descrição" error={erros.descricao} hint={contagem(descricao, LIMITES.descricao)}>
+        <TextInput maxLength={LIMITES.descricao} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Padaria" />
       </Field>
       <AccountSelect accounts={contas.length ? contas : accounts} value={conta} onChange={setConta} />
       {tree.data && <CategoryPicker tree={tree.data} tipo={tipo} value={categoria} onChange={setCategoria} />}
-      <Field label="Data">
-        <TextInput required type="date" value={data} onChange={(e) => setData(e.target.value)} />
+      <Field label="Data" error={erros.data}>
+        <TextInput required type="date" {...limitesDeData()} aria-invalid={!!erros.data} value={data} onChange={(e) => setData(e.target.value)} />
       </Field>
     </DialogForm>
   )

@@ -432,6 +432,8 @@ export interface ItemPrevia {
   status: StatusImportacao
   parecido: { id: number; descricao: string | null; data: string; origem: Origem } | null
   oculta: boolean
+  /** texto inteiro do banco quando a descrição veio cortada em 140 (não é exibido; volta na confirmação) */
+  descricaoOriginal: string | null
 }
 
 /** Conta que a importação cria sozinha, na moeda do arquivo (OFX sem conta escolhida). */

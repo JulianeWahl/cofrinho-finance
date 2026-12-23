@@ -11,6 +11,7 @@ import { formatDate, formatMoney } from '../lib/money'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
 import { NoAccounts, ScopeGate } from './common'
 import { OpenFinancePanel } from './OpenFinancePanel'
+import { erroArquivoOfx } from '../lib/limites'
 
 type Aba = 'ofx' | 'banco'
 
@@ -58,9 +59,18 @@ function OfxImport() {
   const previa = useOfxPreview()
   const [resultado, setResultado] = useState<ResultadoImportacao | null>(null)
 
+  // extensão e tamanho conferidos aqui, antes de subir (o conteúdo o servidor confere)
+  const [erroArquivo, setErroArquivo] = useState<string | null>(null)
+
   const enviar = (f: File, accountId = conta) => {
     setArquivo(f)
     setResultado(null)
+    const erro = erroArquivoOfx(f)
+    setErroArquivo(erro)
+    if (erro) {
+      previa.reset()
+      return
+    }
     previa.mutate({ accountId: accountId === 'auto' ? null : accountId, arquivo: f })
   }
 
@@ -138,7 +148,9 @@ function OfxImport() {
           <Skeleton className="h-48 w-full rounded-card" />
         </div>
       )}
-      {previa.error ? (
+      {erroArquivo ? (
+        <ErrorState error={new Error(erroArquivo)} />
+      ) : previa.error ? (
         <ErrorState error={previa.error} onRetry={arquivo ? () => enviar(arquivo) : undefined} retrying={previa.isPending} />
       ) : null}
       {previa.data && (
@@ -363,6 +375,7 @@ function PreviewCard({
                     valor: i.valor,
                     tipo: i.tipo,
                     descricao: i.descricao,
+                    descricaoOriginal: i.descricaoOriginal,
                     categoryId: escolhas[i.idExterno].categoryId,
                     oculta: escolhas[i.idExterno].oculta,
                   })),

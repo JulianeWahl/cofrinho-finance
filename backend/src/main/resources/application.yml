@@ -37,6 +37,11 @@ spring:
       max-request-size: 6MB
 
 app:
+  # corpo das requisições que não são upload (413 acima disso; ver LimiteDoCorpo e docs/limites.md)
+  corpo-json:
+    max: 512KB
+    # confirmação de importação: até 5 mil lançamentos
+    importacao: 5MB
   timezone: ${TZ:America/Sao_Paulo}
   # quem pode criar conta: ABERTO, CONVITE (só com link de um admin) ou FECHADO
   cadastro: ${CADASTRO:ABERTO}

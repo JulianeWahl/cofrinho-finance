@@ -1,5 +1,9 @@
 package com.cofrinhofinance.telegram;
 
+import java.time.Duration;
+
+import com.cofrinhofinance.common.LimiteDeUso;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Map;
@@ -38,15 +42,20 @@ class TelegramWebhookController {
     private final BotService bot;
     private final RecentUpdates recent;
     private final VinculoService vinculos;
+    private final LimiteDeUso limite;
+
+    /** Mensagens por conversa a cada minuto (ninguém digita mais rápido que isso à mão). */
+    static final int MAX_POR_MINUTO = 20;
 
     TelegramWebhookController(AppProperties props, OwnerRepository owners, BotService bot, RecentUpdates recent,
-                              VinculoService vinculos) {
+                              VinculoService vinculos, LimiteDeUso limite) {
         String s = props.telegram().webhookSecret();
         this.secret = StringUtils.hasText(s) ? s.getBytes(StandardCharsets.UTF_8) : null;
         this.owners = owners;
         this.bot = bot;
         this.recent = recent;
         this.vinculos = vinculos;
+        this.limite = limite;
         if (secret == null) {
             log.warn("TELEGRAM_WEBHOOK_SECRET não definido: o webhook do Telegram recusará todas as chamadas.");
         }
@@ -68,6 +77,9 @@ class TelegramWebhookController {
         if (!recent.firstTime(update.updateId())) {
             log.info("Update {} repetido ignorado.", update.updateId());
             return ResponseEntity.ok().build();
+        }
+        if (limite.tentar("bot:" + chatId, MAX_POR_MINUTO, Duration.ofMinutes(1)) != null) {
+            return responder(chatId, "⏳ Muitas mensagens seguidas. Espere um minuto e mande de novo.");
         }
         String texto = update.message().text();
         Owner owner = owners.findByTelegramChatId(chatId).orElse(null);

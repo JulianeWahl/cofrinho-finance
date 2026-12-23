@@ -1,5 +1,8 @@
 package com.cofrinhofinance.pote;
 
+import com.cofrinhofinance.common.validacao.Limites;
+import com.cofrinhofinance.common.validacao.Valor;
+import com.cofrinhofinance.common.validacao.DataDeLancamento;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -7,8 +10,6 @@ import java.time.YearMonth;
 
 import com.cofrinhofinance.common.Moeda;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -25,20 +26,20 @@ public final class PoteDtos {
      * @param prazo mês do prazo ("2027-07"), opcional
      */
     public record PoteRequest(
-            @NotBlank @Size(max = 60) String nome,
+            @NotBlank(message = Limites.MSG_OBRIGATORIO) @Size(max = Limites.NOME, message = Limites.MSG_NOME) String nome,
             @NotBlank @Size(max = 30) String icone,
             @Size(max = 20) String cor,
             Moeda moeda,
-            @DecimalMin(value = "0", inclusive = false) @Digits(integer = 13, fraction = 2) BigDecimal meta,
+            @Valor BigDecimal meta,
             YearMonth prazo,
             Pote.Tipo tipo) {
     }
 
     /** Guardar (positivo) ou retirar (negativo). Sem data: hoje. */
     public record MovimentoRequest(
-            @NotNull @Digits(integer = 13, fraction = 2) BigDecimal valor,
-            @Size(max = 120) String descricao,
-            LocalDate data) {
+            @NotNull @Valor(sinal = Valor.Sinal.QUALQUER) BigDecimal valor,
+            @Size(max = 120, message = "Use até 120 caracteres.") String descricao,
+            @DataDeLancamento LocalDate data) {
     }
 
     /** Como está o pote em relação à meta e ao prazo. */

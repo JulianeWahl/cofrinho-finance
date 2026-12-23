@@ -1,5 +1,7 @@
 package com.cofrinhofinance.telegram;
 
+import com.cofrinhofinance.common.validacao.Limites;
+
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -53,8 +55,7 @@ class BotService {
 
     private static final Logger log = LoggerFactory.getLogger(BotService.class);
     private static final int MAX_CATEGORY_WORDS = 3;
-    private static final int MAX_DESCRICAO = 255;
-    private static final int MAX_PARCELAS = 120;
+    private static final int MAX_PARCELAS = Limites.PARCELAS_MAXIMAS;
     private static final Pattern PARCELAS = Pattern.compile("(\\d{1,3})[xX]");
     private static final Duration JANELA_DESFAZER = Duration.ofHours(24);
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -373,7 +374,8 @@ class BotService {
         return "✅ Conta " + a.nome() + " (" + a.moeda() + ") criada";
     }
 
+    /** Descrição longa: cortada em 140 com "…", como nas importações. */
     private static String truncate(String s) {
-        return s.length() <= MAX_DESCRICAO ? s : s.substring(0, MAX_DESCRICAO);
+        return Limites.cortarDescricao(s);
     }
 }

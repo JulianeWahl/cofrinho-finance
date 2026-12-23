@@ -163,7 +163,9 @@ class CadastroIntegrationTest {
         for (String fraca : new String[] {"12345678", "Password1", "aaaaaaaa", "edu@teste.local", "qwerty123"}) {
             cadastrar("Edu", "edu@teste.local", fraca, convite).andExpect(status().isUnprocessableContent());
         }
-        cadastrar("Edu", "edu@teste.local", "x".repeat(73), convite).andExpect(status().isUnprocessableContent());
+        // senha nova: até 64 caracteres (mensagem ao lado do campo)
+        cadastrar("Edu", "edu@teste.local", "x".repeat(65), convite).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.senha").value("A senha pode ter até 64 caracteres."));
         assertThat(caixa.para("edu@teste.local")).isEmpty();
     }
 

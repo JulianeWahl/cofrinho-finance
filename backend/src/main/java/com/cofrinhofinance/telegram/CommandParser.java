@@ -1,5 +1,8 @@
 package com.cofrinhofinance.telegram;
 
+import com.cofrinhofinance.common.validacao.Valor;
+import com.cofrinhofinance.common.validacao.ValorValidator;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -61,7 +64,6 @@ public final class CommandParser {
     private static final Pattern BR_THOUSANDS = Pattern.compile("\\d{1,3}(\\.\\d{3})+(,\\d{1,2})?");
     private static final Pattern BR_PLAIN = Pattern.compile("\\d+(,\\d{1,2})?");
     private static final Pattern DOT_DECIMAL = Pattern.compile("\\d+\\.\\d{1,2}");
-    private static final int MAX_INTEGER_DIGITS = 13; // NUMERIC(15,2)
 
     /**
      * Valor no formato brasileiro: "25,90", "1.234,56", "1234", "R$ 10".
@@ -83,11 +85,10 @@ public final class CommandParser {
             throw new IllegalArgumentException("Valor inválido: \"" + raw + "\". Use o formato 25,90.");
         }
         BigDecimal value = new BigDecimal(normalized).setScale(2);
-        if (value.signum() <= 0) {
-            throw new IllegalArgumentException("O valor precisa ser maior que zero.");
-        }
-        if (value.precision() - value.scale() > MAX_INTEGER_DIGITS) {
-            throw new IllegalArgumentException("Valor grande demais.");
+        // as mesmas regras e mensagens da tela e da API
+        String erro = ValorValidator.erro(value, Valor.Sinal.POSITIVO);
+        if (erro != null) {
+            throw new IllegalArgumentException(erro);
         }
         return value;
     }

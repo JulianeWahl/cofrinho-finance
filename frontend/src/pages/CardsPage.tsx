@@ -17,6 +17,8 @@ import { formatDate, formatDayMonth, formatMoney, formatMonth, parseMoney } from
 import { monthLabel, todayIso } from '../lib/month'
 import { replaceQuery, useRouteQuery } from '../lib/router'
 import { NoAccounts, ScopeGate } from './common'
+import { erroDoCampo } from '../api/client'
+import { contagem, erroData, erroDia, erroValor, lerValor, LIMITES, limitesDeData, temErro } from '../lib/limites'
 
 export function CardsPage() {
   const [novo, setNovo] = useState(false)
@@ -482,14 +484,18 @@ function PayInvoiceForm({
   const pagar = useApiMutation<object>('POST', () => '/transfers')
 
   const v = parseMoney(valor)
+  const erros = {
+    valor: erroValor(valor) ?? erroDoCampo(pagar.error, 'valor'),
+    data: erroData(data) ?? erroDoCampo(pagar.error, 'data'),
+  }
   return (
     <DialogForm
       submitLabel="Registrar pagamento"
       pending={pagar.isPending}
-      error={pagar.error ?? (valor && v === null ? new Error('Valor inválido.') : null)}
+      error={pagar.error}
       onCancel={onDone}
       onSubmit={() => {
-        if (v === null || de === '') return
+        if (temErro(erros) || v === null || de === '') return
         pagar.mutate(
           { deAccountId: de, paraAccountId: card.id, valor: v, descricao: 'Pagamento da fatura', data },
           { onSuccess: onDone },
@@ -501,11 +507,11 @@ function PayInvoiceForm({
       </p>
       <AccountSelect accounts={origens} value={de} onChange={setDe} label="Pagar com" />
       <div className="grid grid-cols-2 gap-3">
-        <Field label={`Valor (${card.moeda})`} hint={sugerido > 0 ? `Sugerido: ${money.format(sugerido)}` : undefined}>
-          <TextInput required inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" />
+        <Field label={`Valor (${card.moeda})`} error={erros.valor} hint={sugerido > 0 ? `Sugerido: ${money.format(sugerido)}` : undefined}>
+          <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" />
         </Field>
-        <Field label="Data">
-          <TextInput required type="date" value={data} onChange={(e) => setData(e.target.value)} />
+        <Field label="Data" error={erros.data}>
+          <TextInput required type="date" {...limitesDeData()} aria-invalid={!!erros.data} value={data} onChange={(e) => setData(e.target.value)} />
         </Field>
       </div>
     </DialogForm>
@@ -531,20 +537,28 @@ function NewCardForm({ onDone }: { onDone: () => void }) {
   const [divida, setDivida] = useState('')
   const criar = useApiMutation<object>('POST', () => '/accounts')
 
-  const lim = parseMoney(limite)
-  const dev = divida ? parseMoney(divida) : 0
+  const lim = lerValor(limite)?.n ?? null
+  const dev = divida ? (lerValor(divida)?.n ?? null) : 0
   const dia = (s: string) => (/^\d{1,2}$/.test(s) && +s >= 1 && +s <= 31 ? +s : null)
-  const invalido =
-    (limite && lim === null) || (divida && dev === null) || (fecha && dia(fecha) === null) || (vence && dia(vence) === null)
+  const campo = (c: string) => erroDoCampo(criar.error, c)
+  const erros = {
+    nome: campo('nome'),
+    instituicao: campo('instituicao'),
+    limite: erroValor(limite, 'zero-ou-mais') ?? campo('limite'),
+    fecha: erroDia(fecha) ?? campo('diaFechamento'),
+    vence: erroDia(vence) ?? campo('diaVencimento'),
+    divida: erroValor(divida, 'zero-ou-mais') ?? campo('saldoInicial'),
+  }
+  const invalido = temErro(erros)
 
   return (
     <DialogForm
       submitLabel="Criar cartão"
       pending={criar.isPending}
-      error={criar.error ?? (invalido ? new Error('Confira os valores: limite e dívida > 0, dias entre 1 e 31.') : null)}
+      error={criar.error}
       onCancel={onDone}
       onSubmit={() => {
-        if (invalido || lim === null || dia(fecha) === null || dia(vence) === null) return
+        if (invalido || lim === null || dev === null || dia(fecha) === null || dia(vence) === null) return
         criar.mutate(
           {
             nome: nome.trim(),
@@ -561,25 +575,25 @@ function NewCardForm({ onDone }: { onDone: () => void }) {
       }}
     >
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Nome">
-          <TextInput required maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Roxinho" />
+        <Field label="Nome" error={erros.nome} hint={contagem(nome, LIMITES.nome)}>
+          <TextInput required maxLength={LIMITES.nome} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Roxinho" />
         </Field>
-        <Field label="Banco">
-          <TextInput maxLength={60} value={instituicao} onChange={(e) => setInstituicao(e.target.value)} placeholder="Nubank" />
+        <Field label="Banco" error={erros.instituicao} hint={contagem(instituicao, LIMITES.nome)}>
+          <TextInput maxLength={LIMITES.nome} value={instituicao} onChange={(e) => setInstituicao(e.target.value)} placeholder="Nubank" />
         </Field>
         <MenuCampo<Moeda> label="Moeda" value={m} onChange={setM} options={(['BRL', 'EUR', 'USD'] as Moeda[]).map((x) => ({ value: x, label: x }))} />
-        <Field label="Limite">
-          <TextInput required inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="5.000,00" />
+        <Field label="Limite" error={erros.limite}>
+          <TextInput required inputMode="decimal" aria-invalid={!!erros.limite} value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="5.000,00" />
         </Field>
-        <Field label="Dia do fechamento">
-          <TextInput required inputMode="numeric" value={fecha} onChange={(e) => setFecha(e.target.value)} placeholder="3" />
+        <Field label="Dia do fechamento" error={erros.fecha}>
+          <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.fecha} value={fecha} onChange={(e) => setFecha(e.target.value)} placeholder="3" />
         </Field>
-        <Field label="Dia do vencimento">
-          <TextInput required inputMode="numeric" value={vence} onChange={(e) => setVence(e.target.value)} placeholder="10" />
+        <Field label="Dia do vencimento" error={erros.vence}>
+          <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.vence} value={vence} onChange={(e) => setVence(e.target.value)} placeholder="10" />
         </Field>
       </div>
-      <Field label="Quanto já deve hoje (opcional)" hint="Fatura em aberto antes de começar a usar o cofrinho.">
-        <TextInput inputMode="decimal" value={divida} onChange={(e) => setDivida(e.target.value)} placeholder="0,00" />
+      <Field label="Quanto já deve hoje (opcional)" error={erros.divida} hint="Fatura em aberto antes de começar a usar o Cofrinho.">
+        <TextInput inputMode="decimal" aria-invalid={!!erros.divida} value={divida} onChange={(e) => setDivida(e.target.value)} placeholder="0,00" />
       </Field>
     </DialogForm>
   )

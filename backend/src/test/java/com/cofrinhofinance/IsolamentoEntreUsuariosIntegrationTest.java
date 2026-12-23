@@ -97,7 +97,7 @@ class IsolamentoEntreUsuariosIntegrationTest {
                 .formatted(cartaoA, categoriaA, SEGREDO));
         assinaturaA = id(a, post("/api/subscriptions"), """
                 {"accountId": %d, "categoryId": %d, "descricao": "Streaming %s", "valor": 39.9,
-                 "proximaCobranca": "2030-01-10"}"""
+                 "proximaCobranca": "2027-01-10"}"""
                 .formatted(cartaoA, categoriaA, SEGREDO));
 
         // conexão bancária de A (direto no banco: a Pluggy não está configurada nos testes)
@@ -170,7 +170,7 @@ class IsolamentoEntreUsuariosIntegrationTest {
         naoAcha(delete("/api/installments/" + parcelamentoA));
         naoAcha(json(put("/api/subscriptions/" + assinaturaA), """
                 {"accountId": %d, "categoryId": %d, "descricao": "x", "valor": 1,
-                 "proximaCobranca": "2030-01-10"}""".formatted(contaB, categoriaB)));
+                 "proximaCobranca": "2027-01-10"}""".formatted(contaB, categoriaB)));
         naoAcha(json(patch("/api/subscriptions/" + assinaturaA + "/ignorada"), """
                 {"ignorada": true}"""));
         naoAcha(delete("/api/subscriptions/" + assinaturaA));
@@ -204,7 +204,7 @@ class IsolamentoEntreUsuariosIntegrationTest {
                 .formatted(contaB, categoriaA)));
         naoAcha(json(post("/api/subscriptions"), """
                 {"accountId": %d, "categoryId": %d, "descricao": "x", "valor": 10,
-                 "proximaCobranca": "2030-01-10"}""".formatted(contaA, categoriaB)));
+                 "proximaCobranca": "2027-01-10"}""".formatted(contaA, categoriaB)));
         naoAcha(json(post("/api/categories"), """
                 {"nome": "Dentro do grupo da A", "parentId": %d}""".formatted(grupoA)));
         naoAcha(json(post("/api/imports/ofx/confirm"), """

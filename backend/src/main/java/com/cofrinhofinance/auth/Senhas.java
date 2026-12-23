@@ -5,14 +5,17 @@ import java.util.Locale;
 import java.util.Set;
 
 import com.cofrinhofinance.common.BusinessException;
+import com.cofrinhofinance.common.validacao.Limites;
 
 /**
  * Regra mínima de senha, conferida no servidor (o medidor de força da tela é só ajuda).
- * Pelo menos 8 caracteres, no máximo 72 bytes (o BCrypt ignora o resto), e nada óbvio.
+ * De 8 a 64 caracteres, no máximo 72 bytes (o BCrypt ignora o resto), e nada óbvio.
+ * Vale para senhas novas e trocadas; o login aceita as antigas mais longas.
  */
 final class Senhas {
 
-    static final int MINIMO = 8;
+    static final int MINIMO = Limites.SENHA_MINIMA;
+    static final int MAXIMO = Limites.SENHA_MAXIMA;
     static final int MAXIMO_BYTES = 72;
 
     /** As mais usadas em vazamentos (minúsculas). A tela usa a mesma lista no medidor. */
@@ -33,6 +36,9 @@ final class Senhas {
     static void validar(String senha, String email) {
         if (senha == null || senha.length() < MINIMO) {
             throw new BusinessException("A senha precisa ter pelo menos " + MINIMO + " caracteres.");
+        }
+        if (senha.length() > MAXIMO) {
+            throw new BusinessException("A senha pode ter até " + MAXIMO + " caracteres.");
         }
         if (senha.getBytes(StandardCharsets.UTF_8).length > MAXIMO_BYTES) {
             throw new BusinessException("A senha é longa demais (o máximo é " + MAXIMO_BYTES + " letras sem acento).");

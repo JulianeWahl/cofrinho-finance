@@ -1,13 +1,12 @@
 package com.cofrinhofinance.patrimonio;
 
+import com.cofrinhofinance.common.validacao.Valor;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
 import com.cofrinhofinance.common.Moeda;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -25,8 +24,8 @@ public final class InvestimentoDtos {
             @NotBlank @Size(max = 120) String nome,
             @NotNull TipoInvestimento tipo,
             @NotNull Moeda moeda,
-            @NotNull @DecimalMin("0") @Digits(integer = 13, fraction = 2) BigDecimal valor,
-            @DecimalMin(value = "0", inclusive = false) @Digits(integer = 13, fraction = 2) BigDecimal valorAplicado,
+            @NotNull @Valor(sinal = Valor.Sinal.ZERO_OU_MAIS) BigDecimal valor,
+            @Valor BigDecimal valorAplicado,
             LocalDate dataAplicacao,
             LocalDate vencimento,
             @Size(max = 60) String taxa) {

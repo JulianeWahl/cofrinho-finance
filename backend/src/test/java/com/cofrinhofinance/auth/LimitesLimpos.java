@@ -14,6 +14,8 @@ public class LimitesLimpos implements TestExecutionListener {
         if (testContext.hasApplicationContext()) {
             testContext.getApplicationContext().getBeanProvider(LoginAttemptLimiter.class)
                     .ifAvailable(LoginAttemptLimiter::limparTudo);
+            testContext.getApplicationContext().getBeanProvider(com.cofrinhofinance.common.LimiteDeUso.class)
+                    .ifAvailable(com.cofrinhofinance.common.LimiteDeUso::limparTudo);
         }
     }
 }

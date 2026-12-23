@@ -1,5 +1,7 @@
 package com.cofrinhofinance.importacao;
 
+import com.cofrinhofinance.common.validacao.Limites;
+
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -180,11 +182,11 @@ public class ImportService {
             Tipo tipo = l.valor().signum() < 0 ? Tipo.DESPESA : Tipo.RECEITA;
             CategorySuggester.Sugestao s = sugestor.sugerir(l.descricao(), tipo);
             boolean oculta = PAGAMENTO_FATURA.matcher(Texto.normalize(l.descricao())).find();
-            itens.add(new ItemPrevia(l.idExterno(), l.data(), l.valor().abs(), tipo, l.descricao(),
+            itens.add(new ItemPrevia(l.idExterno(), l.data(), l.valor().abs(), tipo, Limites.cortarDescricao(l.descricao()),
                     s.categoria() == null ? null : s.categoria().id(),
                     s.categoria() == null ? null : s.categoria().nome(),
                     s.categoria() == null ? null : icones.get(s.categoria().id()),
-                    s.motivo(), Status.NOVO, null, oculta));
+                    s.motivo(), Status.NOVO, null, oculta, original(l.descricao())));
         }
         Resumo resumo = new Resumo(itens.size(), 0, 0, soma(itens, Tipo.RECEITA), soma(itens, Tipo.DESPESA));
         return new Previa(null, null, null, false, null, List.of(), null, resumo, itens, null);
@@ -219,11 +221,11 @@ public class ImportService {
                 }
             }
             boolean oculta = PAGAMENTO_FATURA.matcher(Texto.normalize(l.descricao())).find();
-            itens.add(new ItemPrevia(l.idExterno(), l.data(), valor, tipo, l.descricao(),
+            itens.add(new ItemPrevia(l.idExterno(), l.data(), valor, tipo, Limites.cortarDescricao(l.descricao()),
                     s.categoria() == null ? null : s.categoria().id(),
                     s.categoria() == null ? null : s.categoria().nome(),
                     s.categoria() == null ? null : icones.get(s.categoria().id()),
-                    s.motivo(), status, parecido, oculta));
+                    s.motivo(), status, parecido, oculta, original(l.descricao())));
         }
 
         BigDecimal saldoCofrinho = null;
@@ -283,8 +285,8 @@ public class ImportService {
             if (!vistos.add(i.idExterno())) {
                 continue;
             }
-            Transaction t = transactionService.importar(account, c, i.tipo(), i.valor(), i.descricao(), i.data(), origem,
-                    i.idExterno(), Boolean.TRUE.equals(i.oculta()));
+            Transaction t = transactionService.importar(account, c, i.tipo(), i.valor(), i.descricao(),
+                    i.descricaoOriginal(), i.data(), origem, i.idExterno(), Boolean.TRUE.equals(i.oculta()));
             if (t == null) {
                 jaExistiam++;
             } else {
@@ -315,12 +317,17 @@ public class ImportService {
         for (ItemPrevia i : p.itens()) {
             Category c = i.categoryId() == null ? null : cats.get(i.categoryId());
             if (i.status() == Status.NOVO && c != null
-                    && transactionService.importar(account, c, i.tipo(), i.valor(), i.descricao(), i.data(), origem,
-                            i.idExterno(), i.oculta()) != null) {
+                    && transactionService.importar(account, c, i.tipo(), i.valor(), i.descricao(),
+                            i.descricaoOriginal(), i.data(), origem, i.idExterno(), i.oculta()) != null) {
                 importadas++;
             }
         }
         return new Automatica(importadas, p.resumo().parecidos(), p.resumo().jaImportados());
+    }
+
+    /** O texto inteiro só vai junto quando a descrição exibida foi cortada. */
+    private static String original(String descricao) {
+        return descricao != null && descricao.length() > Limites.DESCRICAO ? descricao : null;
     }
 
     private CategorySuggester sugestor(Long ownerId) {

@@ -8,6 +8,8 @@ import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field
 import { IconCalendar, IconCheck, IconInstallments, IconPlus, IconTrash, IconWallet } from '../components/icons'
 import { Badge, Button, Card, Faixa, Empty, EmptyState, IconButton, Money, MoneyList, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
 import { somaPorMoeda, useConversor, useMoney } from '../lib/fx'
+import { erroDoCampo } from '../api/client'
+import { contagem, erroData, erroParcelas, erroValor, LIMITES, limitesDeData, temErro } from '../lib/limites'
 import { formatDate, formatMoney, parseMoney } from '../lib/money'
 import { monthLabel, todayIso } from '../lib/month'
 import { usePersistentState } from '../lib/usePersistentState'
@@ -265,7 +267,13 @@ function NewInstallmentForm({ onDone }: { onDone: () => void }) {
 
   const total = parseMoney(valor)
   const n = Number(parcelas)
-  const nOk = Number.isInteger(n) && n >= 2 && n <= 120
+  const erros = {
+    descricao: erroDoCampo(criar.error, 'descricao'),
+    valor: erroValor(valor) ?? erroDoCampo(criar.error, 'valorTotal'),
+    parcelas: erroParcelas(parcelas) ?? erroDoCampo(criar.error, 'parcelas'),
+    data: erroData(data) ?? erroDoCampo(criar.error, 'dataCompra'),
+  }
+  const nOk = parcelas !== '' && !erros.parcelas
   const contaMoeda = accounts.find((a) => a.id === conta)?.moeda ?? moeda ?? 'BRL'
   const preview = total !== null && nOk ? `${n}× de ${formatMoney(Math.floor((total / n) * 100) / 100, contaMoeda)}` : null
 
@@ -273,25 +281,25 @@ function NewInstallmentForm({ onDone }: { onDone: () => void }) {
     <DialogForm
       submitLabel="Lançar parcelas"
       pending={criar.isPending}
-      error={criar.error ?? ((valor && total === null) || (parcelas && !nOk) ? new Error('Valor > 0 e de 2 a 120 parcelas.') : null)}
+      error={criar.error}
       onCancel={onDone}
       onSubmit={() => {
-        if (total === null || !nOk || conta === '' || categoria === '') return
+        if (temErro(erros) || total === null || !nOk || conta === '' || categoria === '') return
         criar.mutate(
           { accountId: conta, categoryId: categoria, descricao: descricao.trim(), valorTotal: total, parcelas: n, dataCompra: data },
           { onSuccess: onDone },
         )
       }}
     >
-      <Field label="O que comprou">
-        <TextInput required maxLength={255} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Geladeira" />
+      <Field label="O que comprou" error={erros.descricao} hint={contagem(descricao, LIMITES.descricao)}>
+        <TextInput required maxLength={LIMITES.descricao} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Geladeira" />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Valor total">
-          <TextInput required inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="3.600,00" />
+        <Field label="Valor total" error={erros.valor}>
+          <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="3.600,00" />
         </Field>
-        <Field label="Parcelas">
-          <TextInput required inputMode="numeric" value={parcelas} onChange={(e) => setParcelas(e.target.value)} />
+        <Field label="Parcelas" error={erros.parcelas}>
+          <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.parcelas} value={parcelas} onChange={(e) => setParcelas(e.target.value)} />
         </Field>
       </div>
       {preview && (
@@ -302,8 +310,8 @@ function NewInstallmentForm({ onDone }: { onDone: () => void }) {
       )}
       <AccountSelect accounts={contas.length ? contas : accounts} value={conta} onChange={setConta} label="Cartão ou conta" />
       {tree.data && <CategoryPicker tree={tree.data} tipo="DESPESA" value={categoria} onChange={setCategoria} />}
-      <Field label="Data da compra" hint="A 1ª parcela cai nesta data; as outras, no mesmo dia dos meses seguintes.">
-        <TextInput required type="date" value={data} onChange={(e) => setData(e.target.value)} />
+      <Field label="Data da compra" error={erros.data} hint="A 1ª parcela cai nesta data; as outras, no mesmo dia dos meses seguintes.">
+        <TextInput required type="date" {...limitesDeData()} aria-invalid={!!erros.data} value={data} onChange={(e) => setData(e.target.value)} />
       </Field>
     </DialogForm>
   )

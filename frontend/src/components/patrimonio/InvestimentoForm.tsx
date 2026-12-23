@@ -5,6 +5,8 @@ import type { Investimento, InvestimentoRequest, Moeda, TipoInvestimento } from 
 import { parseMoney } from '../../lib/money'
 import { todayIso } from '../../lib/month'
 import { DialogForm, Field, MenuCampo, Segmented, TextInput } from '../ui'
+import { erroDoCampo } from '../../api/client'
+import { contagem, erroValor, lerValor, temErro } from '../../lib/limites'
 
 const TIPOS_INVESTIMENTO: { value: TipoInvestimento; label: string }[] = [
   { value: 'RENDA_FIXA', label: 'Renda fixa (CDB, LCI, LCA)' },
@@ -47,24 +49,26 @@ export function InvestimentoForm({
     { salvo: (r) => (editar ? `${r.nome} atualizado.` : `${r.nome} adicionado.`) },
   )
 
-  const valorNum = parseMoney(valor)
+  const valorNum = lerValor(valor)?.n ?? null
   const aplicadoNum = aplicado.trim() === '' ? null : parseMoney(aplicado)
   const temAplicado = aplicado.trim() !== ''
   const temData = dataAplicacao !== ''
-  const problema =
-    valor.trim() !== '' && valorNum === null
-      ? 'Confira o valor de hoje.'
-      : temAplicado && aplicadoNum === null
-        ? 'Confira o valor aplicado.'
-        : temAplicado !== temData
-          ? 'Para comparar com o CDI, preencha o valor aplicado e a data juntos (ou deixe os dois vazios).'
-          : null
+  const erros = {
+    nome: erroDoCampo(salvar.error, 'nome'),
+    valor: erroValor(valor, 'zero-ou-mais') ?? erroDoCampo(salvar.error, 'valor'),
+    aplicado: erroValor(aplicado) ?? erroDoCampo(salvar.error, 'valorAplicado'),
+  }
+  const problema = temErro(erros)
+    ? 'Confira os campos destacados.'
+    : temAplicado !== temData
+      ? 'Para comparar com o CDI, preencha o valor aplicado e a data juntos (ou deixe os dois vazios).'
+      : null
 
   return (
     <DialogForm
       submitLabel={editar ? 'Salvar' : 'Adicionar'}
       pending={salvar.isPending}
-      error={salvar.error ?? (problema ? new Error(problema) : null)}
+      error={salvar.error ?? (problema && !temErro(erros) ? new Error(problema) : null)}
       onCancel={onCancel}
       onSubmit={() => {
         if (problema || valorNum === null) return
@@ -84,7 +88,7 @@ export function InvestimentoForm({
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Nome">
+        <Field label="Nome" error={erros.nome} hint={contagem(nome, 120)}>
           <TextInput
             required
             autoFocus
@@ -108,8 +112,8 @@ export function InvestimentoForm({
             ]}
           />
         </div>
-        <Field label="Quanto vale hoje">
-          <TextInput required inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="10.000,00" />
+        <Field label="Quanto vale hoje" error={erros.valor}>
+          <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="10.000,00" />
         </Field>
         <Field label="Taxa (opcional)" hint="Como o banco mostra: 110% do CDI, IPCA + 6%.">
           <TextInput maxLength={60} value={taxa} onChange={(e) => setTaxa(e.target.value)} placeholder="110% do CDI" />
@@ -122,8 +126,8 @@ export function InvestimentoForm({
       <fieldset className="mt-1 rounded-control border border-border p-3">
         <legend className="px-1 text-caption font-semibold text-text-muted">Para comparar com o CDI (opcional)</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Valor aplicado">
-            <TextInput inputMode="decimal" value={aplicado} onChange={(e) => setAplicado(e.target.value)} placeholder="9.000,00" />
+          <Field label="Valor aplicado" error={erros.aplicado}>
+            <TextInput inputMode="decimal" aria-invalid={!!erros.aplicado} value={aplicado} onChange={(e) => setAplicado(e.target.value)} placeholder="9.000,00" />
           </Field>
           <Field label="Data da aplicação">
             <TextInput type="date" max={todayIso()} value={dataAplicacao} onChange={(e) => setDataAplicacao(e.target.value)} />

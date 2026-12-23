@@ -146,7 +146,8 @@ describe('Potes', () => {
     const dialogo = await screen.findByRole('dialog', { name: 'Novo pote' })
     fireEvent.change(within(dialogo).getByLabelText('Nome'), { target: { value: 'Carro' } })
     fireEvent.change(within(dialogo).getByLabelText('Meta'), { target: { value: 'abc' } })
-    expect(within(dialogo).getByText('Confira a meta.')).toBeTruthy()
+    // a mensagem aparece ao lado do campo, antes de enviar
+    expect(within(dialogo).getByText('Digite um valor como 42,90.')).toBeTruthy()
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Criar pote' }))
     expect(chamadas.some((c) => c.method === 'POST')).toBe(false)
     await semViolacoes()

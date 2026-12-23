@@ -2,6 +2,8 @@ import { useState } from 'react'
 
 import { useApiMutation } from '../../api/hooks'
 import type { Moeda, Pote } from '../../api/types'
+import { erroDoCampo } from '../../api/client'
+import { contagem, erroValor, LIMITES, temErro } from '../../lib/limites'
 import { parseMoney } from '../../lib/money'
 import { currentMonth } from '../../lib/month'
 import { IconPicker } from '../forms'
@@ -20,13 +22,17 @@ export function PoteForm({ pote, reserva = false, onDone, onCancel }: { pote?: P
     salvo: (r) => (editar ? `Pote ${r.nome} atualizado.` : `Pote ${r.nome} criado.`),
   })
   const metaNum = parseMoney(meta)
-  const problema = !ehReserva && meta.trim() !== '' && (metaNum === null || metaNum <= 0) ? 'Confira a meta.' : null
+  const erros = {
+    nome: erroDoCampo(salvar.error, 'nome'),
+    meta: ehReserva ? null : (erroValor(meta) ?? erroDoCampo(salvar.error, 'meta')),
+  }
+  const problema = temErro(erros)
 
   return (
     <DialogForm
       submitLabel={editar ? 'Salvar' : 'Criar pote'}
       pending={salvar.isPending}
-      error={salvar.error ?? (problema ? new Error(problema) : null)}
+      error={salvar.error}
       onCancel={onCancel}
       onSubmit={() => {
         if (problema) return
@@ -51,8 +57,8 @@ export function PoteForm({ pote, reserva = false, onDone, onCancel }: { pote?: P
           gasto médio por mês) vêm de lá.
         </p>
       )}
-      <Field label="Nome">
-        <TextInput required autoFocus maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Viagem a Lisboa" />
+      <Field label="Nome" error={erros.nome} hint={contagem(nome, LIMITES.nome)}>
+        <TextInput required autoFocus maxLength={LIMITES.nome} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Viagem a Lisboa" />
       </Field>
       {!ehReserva && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -69,12 +75,12 @@ export function PoteForm({ pote, reserva = false, onDone, onCancel }: { pote?: P
               ]}
             />
           </div>
-          <Field label="Meta">
-            <TextInput required inputMode="decimal" value={meta} onChange={(e) => setMeta(e.target.value)} placeholder="3.000,00" />
+          <Field label="Meta" error={erros.meta}>
+            <TextInput required inputMode="decimal" aria-invalid={!!erros.meta} value={meta} onChange={(e) => setMeta(e.target.value)} placeholder="3.000,00" />
           </Field>
         </div>
       )}
-      <Field label="Prazo (opcional)" hint="Com prazo, o cofrinho calcula quanto guardar por mês.">
+      <Field label="Prazo (opcional)" hint="Com prazo, o Cofrinho calcula quanto guardar por mês.">
         <TextInput type="month" min={currentMonth()} value={prazo} onChange={(e) => setPrazo(e.target.value)} className="sm:w-56" />
       </Field>
       {/* sem <label> em volta: clicar no título escolheria o primeiro botão da grade */}

@@ -1,5 +1,6 @@
 package com.cofrinhofinance.category;
 
+import com.cofrinhofinance.common.validacao.Limites;
 import java.net.URI;
 import java.util.List;
 
@@ -63,7 +64,7 @@ class CategoryController {
         return ResponseEntity.noContent().build();
     }
 
-    record CategoryPatch(@Size(min = 1, max = 60) String nome, @Size(max = 16) String icone,
+    record CategoryPatch(@Size(min = 1, max = Limites.NOME, message = Limites.MSG_NOME) String nome, @Size(max = 16) String icone,
             @Size(max = 16) String cor) {
     }
 }

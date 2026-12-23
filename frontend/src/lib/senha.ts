@@ -1,10 +1,11 @@
 /**
  * Medidor de força da senha, feito aqui (sem biblioteca). As regras que barram são as
- * mesmas do servidor (Senhas.java): pelo menos 8 caracteres, no máximo 72 bytes e nada
+ * mesmas do servidor (Senhas.java): de 8 a 64 caracteres, no máximo 72 bytes e nada
  * óbvio. O resto (tamanho e variedade) só ajuda a escolher uma senha melhor.
  */
 
 export const SENHA_MINIMA = 8
+export const SENHA_MAXIMA = 64
 const MAXIMO_BYTES = 72
 
 /** Mesma lista do servidor (minúsculas). */
@@ -41,6 +42,9 @@ export function medirSenha(senha: string, email = ''): ForcaSenha {
   if (senha.length < SENHA_MINIMA) {
     const faltam = SENHA_MINIMA - senha.length
     return { nivel: 1, rotulo: 'Curta demais', aceita: false, dica: faltam === 1 ? 'Falta 1 caractere.' : `Faltam ${faltam} caracteres.` }
+  }
+  if (senha.length > SENHA_MAXIMA) {
+    return { nivel: 1, rotulo: 'Longa demais', aceita: false, dica: `A senha pode ter até ${SENHA_MAXIMA} caracteres.` }
   }
   if (new TextEncoder().encode(senha).length > MAXIMO_BYTES) {
     return { nivel: 1, rotulo: 'Longa demais', aceita: false, dica: 'O máximo é 72 letras sem acento.' }

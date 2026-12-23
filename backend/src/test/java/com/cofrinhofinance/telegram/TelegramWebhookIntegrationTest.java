@@ -160,6 +160,31 @@ class TelegramWebhookIntegrationTest {
     }
 
     @Test
+    void mesmosLimitesDaTela() throws Exception {
+        criarConta("Nubank", Moeda.BRL);
+        send(CHAT, "/gasto 1.000.000.000,00 Mercado").andExpect(jsonPath("$.text").value(
+                "❌ O valor máximo é 999.999.999,99."));
+        send(CHAT, "/gasto 0 Mercado").andExpect(jsonPath("$.text").value(
+                "❌ Digite um valor maior que zero."));
+        send(CHAT, "/parcelado 4900 49x Mercado").andExpect(jsonPath("$.text").value(
+                "❌ O número de parcelas vai de 2x a 48x."));
+        assertThat(transacoes()).isEmpty();
+
+        send(CHAT, "/gasto 10 Mercado " + "palavra ".repeat(30)).andExpect(jsonPath("$.text").value(
+                org.hamcrest.Matchers.startsWith("✅")));
+        assertThat(transacoes().getFirst().getDescricao()).hasSize(140).endsWith("…");
+    }
+
+    @Test
+    void muitasMensagensSeguidasEsperam() throws Exception {
+        for (int i = 0; i < TelegramWebhookController.MAX_POR_MINUTO; i++) {
+            send(CHAT + 7, "oi").andExpect(status().isOk());
+        }
+        send(CHAT + 7, "oi").andExpect(jsonPath("$.text").value(
+                org.hamcrest.Matchers.startsWith("⏳ Muitas mensagens seguidas")));
+    }
+
+    @Test
     void updateRepetidoNaoDuplicaLancamento() throws Exception {
         criarConta("Nubank", Moeda.BRL);
         long id = UPDATE_IDS.incrementAndGet();
@@ -239,7 +264,7 @@ class TelegramWebhookIntegrationTest {
         assertThat(transacoes()).isEmpty();
 
         send(CHAT, "/parcelado 100 1x compras").andExpect(jsonPath("$.text").value(
-                "❌ O número de parcelas vai de 2x a 120x."));
+                "❌ O número de parcelas vai de 2x a 48x."));
         send(CHAT, "/parcelado 100 dez compras").andExpect(jsonPath("$.text").value(
                 org.hamcrest.Matchers.startsWith("❌ Informe o número de parcelas")));
     }

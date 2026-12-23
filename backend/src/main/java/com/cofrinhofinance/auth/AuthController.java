@@ -21,12 +21,17 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.cofrinhofinance.auth.CadastroService.Mensagem;
+import com.cofrinhofinance.common.validacao.Limites;
+import com.cofrinhofinance.config.TextoLimpoConfig.TextoCru;
+
+import tools.jackson.databind.annotation.JsonDeserialize;
 import com.cofrinhofinance.config.AppProperties.ModoCadastro;
 import com.cofrinhofinance.owner.CurrentOwner;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 @RestController
@@ -69,6 +74,8 @@ class AuthController {
         return new ModoResponse(cadastro.modo(), props.google().configurado() ? props.google().clientId().trim() : null);
     }
 
+    static final String MSG_SENHA_MAXIMA = "A senha pode ter até " + Limites.SENHA_MAXIMA + " caracteres.";
+
     record GoogleRequest(@NotBlank @Size(max = 4096) String credencial, @Size(max = 100) String convite) {
     }
 
@@ -79,9 +86,11 @@ class AuthController {
         return google.entrar(req.credencial(), req.convite(), ips.de(http), aparelho);
     }
 
-    record CadastroRequest(@NotBlank @Size(max = 100) String nome,
-                           @NotBlank @Email @Size(max = 255) String email,
-                           @NotBlank @Size(max = 200) String senha,
+    record CadastroRequest(@NotBlank @Size(max = Limites.NOME, message = Limites.MSG_NOME) String nome,
+                           @NotBlank @Email(message = Limites.MSG_EMAIL) @Pattern(regexp = "\\S+", message = Limites.MSG_EMAIL)
+                           @Size(max = Limites.EMAIL, message = Limites.MSG_EMAIL) String email,
+                           @NotBlank @Size(max = Limites.SENHA_MAXIMA, message = MSG_SENHA_MAXIMA)
+                           @JsonDeserialize(using = TextoCru.class) String senha,
                            @Size(max = 100) String convite) {
     }
 
@@ -91,7 +100,8 @@ class AuthController {
         return cadastro.cadastrar(req.nome(), req.email(), req.senha(), req.convite(), ips.de(http));
     }
 
-    record CodigoRequest(@NotBlank @Size(max = 255) String email, @NotBlank @Size(max = 20) String codigo) {
+    record CodigoRequest(@NotBlank @Size(max = Limites.EMAIL, message = Limites.MSG_EMAIL) String email,
+                         @NotBlank @Pattern(regexp = "\\d{6}", message = Limites.MSG_CODIGO) String codigo) {
     }
 
     /** Código certo: e-mail confirmado e já devolve o token, como o login. */
@@ -101,7 +111,7 @@ class AuthController {
         return cadastro.confirmarEmail(req.email(), req.codigo(), ips.de(http), aparelho);
     }
 
-    record EmailRequest(@NotBlank @Size(max = 255) String email) {
+    record EmailRequest(@NotBlank @Size(max = Limites.EMAIL, message = Limites.MSG_EMAIL) String email) {
     }
 
     @PostMapping("/reenviar-codigo")
@@ -116,8 +126,10 @@ class AuthController {
         return cadastro.esqueciSenha(req.email(), ips.de(http));
     }
 
-    record RedefinirRequest(@NotBlank @Size(max = 255) String email, @NotBlank @Size(max = 20) String codigo,
-                            @NotBlank @Size(max = 200) String senha) {
+    record RedefinirRequest(@NotBlank @Size(max = Limites.EMAIL, message = Limites.MSG_EMAIL) String email,
+                            @NotBlank @Pattern(regexp = "\\d{6}", message = Limites.MSG_CODIGO) String codigo,
+                            @NotBlank @Size(max = Limites.SENHA_MAXIMA, message = MSG_SENHA_MAXIMA)
+                            @JsonDeserialize(using = TextoCru.class) String senha) {
     }
 
     @PostMapping("/redefinir-senha")
@@ -133,7 +145,7 @@ class AuthController {
         return service.me(currentOwner.id());
     }
 
-    record PerfilRequest(@NotBlank @Size(max = 100) String nome) {
+    record PerfilRequest(@NotBlank @Size(max = Limites.NOME, message = Limites.MSG_NOME) String nome) {
     }
 
     /** Muda o nome exibido. */
@@ -155,7 +167,10 @@ class AuthController {
         return ResponseEntity.noContent().build();
     }
 
-    record TrocarSenhaRequest(@NotBlank @Size(max = 200) String senhaAtual, @NotBlank @Size(max = 200) String senhaNova) {
+    /** A atual pode ser antiga e longa (até 200); a nova segue a regra de hoje. */
+    record TrocarSenhaRequest(@NotBlank @Size(max = 200) @JsonDeserialize(using = TextoCru.class) String senhaAtual,
+                              @NotBlank @Size(max = Limites.SENHA_MAXIMA, message = MSG_SENHA_MAXIMA)
+                              @JsonDeserialize(using = TextoCru.class) String senhaNova) {
     }
 
     /** Pede a senha atual; os outros aparelhos conectados saem. */

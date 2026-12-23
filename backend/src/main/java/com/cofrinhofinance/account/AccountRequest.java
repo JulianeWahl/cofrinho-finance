@@ -1,11 +1,11 @@
 package com.cofrinhofinance.account;
 
+import com.cofrinhofinance.common.validacao.Limites;
+import com.cofrinhofinance.common.validacao.Valor;
 import java.math.BigDecimal;
 
 import com.cofrinhofinance.common.Moeda;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -19,14 +19,14 @@ import jakarta.validation.constraints.Size;
  * proibidos nos demais tipos.
  */
 public record AccountRequest(
-        @NotBlank @Size(max = 60) String nome,
+        @NotBlank(message = Limites.MSG_OBRIGATORIO) @Size(max = Limites.NOME, message = Limites.MSG_NOME) String nome,
         @NotNull Moeda moeda,
-        @Digits(integer = 13, fraction = 2) BigDecimal saldoInicial,
+        @Valor(sinal = Valor.Sinal.QUALQUER) BigDecimal saldoInicial,
         TipoConta tipo,
-        @Size(max = 60) String instituicao,
-        @DecimalMin("0") @Digits(integer = 13, fraction = 2) BigDecimal limite,
-        @Min(1) @Max(31) Short diaFechamento,
-        @Min(1) @Max(31) Short diaVencimento) {
+        @Size(max = Limites.NOME, message = Limites.MSG_NOME) String instituicao,
+        @Valor(sinal = Valor.Sinal.ZERO_OU_MAIS) BigDecimal limite,
+        @Min(value = 1, message = Limites.MSG_DIA) @Max(value = 31, message = Limites.MSG_DIA) Short diaFechamento,
+        @Min(value = 1, message = Limites.MSG_DIA) @Max(value = 31, message = Limites.MSG_DIA) Short diaVencimento) {
 
     /** Conta corrente simples (usada pelo bot). */
     public AccountRequest(String nome, Moeda moeda, BigDecimal saldoInicial) {

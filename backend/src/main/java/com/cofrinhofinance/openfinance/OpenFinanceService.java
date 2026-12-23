@@ -1,5 +1,8 @@
 package com.cofrinhofinance.openfinance;
 
+import com.cofrinhofinance.common.validacao.Limites;
+import com.cofrinhofinance.common.validacao.TextoLimpo;
+
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -243,9 +246,13 @@ public class OpenFinanceService {
         }
         BigDecimal v = t.valor().abs().setScale(2, java.math.RoundingMode.HALF_UP);
         boolean saiu = t.tipo() == null ? t.valor().signum() < 0 : "DEBIT".equals(t.tipo());
-        String desc = t.descricao() == null || t.descricao().isBlank() ? "Lançamento do banco" : t.descricao().strip();
+        String desc = TextoLimpo.limpar(t.descricao());
+        if (desc == null || desc.isEmpty()) {
+            desc = "Lançamento do banco";
+        }
+        // a tela mostra até 140 caracteres; o original (até 500) fica guardado
         return new ExtratoLinha("pluggy:" + t.id(), t.data(), saiu ? v.negate() : v,
-                desc.length() <= 255 ? desc : desc.substring(0, 255));
+                Limites.limitar(desc, Limites.DESCRICAO_ORIGINAL));
     }
 
     private void atualizarContas(BankConnection c) {

@@ -1,5 +1,7 @@
 package com.cofrinhofinance.owner;
 
+import com.cofrinhofinance.common.validacao.Limites;
+
 import java.time.Instant;
 import java.util.Locale;
 
@@ -57,7 +59,7 @@ class OwnerBootstrap implements ApplicationRunner {
                 log.warn("ADMIN_PASSWORD vazio: usuário inicial {} não será criado.", email);
                 return;
             }
-            String nome = StringUtils.hasText(admin.name()) ? admin.name().trim() : email;
+            String nome = Limites.limitar(StringUtils.hasText(admin.name()) ? admin.name().trim() : email, Limites.NOME);
             owner = new Owner(nome, email, encoder.encode(admin.password()));
             owner.setAdmin(true);
             owner.confirmarEmail(Instant.now());

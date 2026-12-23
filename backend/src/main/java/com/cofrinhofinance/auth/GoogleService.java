@@ -1,5 +1,7 @@
 package com.cofrinhofinance.auth;
 
+import com.cofrinhofinance.common.validacao.Limites;
+
 import java.time.Clock;
 import java.time.Instant;
 
@@ -120,6 +122,6 @@ class GoogleService {
         if (n.isEmpty()) {
             n = g.email().substring(0, Math.max(1, g.email().indexOf('@')));
         }
-        return n.length() <= 100 ? n : n.substring(0, 100);
+        return Limites.limitar(n, Limites.NOME);
     }
 }

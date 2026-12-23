@@ -1,5 +1,8 @@
 package com.cofrinhofinance.common;
 
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import com.cofrinhofinance.config.LimiteDoCorpo;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -70,6 +73,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage()));
     }
 
+    @ExceptionHandler(LimiteDeUso.MuitosPedidosException.class)
+    ResponseEntity<ProblemDetail> muitosPedidos(LimiteDeUso.MuitosPedidosException ex) {
+        long seconds = Math.max(1, ex.getEspera().toSeconds());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage()));
+    }
+
     /** Última linha de defesa: constraints do banco (unique, FK, check). */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail integrity(DataIntegrityViolationException ex) {
@@ -83,6 +94,19 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail badSort(PropertyReferenceException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                 "Campo de ordenação inválido: " + ex.getPropertyName());
+    }
+
+    /** Corpo que passou do limite no meio da leitura (sem Content-Length): 413, não 400. */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof LimiteDoCorpo.GrandeDemais) {
+                return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                        .body(ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, t.getMessage()));
+            }
+        }
+        return super.handleHttpMessageNotReadable(ex, headers, status, request);
     }
 
     /** Erros de Bean Validation, com a mensagem de cada campo em "errors". */

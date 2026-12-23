@@ -1,5 +1,8 @@
 package com.cofrinhofinance.transaction;
 
+import com.cofrinhofinance.common.validacao.Limites;
+import com.cofrinhofinance.common.validacao.TextoLimpo;
+
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -87,7 +90,7 @@ public class TransactionService {
      */
     @Transactional
     public Transaction importar(Account account, Category category, Tipo tipo, java.math.BigDecimal valor,
-            String descricao, LocalDate data, Origem origem, String idExterno, boolean oculta) {
+            String descricao, String descricaoOriginal, LocalDate data, Origem origem, String idExterno, boolean oculta) {
         if (category.getTipo() != tipo) {
             throw new BusinessException("A categoria \"" + category.getNome() + "\" é de " + category.getTipo()
                     + ", mas o lançamento \"" + descricao + "\" é " + tipo + ".");
@@ -95,7 +98,12 @@ public class TransactionService {
         if (!transactions.idsExternosExistentes(account.getId(), List.of(idExterno)).isEmpty()) {
             return null;
         }
-        Transaction t = new Transaction(account, category, tipo, valor, clean(descricao), data);
+        // exibida: até 140 com "…"; o texto inteiro do banco (até 500) fica guardado à parte
+        String limpa = clean(descricao);
+        String original = descricaoOriginal != null ? descricaoOriginal
+                : limpa != null && limpa.length() > Limites.DESCRICAO ? limpa : null;
+        Transaction t = new Transaction(account, category, tipo, valor, Limites.cortarDescricao(limpa), data);
+        t.setDescricaoOriginal(Limites.limitar(TextoLimpo.limpar(original), Limites.DESCRICAO_ORIGINAL));
         t.origem(origem, idExterno);
         t.setOculta(oculta);
         transactions.save(t);
