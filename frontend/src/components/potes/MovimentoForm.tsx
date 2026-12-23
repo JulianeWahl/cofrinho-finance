@@ -54,7 +54,7 @@ export function MovimentoForm({ pote, acao: inicial, onDone, onCancel }: { pote:
         ]}
       />
       <p className="text-caption text-text-muted">
-        No pote agora: {formatMoney(pote.guardado, pote.moeda)}. O dinheiro continua na conta: o pote só separa quanto é
+        O pote tem {formatMoney(pote.guardado, pote.moeda)} agora. O dinheiro continua na conta, o pote só separa quanto é
         para este objetivo.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">

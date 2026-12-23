@@ -198,7 +198,7 @@ function Conteudo({
             Registre aqui a geladeira em 10× e o cofrinho lança cada parcela no mês certo. E avisa quando acaba.
           </EmptyState>
         ) : mostrados.length === 0 ? (
-          <Empty>{aba === 'ATIVO' ? 'Nenhum parcelamento em andamento: tudo quitado.' : 'Nenhum parcelamento terminou ainda.'}</Empty>
+          <Empty>{aba === 'ATIVO' ? 'Nenhum parcelamento em andamento. Tudo quitado.' : 'Nenhum parcelamento terminou ainda.'}</Empty>
         ) : (
           <ul className="grid gap-3 md:grid-cols-2 md:items-start">
             {mostrados.map((i) => (
@@ -327,7 +327,7 @@ function NewInstallmentForm({ onDone }: { onDone: () => void }) {
       )}
       <AccountSelect accounts={contas.length ? contas : accounts} value={conta} onChange={setConta} label="Cartão ou conta" />
       {tree.data && <CategoryPicker tree={tree.data} tipo="DESPESA" value={categoria} onChange={setCategoria} />}
-      <Field label="Data da compra" error={erros.data} hint="A 1ª parcela cai nesta data; as outras, no mesmo dia dos meses seguintes.">
+      <Field label="Data da compra" error={erros.data} hint="A 1ª parcela cai nesta data. As outras caem no mesmo dia dos meses seguintes.">
         <TextInput required type="date" {...limitesDeData()} aria-invalid={!!erros.data} value={data} onChange={(e) => setData(e.target.value)} />
       </Field>
     </DialogForm>

@@ -115,7 +115,7 @@ export function InvestimentoForm({
         <Field label="Quanto vale hoje" error={erros.valor}>
           <MoneyInput required aria-invalid={!!erros.valor} placeholder="10.000,00" value={valor} onChange={setValor} />
         </Field>
-        <Field label="Taxa (opcional)" hint="Como o banco mostra: 110% do CDI, IPCA + 6%.">
+        <Field label="Taxa (opcional)" hint="Escreva como o banco mostra, por exemplo 110% do CDI ou IPCA + 6%.">
           <TextInput maxLength={60} value={taxa} onChange={(e) => setTaxa(e.target.value)} placeholder="110% do CDI" />
         </Field>
         <Field label="Vencimento (opcional)">

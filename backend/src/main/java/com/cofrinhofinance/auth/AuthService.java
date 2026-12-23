@@ -114,7 +114,7 @@ class AuthService {
             limiter.recordFailure(chave);
             // 422, não 401: errar a senha aqui não pode derrubar a sessão na tela
             throw new BusinessException(owner.temSenha() || credencialGoogle != null
-                    ? "Não confere. Tente de novo." : "Esta conta entra só pelo Google: use o botão do Google.");
+                    ? "Não confere. Tente de novo." : "Esta conta entra só pelo Google. Use o botão do Google.");
         }
         limiter.reset(chave);
         loginRecente.confirmar(sid);

@@ -27,7 +27,7 @@ export function resultadoDaBusca(r: DetectResult): ToastOptions {
   const sobreRetiradas =
     saiu === 0
       ? ''
-      : `${listaDeNomes(r.retiradas)} ${saiu === 1 ? 'saiu' : 'saíram'} da lista: ${saiu === 1 ? 'é conta fixa' : 'são contas fixas'}, não assinatura. Dá para desfazer em "Não são assinaturas".`
+      : `${listaDeNomes(r.retiradas)} ${saiu === 1 ? 'saiu' : 'saíram'} da lista porque ${saiu === 1 ? 'é conta fixa' : 'são contas fixas'}, não assinatura. Dá para desfazer em "Não são assinaturas".`
   if (n === 0 && saiu === 0) {
     return { tone: 'info', title: 'Nenhuma assinatura nova', description: 'O que se repete todo mês já está na lista.' }
   }

@@ -512,14 +512,14 @@ function RendimentoConteudo({ r }: { r: RendimentoPatrimonio }) {
       ) : (
         <>
           <p className="text-body text-text-muted">
-            Seus investimentos: <strong className="text-text">{ganho(r.carteira)}</strong>. No mesmo período, o CDI deu{' '}
+            Seus investimentos renderam <strong className="text-text">{ganho(r.carteira)}</strong>. No mesmo período, o CDI deu{' '}
             <strong className="text-text">{ganho(r.cdi)}</strong> e o IPCA <strong className="text-text">{ganho(r.ipca)}</strong>
             {r.ipcaAte ? ` (IPCA até ${mesCurto(r.ipcaAte)})` : ''}.
           </p>
           {r.seFosseCdi !== null && (
             <p className="text-caption text-text-muted">
-              Aplicado: <Money value={r.aplicado} currency="BRL" />. Hoje: <Money value={r.valor} currency="BRL" />. Se tudo
-              tivesse rendido 100% do CDI: <Money value={r.seFosseCdi} currency="BRL" />.
+              Você aplicou <Money value={r.aplicado} currency="BRL" /> e hoje tem <Money value={r.valor} currency="BRL" />. Se tudo
+              tivesse rendido 100% do CDI, seriam <Money value={r.seFosseCdi} currency="BRL" />.
             </p>
           )}
           <ul className="divide-y divide-border">
@@ -544,7 +544,7 @@ function RendimentoConteudo({ r }: { r: RendimentoPatrimonio }) {
       {faltam}
       {r.emOutraMoeda > 0 && (
         <p className="text-caption text-text-muted">
-          Investimentos em euro ou dólar não entram nesta comparação: CDI e IPCA medem o real.
+          Investimentos em euro ou dólar não entram nesta comparação, porque CDI e IPCA medem o real.
         </p>
       )}
       <Indices r={r} />
@@ -640,7 +640,7 @@ function Exposicao({ resumo: r }: { resumo: PatrimonioResumo }) {
     return (
       <Card title="Por moeda">
         <p className="text-body text-text-muted">
-          {r.porMoeda.length <= 1 ? `Tudo em ${r.porMoeda[0]?.moeda ?? 'BRL'}.` : 'Sem cotação agora: tente de novo mais tarde.'}
+          {r.porMoeda.length <= 1 ? `Tudo em ${r.porMoeda[0]?.moeda ?? 'BRL'}.` : 'Sem cotação agora. Tente de novo mais tarde.'}
         </p>
       </Card>
     )
@@ -671,8 +671,8 @@ function Exposicao({ resumo: r }: { resumo: PatrimonioResumo }) {
         })}
       </dl>
       <p className="mt-3 text-caption text-text-muted">
-        Nas contas: {r.porMoeda.map((m) => formatMoney(m.contas, m.moeda)).join(' · ')}. Investido:{' '}
-        {r.porMoeda.map((m) => formatMoney(m.investido, m.moeda)).join(' · ')}. Proporção pela{' '}
+        {r.porMoeda.map((m) => formatMoney(m.contas, m.moeda)).join(' · ')} nas contas e{' '}
+        {r.porMoeda.map((m) => formatMoney(m.investido, m.moeda)).join(' · ')} investidos. Proporção pela{' '}
         {descreverCotacao(r.cotacoes.fonte, r.cotacoes.data)}.
       </p>
     </Card>

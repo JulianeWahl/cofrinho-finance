@@ -259,7 +259,7 @@ export function ConnectAccountProvider({ children }: { children: ReactNode }) {
               if (ligadas === 0) {
                 toast({
                   title: `${conexao.banco} conectado`,
-                  description: 'Nenhuma conta ligada ainda: ligue em Configurações > Importar e bancos.',
+                  description: 'Nenhuma conta foi ligada ainda. Dá para ligar em Configurações > Importar e bancos.',
                   tone: 'info',
                 })
                 return
@@ -308,7 +308,7 @@ function Escolher({
         <Opcao
           icon={IconBank}
           titulo="Conectar banco (Open Finance)"
-          texto="Os lançamentos chegam sozinhos. Você entra no banco pela janela segura da Pluggy; o cofrinho nunca vê sua senha."
+          texto="Os lançamentos chegam sozinhos. Você entra no banco pela janela segura da Pluggy, e o cofrinho nunca vê sua senha."
           aviso={
             carregando
               ? 'Verificando se a conexão com bancos está ativa…'
@@ -405,12 +405,12 @@ function PassoBanco({
           banco.
         </li>
         <li>
-          <strong className="text-text">Sem duplicar:</strong> o que você já lançou pelo bot não entra de novo.
+          <strong className="text-text">Sem duplicar.</strong> O que você já lançou pelo bot não entra de novo.
         </li>
       </ul>
       {sandbox && (
         <p className="rounded-field bg-info-soft px-3 py-2 text-caption text-info">
-          Modo de teste ligado: escolha <strong>Pluggy Bank</strong> e entre com <code>user-ok</code> /{' '}
+          Modo de teste ligado. Escolha <strong>Pluggy Bank</strong> e entre com <code>user-ok</code> /{' '}
           <code>password-ok</code>.
         </p>
       )}
@@ -621,7 +621,7 @@ function LinhaConta({
         value={destino}
         onChange={(v) => onDestino(v as Destino)}
         options={[
-          { value: 'nova', label: `Criar conta nova: “${nomeNovo(conta, banco)}”` },
+          { value: 'nova', label: `Criar conta nova “${nomeNovo(conta, banco)}”` },
           ...opcoes.map((a) => ({ value: `conta:${a.id}`, label: `${a.nome} · ${a.moeda}` })),
           { value: 'pular', label: 'Não importar esta' },
         ]}

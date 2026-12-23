@@ -187,7 +187,7 @@ export function BotaoGoogle({
           <IconAlert className="mt-0.5 size-4 shrink-0" />
           <span>
             {EM_TESTE
-              ? 'Entrada com Google ainda em teste: por enquanto, só os e-mails liberados conseguem entrar. Use e-mail e senha.'
+              ? 'A entrada com Google ainda está em teste. Por enquanto, só os e-mails liberados conseguem entrar. Use e-mail e senha.'
               : 'O Google não confirmou a entrada. Tente de novo ou use e-mail e senha.'}
           </span>
         </p>

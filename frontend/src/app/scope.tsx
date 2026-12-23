@@ -76,7 +76,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
     // na primeira vez (nada conhecido ainda) só aprende, sem avisar
     if (conhecidas.length > 0) {
       for (const m of novas) {
-        toast?.({ title: `Nova moeda: ${NOME_NOVA[m]}`, description: `A aba ${m} apareceu no topo.`, tone: 'info' })
+        toast?.({ title: `Primeira conta em ${NOME_NOVA[m]}`, description: `A aba ${m} apareceu no topo.`, tone: 'info' })
       }
     }
     setConhecidas([...conhecidas, ...novas])

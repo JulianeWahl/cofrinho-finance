@@ -64,6 +64,6 @@ export function medirSenha(senha: string, email = ''): ForcaSenha {
     nivel: 2,
     rotulo: 'Razoável',
     aceita: true,
-    dica: 'Dica: uma frase com espaços, como "meu gato ama sardinha", é forte e fácil de lembrar.',
+    dica: 'Uma frase com espaços, como "meu gato ama sardinha", é forte e fácil de lembrar.',
   }
 }

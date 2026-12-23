@@ -132,12 +132,12 @@ public class ImportService {
             return previa(ownerId, conhecida, ofx.linhas(), info, avisos);
         }
         if (ofx.cartao()) {
-            throw new BusinessException("Este é um extrato de cartão: escolha o cartão na lista "
+            throw new BusinessException("Este é um extrato de cartão. Escolha o cartão na lista "
                     + "(cadastre antes, com o limite e as datas da fatura).");
         }
         Moeda moeda = moedaDoArquivo == null ? Moeda.BRL : moedaDoArquivo;
         if (moedaDoArquivo == null) {
-            avisos.add("O arquivo não diz a moeda; considerei reais. Se não for, escolha a conta na lista.");
+            avisos.add("O arquivo não diz a moeda, então considerei reais. Se não for, escolha a conta na lista.");
         }
         String instituicao = ofx.banco() != null && !ofx.banco().chars().allMatch(Character::isDigit)
                 ? limitar(ofx.banco(), 60) : null;

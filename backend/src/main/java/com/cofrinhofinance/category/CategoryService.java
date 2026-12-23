@@ -114,7 +114,7 @@ public class CategoryService {
     public void delete(Long ownerId, Long id) {
         Category c = require(ownerId, id);
         if (categories.existsByParentId(id)) {
-            throw new ConflictException("\"" + c.getNome() + "\" tem subcategorias; exclua ou mova-as antes.");
+            throw new ConflictException("\"" + c.getNome() + "\" tem subcategorias. Exclua ou mova as subcategorias antes.");
         }
         if (categories.usadaEmTransacoes(id) || categories.usadaEmAssinaturas(id)) {
             throw new ConflictException("\"" + c.getNome() + "\" está em uso por transações ou assinaturas.");
@@ -172,7 +172,7 @@ public class CategoryService {
         }
         String i = icone.strip();
         if (!IconeCatalogo.existe(i)) {
-            throw new BusinessException("Ícone desconhecido: escolha um da lista.");
+            throw new BusinessException("Ícone desconhecido. Escolha um da lista.");
         }
         return i;
     }
@@ -183,7 +183,7 @@ public class CategoryService {
         }
         String c = cor.strip();
         if (!IconeCatalogo.CORES.contains(c)) {
-            throw new BusinessException("Cor desconhecida: escolha uma da lista.");
+            throw new BusinessException("Cor desconhecida. Escolha uma da lista.");
         }
         return c;
     }

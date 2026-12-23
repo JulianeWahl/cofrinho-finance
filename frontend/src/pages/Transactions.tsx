@@ -174,7 +174,7 @@ function TransactionsContent() {
             type="search"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            placeholder="Buscar (ex.: mercado, uber)"
+            placeholder="Buscar, por exemplo mercado ou uber"
             className={`${inputClass} w-full rounded-full pl-9`}
           />
         </label>

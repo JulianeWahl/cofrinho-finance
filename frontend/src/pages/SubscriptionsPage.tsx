@@ -191,7 +191,7 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
                     size="sm"
                     disabled={busy}
                     onClick={() => ignorar.mutate({ id: s.id, ignorada: true })}
-                    title="Não é um serviço (aluguel, por exemplo): sai dos totais e a busca não recria"
+                    title="Não é um serviço, como um aluguel. Sai dos totais e a busca não recria."
                   >
                     Não é assinatura
                   </Button>

@@ -4,6 +4,6 @@ package com.cofrinhofinance.common;
 public class ReautenticacaoNecessariaException extends RuntimeException {
 
     public ReautenticacaoNecessariaException() {
-        super("Para continuar, confirme que é você: digite a sua senha de novo.");
+        super("Para continuar, confirme que é você digitando a sua senha de novo.");
     }
 }

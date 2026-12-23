@@ -22,7 +22,7 @@ describe('ConversaoDica', () => {
     renderWithProviders(<ConversaoDica moedas={['BRL', 'EUR']} para="BRL" />)
     const botao = screen.getByRole('button', { name: 'Como os valores são convertidos' })
     const dica = document.getElementById(botao.getAttribute('aria-describedby')!)!
-    await waitFor(() => expect(dica.textContent).toMatch(/Tudo em BRL: EUR convertido pela/))
+    await waitFor(() => expect(dica.textContent).toMatch(/Tudo em BRL, com EUR convertido pela/))
   })
 
   it('sem conversão ou com uma moeda só: nada', () => {

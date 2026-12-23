@@ -73,7 +73,7 @@ describe('procurar assinaturas', () => {
     expect(aluguel.description).toContain('Não são assinaturas')
     const ambos = resultadoDaBusca({ criadas: [{ descricao: 'Netflix' }] as Subscription[], vinculadas: 0, retiradas: ['Aluguel', 'Condomínio'] })
     expect(ambos.title).toBe('Achei 1 assinatura nova')
-    expect(ambos.description).toContain('Aluguel e Condomínio saíram da lista: são contas fixas')
+    expect(ambos.description).toContain('Aluguel e Condomínio saíram da lista porque são contas fixas')
     expect(JSON.stringify([nada, achou, aluguel, ambos])).not.toContain('—')
   })
 })

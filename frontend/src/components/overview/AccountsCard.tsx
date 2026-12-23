@@ -42,7 +42,7 @@ export function AccountsCard({ display }: { display: DisplayCurrency | null }) {
       subtitle={
         accounts.length > 0 ? (
           <>
-            Saldo somado: <MoneyList totais={totais} />
+            No total, <MoneyList totais={totais} />
           </>
         ) : undefined
       }

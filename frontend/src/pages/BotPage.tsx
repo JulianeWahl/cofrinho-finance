@@ -163,7 +163,7 @@ function Vinculo({
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-body text-text-muted">Mande esta mensagem ao bot:</p>
+          <p className="text-body text-text-muted">Mande esta mensagem para o bot.</p>
           <div className="flex items-center gap-3 rounded-control bg-fill px-4 py-3">
             <code className="min-w-0 flex-1 text-h2 font-semibold tracking-wide text-brand-text tabular-nums">{comando}</code>
             <CopyButton texto={comando} />

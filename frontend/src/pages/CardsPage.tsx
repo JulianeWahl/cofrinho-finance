@@ -288,7 +288,7 @@ function InvoiceChart({
   const maior = points.reduce((x, y) => (y.exib > x.exib ? y : x), points[0])
   const resumo =
     `Total de cada fatura, de ${monthLabel(points[0].mes)} a ${monthLabel(points[points.length - 1].mes)}. ` +
-    `Maior fatura: ${monthLabel(maior.mes)}, ${formatMoney(maior.exib, cur)}. As futuras já têm as parcelas programadas.`
+    `A maior fatura é a de ${monthLabel(maior.mes)}, com ${formatMoney(maior.exib, cur)}. As futuras já têm as parcelas programadas.`
 
   return (
     <figure>
@@ -522,7 +522,7 @@ function PayInvoiceForm({
       }}
     >
       <p className="text-body text-text-muted">
-        Vira uma transferência: sai da conta escolhida e abate a dívida do cartão. Não conta como gasto.
+        Vira uma transferência. Sai da conta escolhida e abate a dívida do cartão, sem contar como gasto.
       </p>
       <AccountSelect accounts={origens} value={de} onChange={setDe} label="Pagar com" />
       <div className="grid grid-cols-2 gap-3">

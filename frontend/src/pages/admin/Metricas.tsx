@@ -135,7 +135,7 @@ function Cadastros({ serie, unidade }: { serie: PontoAdmin[]; unidade: string })
   return (
     <Card title="Cadastros" subtitle={`Por ${unidade}, separados pelo jeito de entrar.`}>
       <Grafico
-        resumo={`${fmt(email + google)} cadastros no período: ${fmt(email)} com e-mail e ${fmt(google)} com Google.`}
+        resumo={`${fmt(email + google)} cadastros no período, ${fmt(email)} com e-mail e ${fmt(google)} com Google.`}
         legenda={
           <ChartLegend
             items={[
@@ -306,7 +306,7 @@ function Funil({ funil }: { funil: PainelAdmin['funil'] }) {
     </li>
   )
   return (
-    <Card title="Funil" subtitle="Desde o começo: quantas pessoas chegaram a cada passo. A % é sobre quem se cadastrou.">
+    <Card title="Funil" subtitle="Quantas pessoas chegaram a cada passo desde o começo. A % é sobre quem se cadastrou.">
       <ol className="space-y-3">
         {principais.map((e) => linha(e))}
         {detalhes.map((e) => linha(e, true))}
@@ -323,7 +323,7 @@ function Retencao({ retencao }: { retencao: PainelAdmin['retencao'] }) {
   return (
     <Card
       title="Retenção"
-      subtitle="De quem se cadastrou em cada semana, quantos voltaram depois de 7 e de 30 dias. Cedo: ainda não deu o tempo."
+      subtitle="De quem se cadastrou em cada semana, quantos voltaram depois de 7 e de 30 dias. Cedo quer dizer que ainda não deu o tempo."
     >
       {linhas.length === 0 ? (
         <p className="text-body text-text-muted">Ninguém se cadastrou nas últimas 12 semanas.</p>

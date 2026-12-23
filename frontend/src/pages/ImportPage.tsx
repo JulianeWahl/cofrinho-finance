@@ -137,7 +137,7 @@ function OfxImport() {
           <p className="mt-2 max-w-2xl">
             No site ou app do banco, procure <strong>Extrato</strong> → <strong>Exportar</strong> (ou "Salvar como") e escolha o
             formato <strong>OFX</strong> (às vezes aparece como "Money" ou "Quicken"). Para cartão, exporte a fatura em OFX. Pode
-            importar o mesmo período mais de uma vez: o que já entrou é pulado.
+            importar o mesmo período mais de uma vez, porque o que já entrou é pulado.
           </p>
         </details>
       </Card>
@@ -260,7 +260,7 @@ interface Escolha {
 const MOTIVO: Record<ItemPrevia['motivo'], string> = {
   HISTORICO: 'como você já classificou antes',
   PALAVRA_CHAVE: 'pelo nome do estabelecimento',
-  PADRAO: 'sem pista: revise',
+  PADRAO: 'sem pista, vale revisar',
 }
 
 function PreviewCard({
@@ -324,8 +324,8 @@ function PreviewCard({
           >
             {Math.abs(diferenca) < 0.005 ? <IconCheck className="mt-0.5 size-4 shrink-0" /> : <IconInfo className="mt-0.5 size-4 shrink-0" />}
             <span>
-            Saldo no banco em {formatDate(a.saldoEm)}: <strong>{fmt(a.saldoBanco!)}</strong>. No cofrinho, depois de importar os
-            novos: <strong>{fmt(previa.saldoCofrinho!)}</strong>
+            O banco mostra <strong>{fmt(a.saldoBanco!)}</strong> em {formatDate(a.saldoEm)}. Depois de importar os novos, o
+            cofrinho fica com <strong>{fmt(previa.saldoCofrinho!)}</strong>
             {Math.abs(diferenca) < 0.005
               ? '. Bateu!'
               : `. A diferença de ${fmt(Math.abs(diferenca))} costuma ser o saldo inicial da conta ou lançamentos de antes deste extrato.`}
@@ -447,7 +447,7 @@ function PreviewRow({
           aria-pressed={escolha.oculta}
           title={
             escolha.oculta
-              ? 'Oculto: conta no saldo, mas fica fora dos relatórios (ex.: pagamento de fatura)'
+              ? 'Oculto. Conta no saldo, mas fica fora dos relatórios, como um pagamento de fatura.'
               : 'Ocultar dos relatórios'
           }
           aria-label={`Ocultar ${i.descricao} dos relatórios`}

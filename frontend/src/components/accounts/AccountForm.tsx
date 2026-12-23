@@ -183,12 +183,12 @@ export function AccountForm({
           )}
           {sugestao?.tipo === 'perguntar' && !moedaTocada && (
             <span role="status" className="text-caption text-warning">
-              {sugestao.banco} guarda dinheiro em várias moedas: em qual moeda é esta conta?
+              {sugestao.banco} guarda dinheiro em várias moedas. Em qual moeda é esta conta?
             </span>
           )}
           {sugestao?.tipo === 'moeda' && !moedaTocada && moeda === sugestao.moeda && (
             <span className="text-caption text-text-muted">
-              {sugestao.banco} é um banco brasileiro: deixamos em reais. Confira.
+              {sugestao.banco} é um banco brasileiro, então deixamos em reais. Confira.
             </span>
           )}
         </div>

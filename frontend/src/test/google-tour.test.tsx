@@ -94,7 +94,7 @@ describe('Entrar com Google', () => {
     expect(tokenStore.get()).toBeNull()
   })
 
-  it('a janelinha do Google fecha sem token (app em teste): "Entrada com Google ainda em teste"', async () => {
+  it('a janelinha do Google fecha sem token (app em teste): "A entrada com Google ainda está em teste"', async () => {
     renderWithProviders(<main><BotaoGoogle clientId="x" texto="signin_with" /></main>)
     const botao = await screen.findByRole('button', { name: 'Fazer login com o Google' })
     vi.useFakeTimers()
@@ -102,7 +102,7 @@ describe('Entrar com Google', () => {
     fireEvent.blur(window)
     fireEvent.focus(window)
     act(() => vi.advanceTimersByTime(1600))
-    expect(screen.getByRole('alert').textContent).toMatch(/Entrada com Google ainda em teste/)
+    expect(screen.getByRole('alert').textContent).toMatch(/A entrada com Google ainda está em teste/)
     // sem ter aberto a janelinha (ponteiro fora do botão), trocar de janela não avisa nada
     cleanup()
     renderWithProviders(<main><BotaoGoogle clientId="x" texto="signin_with" /></main>)
@@ -131,11 +131,11 @@ describe('Tour de boas-vindas', () => {
     expect(within(d).getByText('Passo 1 de 4')).toBeTruthy()
     await semViolacoes()
     fireEvent.click(within(d).getByRole('button', { name: 'Próximo' }))
-    expect(screen.getByRole('dialog', { name: 'Panorama: uma moeda por vez' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Panorama, uma moeda por vez' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
     expect(screen.getByRole('dialog', { name: 'Patrimônio e Potes' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
-    expect(screen.getByRole('dialog', { name: 'Panorama: uma moeda por vez' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Panorama, uma moeda por vez' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
     const bot = screen.getByRole('dialog', { name: 'Lance pelo Telegram' })
