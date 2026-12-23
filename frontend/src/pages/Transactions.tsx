@@ -192,7 +192,7 @@ function TransactionsContent() {
         <div className="flex flex-col items-start gap-4">{controles}</div>
       </Dialog>
 
-      <section aria-label="Totais" className="grid grid-cols-3 overflow-hidden rounded-card border border-border bg-surface shadow-raised">
+      <section aria-label="Totais" className="grid grid-cols-3 overflow-hidden rounded-card border border-border fundo-card shadow-raised">
         <Total icone={IconList} label="Lançamentos" loading={totals.isPending}>
           {quantidade}
         </Total>

@@ -40,11 +40,22 @@ const NaFaixa = createContext(false)
  * 2×2 no celular e 4 lado a lado no computador (ou 3; com colunas={2}, sempre 2×2).
  * As divisórias são o fundo aparecendo entre as células (gap de 1px), em qualquer arranjo.
  */
-export function Faixa({ children, colunas = 4, label }: { children: ReactNode; colunas?: 2 | 3 | 4; label?: string }) {
+export function Faixa({
+  children,
+  colunas = 4,
+  label,
+  className = '',
+}: {
+  children: ReactNode
+  colunas?: 2 | 3 | 4
+  label?: string
+  /** ex.: h-full, para ficar da altura do bloco ao lado */
+  className?: string
+}) {
   return (
     <section
       aria-label={label}
-      className={`grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border shadow-raised ${colunas === 2 ? '' : colunas === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}
+      className={`grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border shadow-raised ${colunas === 2 ? '' : colunas === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} ${className}`}
     >
       <NaFaixa.Provider value>{children}</NaFaixa.Provider>
     </section>
@@ -111,10 +122,10 @@ export function Stat({
     </>
   )
   const base = naFaixa
-    ? `block min-w-0 bg-surface p-4 sm:p-5 ${className}`
-    : `block min-w-0 rounded-card border border-border bg-surface p-4 shadow-raised sm:p-5 ${className}`
+    ? `block min-w-0 fundo-card p-4 sm:p-5 ${className}`
+    : `block min-w-0 rounded-card border border-border fundo-card p-4 shadow-raised sm:p-5 ${className}`
   return href ? (
-    <a href={href} className={`${base} transition-colors duration-fast ${naFaixa ? 'hover:bg-fill' : 'hover:border-border-strong'}`}>
+    <a href={href} className={`${base} transition-colors duration-fast ${naFaixa ? 'hover:bg-none hover:bg-fill' : 'hover:border-border-strong'}`}>
       {corpo}
     </a>
   ) : (

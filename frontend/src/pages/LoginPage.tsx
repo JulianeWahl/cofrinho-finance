@@ -101,7 +101,7 @@ function Vitrine() {
         <br />
         <span className="text-brand-text">Só mostra.</span>
       </p>
-      <div className="relative w-80 -rotate-3 rounded-card border border-border bg-surface p-6 shadow-overlay">
+      <div className="relative w-80 -rotate-3 rounded-card border border-border fundo-card p-6 shadow-overlay">
         <Mascote tamanho={88} className="absolute -top-12 right-4 size-22" />
         <p className="flex items-center gap-2 text-caption text-text-muted">
           Saldo total <IconEye className="size-4" />

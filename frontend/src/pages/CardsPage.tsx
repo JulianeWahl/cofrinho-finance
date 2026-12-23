@@ -155,7 +155,7 @@ function CardOverview({
       <div className="flex flex-col gap-4 lg:flex-row">
         <CardVisual card={card} money={money} />
         <div className="min-w-0 flex-1">
-          <Faixa colunas={2} label="Números do cartão">
+          <Faixa colunas={2} label="Números do cartão" className="lg:h-full">
             <Stat
               icon={IconCard}
               label="Fatura aberta"
@@ -185,7 +185,7 @@ function CardOverview({
               tone={pct >= 80 ? 'negative' : 'default'}
               hint={<>de {m(card.limite)}</>}
             />
-            <div className="flex min-w-0 flex-col justify-between gap-3 bg-surface p-4 sm:p-5">
+            <div className="flex min-w-0 flex-col justify-between gap-3 fundo-card p-4 sm:p-5">
               <p className="flex items-center gap-2 text-caption text-text-muted">
                 <IconWallet className="size-4 shrink-0" />
                 Em dívida hoje
@@ -226,7 +226,7 @@ function venceEm(f: InvoiceSummary): string {
 function CardVisual({ card, money }: { card: CardInfo; money: Money }) {
   const pct = card.percentualUsado
   return (
-    <div className="flex flex-col items-center gap-5 rounded-card border border-border bg-surface p-5 shadow-raised sm:p-6 lg:w-88 lg:shrink-0">
+    <div className="flex flex-col items-center gap-5 rounded-card border border-border fundo-card p-5 shadow-raised sm:p-6 lg:w-88 lg:shrink-0">
       <FlipCard card={card} money={money} size={21} />
       <div className="w-full space-y-1.5">
         <div className="flex items-baseline justify-between gap-2 text-body">
