@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
+import type { ComponentType, ReactNode, SVGProps } from 'react'
 
 import { useCategoryTree, useSetOculta, useTransactionsInfinite, useTransactionTotals } from '../api/hooks'
 import type { TransactionFilters } from '../api/hooks'
@@ -7,8 +8,8 @@ import { useScope } from '../app/scope'
 import { MonthNav } from '../components/MonthNav'
 import { CategorySelect } from '../components/transactions/CategorySelect'
 import { TransactionRow } from '../components/transactions/TransactionRow'
-import { IconArrowIn, IconArrowOut, IconImport, IconList, IconSearch } from '../components/icons'
-import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, inputClass, Money, MoneyList, PageHeader, Segmented, Skeleton, Stat } from '../components/ui'
+import { IconArrowIn, IconArrowOut, IconFilter, IconImport, IconList, IconSearch } from '../components/icons'
+import { Badge, Button, ButtonLink, Card, Dialog, EmptyState, ErrorState, inputClass, Menu, Money, MoneyList, PageHeader, Segmented, Skeleton, Switch } from '../components/ui'
 import { somaPorMoeda, useConversor } from '../lib/fx'
 import { groupByDay } from '../lib/extrato'
 import { useCorDaCategoria } from '../lib/corDaCategoria'
@@ -50,7 +51,7 @@ export function TransactionsPage() {
   return (
     <>
       <PageHeader
-        title="Transações"
+        title="Extrato"
         subtitle="Tudo o que entrou e saiu, dia a dia."
         actions={
           <ButtonLink href={href('/config', { secao: 'importar' })} icon={IconImport}>
@@ -73,6 +74,7 @@ function TransactionsContent() {
   const conv = useConversor(display)
   const setOculta = useSetOculta()
   const [hoje] = useState(todayIso)
+  const idOcultas = useId()
 
   // busca com atraso: não consulta a cada tecla
   const [texto, setTexto] = useState(f.q)
@@ -112,85 +114,95 @@ function TransactionsContent() {
 
   const filtrando = !!(f.q || f.cat || f.tipo !== 'TODOS' || f.ocultas || f.todo)
   const limpar = () => replaceQuery({ mes: f.mes === currentMonth() ? undefined : f.mes })
+  const ativos = [f.cat, f.tipo !== 'TODOS', f.ocultas, f.todo].filter(Boolean).length
+  const [folha, setFolha] = useState(false)
+
+  const controles = (
+    <>
+      <Segmented
+        label="Período"
+        value={f.todo ? 'tudo' : 'mes'}
+        onChange={(v) => setF({ todo: v === 'tudo' })}
+        options={[
+          { value: 'mes', label: 'Por mês' },
+          { value: 'tudo', label: 'Tudo' },
+        ]}
+      />
+      {!f.todo && (
+        <span className="max-lg:hidden">
+          <MonthNav value={f.mes} onChange={(mes) => setF({ mes })} />
+        </span>
+      )}
+      <Menu<TipoFiltro>
+        label="Tipo"
+        value={f.tipo}
+        onChange={(v) => setF({ tipo: v, cat: undefined })}
+        options={[
+          { value: 'TODOS', label: 'Tudo' },
+          { value: 'DESPESA', label: 'Saídas' },
+          { value: 'RECEITA', label: 'Entradas' },
+        ]}
+      />
+      <CategorySelect
+        tree={tree.data ?? []}
+        tipo={f.tipo === 'TODOS' ? undefined : f.tipo}
+        value={f.cat}
+        onChange={(cat) => setF({ cat })}
+      />
+      <span className="flex min-h-11 items-center gap-2 pointer-fine:min-h-9">
+        <Switch id={idOcultas} checked={f.ocultas} onCheckedChange={(ocultas) => setF({ ocultas })} />
+        <label htmlFor={idOcultas} className="cursor-pointer text-body font-medium text-text-muted">
+          Ocultas
+        </label>
+      </span>
+      {filtrando && (
+        <Button variant="ghost" onClick={limpar}>
+          Limpar filtros
+        </Button>
+      )}
+    </>
+  )
 
   return (
     <>
       {display && <ConvertedNote moedas={moedasDoEscopo} para={display} />}
 
-      <section aria-label="Filtros" className="space-y-3 rounded-card border border-border bg-surface p-4 shadow-raised sm:p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="relative min-w-60 flex-1">
-            <span className="sr-only">Buscar nas transações</span>
-            <IconSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" />
-            <input
-              type="search"
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              placeholder="Buscar (ex.: mercado, uber)"
-              className={`${inputClass} w-full pl-9`}
-            />
-          </label>
-          <Segmented
-            label="Período"
-            value={f.todo ? 'tudo' : 'mes'}
-            onChange={(v) => setF({ todo: v === 'tudo' })}
-            options={[
-              { value: 'mes', label: 'Por mês' },
-              { value: 'tudo', label: 'Tudo' },
-            ]}
+      {/* computador: tudo numa linha; celular: busca + botão "Filtros (N)" que abre uma folha */}
+      <section aria-label="Filtros" className="flex flex-wrap items-center gap-2">
+        <label className="relative min-w-0 flex-1 basis-full sm:basis-60">
+          <span className="sr-only">Buscar nas transações</span>
+          <IconSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" />
+          <input
+            type="search"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder="Buscar (ex.: mercado, uber)"
+            className={`${inputClass} w-full rounded-full pl-9`}
           />
+        </label>
+        <div className="hidden flex-wrap items-center gap-2 lg:flex">{controles}</div>
+        <div className="flex w-full items-center gap-2 lg:hidden">
+          <Button icon={IconFilter} onClick={() => setFolha(true)} aria-haspopup="dialog">
+            {ativos ? `Filtros (${ativos})` : 'Filtros'}
+          </Button>
           {!f.todo && <MonthNav value={f.mes} onChange={(mes) => setF({ mes })} />}
         </div>
-
-        <div className="flex flex-wrap items-end gap-3">
-          <Segmented
-            label="Tipo"
-            value={f.tipo}
-            onChange={(v) => setF({ tipo: v, cat: undefined })}
-            options={[
-              { value: 'TODOS', label: 'Tudo' },
-              { value: 'DESPESA', label: 'Saídas' },
-              { value: 'RECEITA', label: 'Entradas' },
-            ]}
-          />
-          <CategorySelect
-            tree={tree.data ?? []}
-            tipo={f.tipo === 'TODOS' ? undefined : f.tipo}
-            value={f.cat}
-            onChange={(cat) => setF({ cat })}
-          />
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-body font-medium text-text-muted pointer-fine:min-h-9">
-            <input
-              type="checkbox"
-              checked={f.ocultas}
-              onChange={(e) => setF({ ocultas: e.target.checked })}
-              className="size-4 accent-brand"
-            />
-            Mostrar ocultas
-          </label>
-          {filtrando && (
-            <Button variant="ghost" onClick={limpar}>
-              Limpar filtros
-            </Button>
-          )}
-        </div>
       </section>
+      <Dialog open={folha} title="Filtros" onClose={() => setFolha(false)}>
+        <div className="flex flex-col items-start gap-4">{controles}</div>
+      </Dialog>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat icon={IconList} label="Lançamentos" loading={totals.isPending} value={quantidade} />
-        <Stat
-          icon={IconArrowIn}
-          label="Entrou"
-          loading={totals.isPending}
-          value={<ValoresComSinal totais={receitas} vazia={display ?? moedasDoEscopo[0]} />}
-        />
-        <Stat
-          icon={IconArrowOut}
-          label="Saiu"
-          loading={totals.isPending}
-          value={<ValoresComSinal totais={despesas} vazia={display ?? moedasDoEscopo[0]} />}
-        />
-      </div>
+      <section aria-label="Totais" className="grid grid-cols-3 overflow-hidden rounded-card border border-border bg-surface shadow-raised">
+        <Total icone={IconList} label="Lançamentos" loading={totals.isPending}>
+          {quantidade}
+        </Total>
+        <Total icone={IconArrowIn} label="Entrou" loading={totals.isPending}>
+          <ValoresComSinal totais={receitas} vazia={display ?? moedasDoEscopo[0]} />
+        </Total>
+        <Total icone={IconArrowOut} label="Saiu" loading={totals.isPending} ultima>
+          <ValoresComSinal totais={despesas} vazia={display ?? moedasDoEscopo[0]} />
+        </Total>
+      </section>
 
       <Card
         padding="none"
@@ -238,7 +250,7 @@ function TransactionsContent() {
               )
               return (
                 <section key={dia} aria-label={relativeDayLabel(dia)}>
-                  <h3 className="flex items-center justify-between border-y border-border bg-surface-sunken px-4 py-1.5 text-caption text-text-muted sm:px-5">
+                  <h3 className="sticky top-30 z-10 flex items-center justify-between border-y border-border bg-surface-sunken px-4 py-1.5 lg:top-16 text-caption text-text-muted sm:px-5">
                     <span className="flex items-center gap-2 first-letter:uppercase">
                       {relativeDayLabel(dia)}
                       {dia > hoje && <Badge tone="info">previsto</Badge>}
@@ -289,8 +301,33 @@ function ValoresComSinal({ totais, vazia }: { totais: [string, number][]; vazia:
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2">
       {totais.map(([m, v]) => (
-        <Money key={m} value={v} currency={m} sign="always" tone={v > 0} />
+        <Money key={m} value={v} currency={m} sign="always" tone />
       ))}
     </span>
+  )
+}
+
+/** Uma célula da faixa de totais (divisória fina à direita, menos na última). */
+function Total({
+  icone: Icone,
+  label,
+  loading,
+  ultima = false,
+  children,
+}: {
+  icone: ComponentType<SVGProps<SVGSVGElement>>
+  label: string
+  loading: boolean
+  ultima?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div className={`min-w-0 p-3 sm:p-5 ${ultima ? '' : 'border-r border-border'}`}>
+      <p className="flex items-center gap-1.5 text-caption text-text-muted">
+        <Icone className="size-4 shrink-0 max-sm:hidden" />
+        {label}
+      </p>
+      <div className="mt-1 text-body font-semibold tabular-nums sm:text-title">{loading ? <Skeleton className="h-6 w-20" /> : children}</div>
+    </div>
   )
 }

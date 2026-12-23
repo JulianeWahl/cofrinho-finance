@@ -1,5 +1,6 @@
 import type { CategoryTreeNode, Tipo } from '../../api/types'
-import { Select } from '../ui'
+import { Menu } from '../ui'
+import type { OpcaoDoMenu } from '../ui'
 
 /** Categorias em grupos: escolher o grupo filtra todas as subcategorias dele. */
 export function CategorySelect({
@@ -13,35 +14,19 @@ export function CategorySelect({
   value?: number
   onChange: (id: number | undefined) => void
 }) {
-  const grupos = tree.filter((g) => !tipo || g.tipo === tipo)
-  return (
-    <Select
-      label="Categoria"
-      value={value ?? ''}
-      onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
-      className="min-w-48 flex-1 sm:flex-none"
-    >
-      <option value="">Todas as categorias</option>
-      {(['DESPESA', 'RECEITA'] as const)
-        .filter((t) => !tipo || t === tipo)
-        .map((t) => (
-          <optgroup key={t} label={t === 'DESPESA' ? 'Despesas' : 'Receitas'}>
-            {grupos
-              .filter((g) => g.tipo === t)
-              .flatMap((g) => [
-                <option key={g.id} value={g.id}>
-                  {g.nome}
-                  {g.subcategorias.length ? ' (grupo todo)' : ''}
-                </option>,
-                ...g.subcategorias.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {'    '}
-                    {s.nome}
-                  </option>
-                )),
-              ])}
-          </optgroup>
-        ))}
-    </Select>
-  )
+  const opcoes: OpcaoDoMenu<number>[] = [{ value: 0, label: 'Todas' }]
+  for (const t of ['DESPESA', 'RECEITA'] as const) {
+    if (tipo && t !== tipo) continue
+    let primeira = true
+    for (const g of tree.filter((x) => x.tipo === t)) {
+      opcoes.push({
+        value: g.id,
+        label: g.subcategorias.length ? `${g.nome} (grupo todo)` : g.nome,
+        grupo: primeira ? (t === 'DESPESA' ? 'Despesas' : 'Receitas') : undefined,
+      })
+      primeira = false
+      for (const s of g.subcategorias) opcoes.push({ value: s.id, label: s.nome, recuo: true })
+    }
+  }
+  return <Menu label="Categoria" value={value ?? 0} options={opcoes} onChange={(id) => onChange(id === 0 ? undefined : id)} />
 }
