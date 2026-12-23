@@ -9,7 +9,7 @@ import { BotaoGoogle, Ou } from '../components/auth/BotaoGoogle'
 import { CampoSenha } from '../components/auth/CampoSenha'
 import { CodigoInput } from '../components/auth/CodigoInput'
 import { IconCheck, IconChevronLeft } from '../components/icons'
-import { CatMark } from '../components/Logo'
+import { Mascote } from '../components/Mascote'
 import { Button, ErrorState, Field, Skeleton, TextInput } from '../components/ui'
 import { medirSenha } from '../lib/senha'
 
@@ -69,7 +69,7 @@ export function LoginPage() {
     <main className="flex min-h-dvh items-center justify-center bg-bg px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
-          <CatMark className="size-16" />
+          <Mascote tamanho={112} className="size-28" prioridade />
           <h1 ref={titulo} tabIndex={-1} className="mt-4 text-display outline-none">
             {c.titulo}
           </h1>

@@ -15,7 +15,7 @@ const navItem =
   'flex h-11 items-center gap-3 rounded-control px-3 text-body font-semibold transition-colors duration-fast pointer-fine:h-10'
 
 /** Menu lateral (computador): aberto com nomes ou recolhido numa faixa de ícones. */
-export function Sidebar({ route, fechado, onToggle }: { route: Route; fechado: boolean; onToggle: () => void }) {
+export function Sidebar({ route, fechado, onToggle }: { route: Route | null; fechado: boolean; onToggle: () => void }) {
   const atual = sectionOf(route)
   const dica = `${fechado ? 'Abrir' : 'Recolher'} menu (Ctrl+B)`
 
@@ -92,7 +92,7 @@ export function Sidebar({ route, fechado, onToggle }: { route: Route; fechado: b
   )
 }
 
-function SidebarFooter({ route, fechado }: { route: Route; fechado: boolean }) {
+function SidebarFooter({ route, fechado }: { route: Route | null; fechado: boolean }) {
   const me = useMe(true)
   const { logout } = useAuth()
   const nome = me.data?.nome

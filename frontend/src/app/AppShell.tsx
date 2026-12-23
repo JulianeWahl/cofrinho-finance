@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { useMe } from '../api/hooks'
 import { Tabs } from '../components/ui'
-import { href, useRoute } from '../lib/router'
+import { href, naoEncontrada, useRawHash, useRoute } from '../lib/router'
 import { AccountsPopover } from './AccountsPopover'
 import { MoedaTabs } from './MoedaTabs'
 import { TourBoasVindas } from '../components/tour/TourBoasVindas'
@@ -17,12 +17,14 @@ import { useSidebar } from './useSidebar'
  * contas e barra inferior com as quatro seções (celular).
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const route = useRoute()
+  // endereço que não existe: nada fica selecionado no menu nem nas abas
+  const rota = useRoute()
+  const route = naoEncontrada(useRawHash()) ? null : rota
   const [fechado, alternar] = useSidebar()
   const me = useMe(true)
-  const aba = PANORAMA_TABS.find((t) => t.route === route)?.id
+  const aba = route ? PANORAMA_TABS.find((t) => t.route === route)?.id : undefined
   // as abas de moeda valem onde há dinheiro na tela
-  const comMoeda = route.startsWith('/panorama') || route === '/patrimonio' || route === '/potes'
+  const comMoeda = !!route && (route.startsWith('/panorama') || route === '/patrimonio' || route === '/potes')
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -65,7 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </>
             ) : (
               // no celular a barra inferior já diz a seção: o espaço fica para as contas
-              <p className="min-w-0 flex-1 truncate text-title max-sm:invisible">{routeTitle(route)}</p>
+              <p className="min-w-0 flex-1 truncate text-title max-sm:invisible">{route ? routeTitle(route) : 'Página não encontrada'}</p>
             )}
             {comMoeda && <MoedaTabs />}
             <HideValuesButton />

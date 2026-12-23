@@ -35,7 +35,9 @@ export const PANORAMA_TABS: { id: PanoramaTab; label: string; route: Route }[] =
   { id: 'cartoes', label: 'Cartões', route: '/panorama/cartoes' },
 ]
 
-export function sectionOf(route: Route): Section | undefined {
+/** Seção do menu de uma rota; null (endereço que não existe) não marca nenhuma. */
+export function sectionOf(route: Route | null): Section | undefined {
+  if (!route) return undefined
   return SECTIONS.find((s) => route === s.route || route.startsWith(`${s.route}/`))
 }
 

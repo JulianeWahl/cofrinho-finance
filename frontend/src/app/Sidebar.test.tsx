@@ -96,3 +96,21 @@ describe('menu lateral recolhível', () => {
     expect(within(menu()).queryByText(/precisa reconectar/)).toBeNull()
   })
 })
+
+describe('endereço que não existe', () => {
+  beforeEach(() => {
+    polyfillDom()
+    localStorage.clear()
+    window.location.hash = '#/endereco-que-nao-existe'
+  })
+  afterEach(() => {
+    cleanup()
+    window.location.hash = '#/panorama'
+  })
+
+  it('nada fica selecionado no menu, na barra de baixo nem nas abas', () => {
+    renderShell()
+    expect(document.querySelectorAll('[aria-current]')).toHaveLength(0)
+    expect(screen.queryByRole('tab', { selected: true })).toBeNull()
+  })
+})

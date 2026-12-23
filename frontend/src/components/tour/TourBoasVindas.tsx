@@ -8,6 +8,7 @@ import type { Owner } from '../../api/types'
 import { useConnectAccount } from '../../app/connect/ConnectAccount'
 import { href } from '../../lib/router'
 import { IconBank, IconBot, IconChart, IconJar } from '../icons'
+import { Mascote } from '../Mascote'
 import { Button, Dialog } from '../ui'
 
 interface Passo {
@@ -101,6 +102,7 @@ export function TourBoasVindas({ nome }: { nome: string }) {
       onClose={() => fechar()}
     >
       <div className="space-y-5">
+        {passo === 0 && <Mascote tamanho={112} className="mx-auto size-28" prioridade />}
         <div className="flex items-start gap-4">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-card bg-brand-soft text-brand-text" aria-hidden>
             <Icone className="size-6" />

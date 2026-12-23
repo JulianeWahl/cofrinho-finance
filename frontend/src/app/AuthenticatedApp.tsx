@@ -3,8 +3,9 @@ import type { JSX } from 'react'
 
 import { Spinner } from '../components/ui'
 import { useValuesHidden } from '../lib/privacy'
-import { replaceHash, resolveRedirect, useRawHash, useRoute } from '../lib/router'
+import { naoEncontrada, replaceHash, resolveRedirect, useRawHash, useRoute } from '../lib/router'
 import type { Route } from '../lib/router'
+import { ErroDaPagina, PaginaNaoEncontrada } from '../pages/Avisos'
 import { AppShell } from './AppShell'
 import { ConnectAccountProvider } from './connect/ConnectAccount'
 import { routeTitle } from './nav'
@@ -34,6 +35,7 @@ export default function AuthenticatedApp() {
   const route = useRoute()
   const hash = useRawHash()
   const destino = resolveRedirect(hash)
+  const perdido = naoEncontrada(hash)
   // "esconder valores" re-renderiza tudo: o formatMoney também respeita
   useValuesHidden()
 
@@ -43,9 +45,9 @@ export default function AuthenticatedApp() {
   }, [destino])
 
   useEffect(() => {
-    const titulo = routeTitle(route)
+    const titulo = perdido ? 'Página não encontrada' : routeTitle(route)
     document.title = titulo === 'cofrinho' ? 'cofrinho' : `${titulo} · cofrinho`
-  }, [route])
+  }, [route, perdido])
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -55,7 +57,18 @@ export default function AuthenticatedApp() {
   return (
     <ScopeProvider>
       <ConnectAccountProvider>
-        <AppShell>{destino ? null : <Suspense fallback={<Spinner />}><Page /></Suspense>}</AppShell>
+        <AppShell>
+          {destino ? null : perdido ? (
+            <PaginaNaoEncontrada />
+          ) : (
+            // erro numa tela mostra "Algo deu errado"; trocar de tela tenta de novo
+            <ErroDaPagina key={route}>
+              <Suspense fallback={<Spinner />}>
+                <Page />
+              </Suspense>
+            </ErroDaPagina>
+          )}
+        </AppShell>
       </ConnectAccountProvider>
     </ScopeProvider>
   )

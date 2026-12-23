@@ -3,7 +3,7 @@ import type { Route } from '../lib/router'
 import { SECTIONS, sectionOf } from './nav'
 
 /** Barra inferior do celular: as quatro seções, com ícone e nome (alvos de 56px). */
-export function BottomBar({ route }: { route: Route }) {
+export function BottomBar({ route }: { route: Route | null }) {
   const atual = sectionOf(route)
   return (
     <nav

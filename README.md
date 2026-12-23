@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/marca/gatinho-3d.webp" width="160" height="160" alt="O gatinho do cofrinho, mascote do app">
+</p>
+
 # cofrinho
 
 **Suas finanças, sem drama.** Lance um gasto pelo Telegram em segundos e entenda para onde foi o seu dinheiro num app bonito, claro e escuro, no computador e no celular.
