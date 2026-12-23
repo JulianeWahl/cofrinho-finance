@@ -59,6 +59,8 @@ function abrir(ui = <Overview />) {
 function textoSemOutras(): string {
   const main = screen.getByRole('main').cloneNode(true) as HTMLElement
   for (const p of Array.from(main.querySelectorAll('p'))) if (p.textContent?.startsWith('Você também tem')) p.remove()
+  // o card "Suas contas" mostra sempre todas as contas, de todas as moedas (de propósito)
+  for (const h of Array.from(main.querySelectorAll('h2'))) if (h.textContent === 'Suas contas') h.closest('section')?.remove()
   return main.textContent ?? ''
 }
 
@@ -83,6 +85,32 @@ describe('Uma moeda por vez', () => {
     expect(analises.length).toBeGreaterThan(0)
     for (const p of analises) expect(p.params).toMatchObject({ moeda: 'BRL' })
     for (const p of analises) expect(p.params?.exibir).toBeUndefined()
+  })
+
+  it('card "Suas contas": todas as contas, por moeda, com o total de cada grupo, em qualquer aba', async () => {
+    abrir()
+    const titulo = await screen.findByRole('heading', { name: 'Suas contas' })
+    const card = titulo.closest('section') as HTMLElement
+    await waitFor(() => expect(within(card).getAllByRole('listitem').length).toBe(3))
+    expect(within(card).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Reais', 'Euros', 'Dólares'])
+    expect(card.textContent).toMatch(/€\s1\.200,00/)
+    expect(card.textContent).toMatch(/US\$\s250,00/)
+  })
+
+  it('card "Suas contas": a conta do filtro em destaque; saldo negativo em vermelho com "−"', async () => {
+    contas = [conta(1, 'Conta corrente', 'BRL', 16900), conta(2, 'Conta em euro', 'EUR', -80)]
+    localStorage.setItem('cf.conta', JSON.stringify(2))
+    abrir()
+    const card = (await screen.findByRole('heading', { name: 'Suas contas' })).closest('section') as HTMLElement
+    const linha = await waitFor(() => {
+      const atual = card.querySelector('li[aria-current="true"]')
+      if (!atual) throw new Error('sem destaque')
+      return atual as HTMLElement
+    })
+    expect(linha.textContent).toContain('Conta em euro')
+    expect(linha.textContent).toContain('no filtro')
+    const negativo = within(linha).getByText(/−€\s80,00/)
+    expect(negativo.className).toContain('text-negative')
   })
 
   it('"ver em €" troca a aba: só euros, cartões em euro, análises em EUR', async () => {

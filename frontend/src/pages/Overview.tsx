@@ -96,7 +96,7 @@ function somaResumos<T extends { moeda: Moeda }>(
 
 function OverviewContent({ mes }: { mes: string }) {
   const connect = useConnectAccount()
-  const { params, paramsSemConversao, ready, moeda, display, accounts, contasDoEscopo, moedasDoEscopo, scope, aba } =
+  const { params, paramsSemConversao, ready, moeda, display, accounts, moedasDoEscopo, scope, aba } =
     useScope()
   const [nivel, setNivel] = usePersistentState<Nivel>('cf.overview.nivel', 'CATEGORIA')
   const { from, to: fimDoMes } = monthRange(mes)
@@ -226,8 +226,8 @@ function OverviewContent({ mes }: { mes: string }) {
         <div className="lg:col-span-3">
           <ChartCard params={params} ready={ready} money={money} />
         </div>
-        <div className="lg:col-span-2">
-          <AccountsCard accounts={contasDoEscopo} display={display} />
+        <div className="min-w-0 lg:col-span-2">
+          <AccountsCard display={display} />
         </div>
       </div>
 
