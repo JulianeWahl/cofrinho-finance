@@ -5,6 +5,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -39,9 +41,14 @@ public class Owner {
     @Column(name = "telegram_chat_id")
     private Long telegramChatId;
 
-    /** Pode gerar convites de cadastro. O primeiro usuário (o do .env) é admin. */
-    @Column(nullable = false)
-    private boolean admin;
+    /** USER ou ADMIN. O primeiro usuário (o do .env) é ADMIN; nenhum e-mail fica no código. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 5)
+    private Papel papel = Papel.USER;
+
+    /** Conta desativada pelo admin: não entra mais; os dados ficam. */
+    @Column(name = "desativado_em")
+    private Instant desativadoEm;
 
     /** Null enquanto a pessoa não digitou o código enviado ao e-mail: sem isso, não entra. */
     @Column(name = "email_confirmado_em")
@@ -75,7 +82,10 @@ public class Owner {
     public String getEmail() { return email; }
     public String getSenhaHash() { return senhaHash; }
     public Long getTelegramChatId() { return telegramChatId; }
-    public boolean isAdmin() { return admin; }
+    public boolean isAdmin() { return papel == Papel.ADMIN; }
+    public Papel getPapel() { return papel; }
+    public boolean isDesativado() { return desativadoEm != null; }
+    public Instant getDesativadoEm() { return desativadoEm; }
     public int getReservaMetaMeses() { return reservaMetaMeses; }
     public void setReservaMetaMeses(int meses) { this.reservaMetaMeses = (short) meses; }
     public Instant getEmailConfirmadoEm() { return emailConfirmadoEm; }
@@ -89,7 +99,15 @@ public class Owner {
     public void setNome(String nome) { this.nome = nome; }
     public void setSenhaHash(String senhaHash) { this.senhaHash = senhaHash; }
     public void setTelegramChatId(Long telegramChatId) { this.telegramChatId = telegramChatId; }
-    public void setAdmin(boolean admin) { this.admin = admin; }
+    public void setPapel(Papel papel) { this.papel = papel; }
+
+    public void desativar(Instant quando) {
+        if (desativadoEm == null) {
+            desativadoEm = quando;
+        }
+    }
+
+    public void reativar() { desativadoEm = null; }
 
     public void setAvatar(int avatar) {
         if (avatar < 1 || avatar > AVATARES) {

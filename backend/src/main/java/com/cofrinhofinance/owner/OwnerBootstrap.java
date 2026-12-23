@@ -61,7 +61,7 @@ class OwnerBootstrap implements ApplicationRunner {
             }
             String nome = Limites.limitar(StringUtils.hasText(admin.name()) ? admin.name().trim() : email, Limites.NOME);
             owner = new Owner(nome, email, encoder.encode(admin.password()));
-            owner.setAdmin(true);
+            owner.setPapel(Papel.ADMIN);
             owner.confirmarEmail(Instant.now());
             // o chat do .env já nasce vinculado; depois disso, vincular e desvincular é pelo app
             owner.setTelegramChatId(admin.telegramChatId());

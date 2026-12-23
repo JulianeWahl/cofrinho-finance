@@ -81,8 +81,8 @@ class MigrationTest {
         assertThat(query(db, "SELECT count(*)::text FROM category WHERE owner_id IS NULL")).containsExactly("17");
         assertThat(query(db, "SELECT DISTINCT owner_id::text FROM transactions")).containsExactly("1");
         assertThat(query(db, "SELECT DISTINCT owner_id::text FROM recurring_payment")).containsExactly("1");
-        // V8: o usuário que já existia vira admin, com o e-mail dado como confirmado
-        assertThat(query(db, "SELECT admin || ' ' || (email_confirmado_em IS NOT NULL) FROM owner")).containsExactly("true true");
+        // V8: o usuário que já existia vira admin (V17: papel ADMIN), com o e-mail dado como confirmado
+        assertThat(query(db, "SELECT papel || ' ' || (email_confirmado_em IS NOT NULL) FROM owner")).containsExactly("ADMIN true");
 
         // Próxima cobrança calculada a partir do dia âncora.
         LocalDate proxima = LocalDate.parse(query(db, "SELECT proxima_cobranca::text FROM recurring_payment").getFirst());
@@ -225,9 +225,9 @@ class MigrationTest {
                 """)).containsExactly("Conta A 1 1", "Conta B 2 2");
         assertThat(query(db, "SELECT r.owner_id || ' ' || c.owner_id || ' ' || c.nome"
                 + " FROM recurring_payment r JOIN category c ON c.id = r.category_id")).containsExactly("2 2 Assinaturas");
-        // V8: só o primeiro vira admin; os dois continuam entrando (e-mail confirmado)
-        assertThat(query(db, "SELECT email || ' ' || admin || ' ' || (email_confirmado_em IS NOT NULL) FROM owner ORDER BY id"))
-                .containsExactly("a@x.com true true", "b@x.com false true");
+        // V8: só o primeiro vira admin (V17: papel ADMIN); os dois continuam entrando (e-mail confirmado)
+        assertThat(query(db, "SELECT email || ' ' || papel || ' ' || (email_confirmado_em IS NOT NULL) FROM owner ORDER BY id"))
+                .containsExactly("a@x.com ADMIN true", "b@x.com USER true");
     }
 
     // ------------------------------------------------------------------ apoio

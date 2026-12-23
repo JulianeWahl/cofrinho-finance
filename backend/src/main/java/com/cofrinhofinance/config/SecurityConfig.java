@@ -25,6 +25,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.cofrinhofinance.admin.SoAdmin;
 import com.cofrinhofinance.auth.SessaoJwtValidator;
 
 /**
@@ -38,7 +39,7 @@ public class SecurityConfig {
     private static final int MIN_SECRET_BYTES = 32;
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, SoAdmin soAdmin) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
@@ -56,6 +57,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // sem isto, um erro numa rota pública vira 401 ao ser encaminhado para /error
                         .requestMatchers("/error").permitAll()
+                        // papel lido no banco a cada pedido: quem não é admin leva 403 em tudo aqui
+                        .requestMatchers("/api/admin/**").access(soAdmin)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs.jwt(Customizer.withDefaults()));
         return http.build();

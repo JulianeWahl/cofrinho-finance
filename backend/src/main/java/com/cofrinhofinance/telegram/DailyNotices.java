@@ -68,7 +68,7 @@ class DailyNotices {
             return;
         }
         for (Owner o : owners.findAll()) {
-            if (o.getTelegramChatId() == null) {
+            if (o.getTelegramChatId() == null || o.isDesativado()) {
                 continue;
             }
             try {

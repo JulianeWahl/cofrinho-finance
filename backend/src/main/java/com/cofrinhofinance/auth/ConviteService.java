@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.cofrinhofinance.admin.RegistroAdmin;
 import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.ForbiddenException;
 import com.cofrinhofinance.common.NotFoundException;
@@ -41,12 +42,15 @@ class ConviteService {
     private final OwnerRepository owners;
     private final AppProperties props;
     private final Clock clock;
+    private final RegistroAdmin registro;
 
-    ConviteService(ConviteRepository convites, OwnerRepository owners, AppProperties props, Clock clock) {
+    ConviteService(ConviteRepository convites, OwnerRepository owners, AppProperties props, Clock clock,
+                   RegistroAdmin registro) {
         this.convites = convites;
         this.owners = owners;
         this.props = props;
         this.clock = clock;
+        this.registro = registro;
     }
 
     @Transactional
@@ -56,6 +60,8 @@ class ConviteService {
         String paraQuem = StringUtils.hasText(email) ? AuthService.normalizar(email) : null;
         Instant agora = clock.instant();
         Convite c = convites.save(new Convite(Segredos.sha256(token), ownerId, paraQuem, agora, agora.plus(VALIDADE)));
+        registro.registrar(ownerId, RegistroAdmin.Acao.CONVITE_CRIADO, null, paraQuem,
+                paraQuem == null ? "convite para qualquer e-mail" : null);
         String base = props.url().replaceAll("/+$", "");
         return new ConviteCriado(c.getId(), paraQuem, base + "/cadastro?convite=" + token, c.getExpiraEm());
     }
@@ -81,6 +87,8 @@ class ConviteService {
         if (c.getUsadoEm() != null) {
             throw new BusinessException("Este convite já foi usado e não pode ser cancelado.");
         }
+        registro.registrar(ownerId, RegistroAdmin.Acao.CONVITE_REVOGADO, null, c.getEmail(),
+                c.getEmail() == null ? "convite para qualquer e-mail" : null);
         convites.delete(c);
     }
 

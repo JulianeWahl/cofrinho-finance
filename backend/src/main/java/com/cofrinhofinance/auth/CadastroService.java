@@ -9,10 +9,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.cofrinhofinance.auth.CodigoEmail.Finalidade;
 import com.cofrinhofinance.category.CategoryService;
+import com.cofrinhofinance.admin.Configuracao;
 import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.ForbiddenException;
 import com.cofrinhofinance.common.NotFoundException;
-import com.cofrinhofinance.config.AppProperties;
 import com.cofrinhofinance.config.AppProperties.ModoCadastro;
 import com.cofrinhofinance.owner.Owner;
 import com.cofrinhofinance.owner.OwnerRepository;
@@ -42,12 +42,12 @@ class CadastroService {
     private final SessaoService sessoes;
     private final AuthService auth;
     private final LoginAttemptLimiter limiter;
-    private final AppProperties props;
+    private final Configuracao configuracao;
     private final Clock clock;
 
     CadastroService(OwnerRepository owners, PasswordEncoder encoder, Codigos codigos, ConviteService convites,
                     CategoryService categorias, SessaoService sessoes, AuthService auth,
-                    LoginAttemptLimiter limiter, AppProperties props, Clock clock) {
+                    LoginAttemptLimiter limiter, Configuracao configuracao, Clock clock) {
         this.owners = owners;
         this.encoder = encoder;
         this.codigos = codigos;
@@ -56,12 +56,12 @@ class CadastroService {
         this.sessoes = sessoes;
         this.auth = auth;
         this.limiter = limiter;
-        this.props = props;
+        this.configuracao = configuracao;
         this.clock = clock;
     }
 
     ModoCadastro modo() {
-        return props.cadastro();
+        return configuracao.modoCadastro();
     }
 
     /**

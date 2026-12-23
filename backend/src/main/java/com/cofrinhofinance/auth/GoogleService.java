@@ -1,5 +1,6 @@
 package com.cofrinhofinance.auth;
 
+import com.cofrinhofinance.admin.Configuracao;
 import com.cofrinhofinance.common.validacao.Limites;
 
 import java.time.Clock;
@@ -37,11 +38,12 @@ class GoogleService {
     private final AuthService auth;
     private final LoginAttemptLimiter limiter;
     private final AppProperties props;
+    private final Configuracao configuracao;
     private final Clock clock;
 
     GoogleService(VerificadorGoogle verificador, OwnerRepository owners, ConviteService convites,
                   CategoryService categorias, SessaoService sessoes, AuthService auth, LoginAttemptLimiter limiter,
-                  AppProperties props, Clock clock) {
+                  AppProperties props, Configuracao configuracao, Clock clock) {
         this.verificador = verificador;
         this.owners = owners;
         this.convites = convites;
@@ -50,6 +52,7 @@ class GoogleService {
         this.auth = auth;
         this.limiter = limiter;
         this.props = props;
+        this.configuracao = configuracao;
         this.clock = clock;
     }
 
@@ -77,6 +80,9 @@ class GoogleService {
 
         Owner o = owners.findByGoogleSub(g.sub()).or(() -> owners.findByEmail(email)).orElse(null);
         if (o != null) {
+            if (o.isDesativado()) {
+                throw new ForbiddenException(AuthService.DESATIVADA);
+            }
             if (o.getGoogleSub() != null && !o.getGoogleSub().equals(g.sub())) {
                 limiter.recordFailure(chaveIp);
                 limiter.recordFailure(email);
@@ -98,7 +104,7 @@ class GoogleService {
             return auth.entrar(o, aparelho);
         }
 
-        Convite convite = switch (props.cadastro()) {
+        Convite convite = switch (configuracao.modoCadastro()) {
             case FECHADO -> {
                 limiter.recordFailure(chaveIp);
                 throw new ForbiddenException(SEM_CONTA);
