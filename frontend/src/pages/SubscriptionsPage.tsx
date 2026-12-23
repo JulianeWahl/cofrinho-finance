@@ -3,17 +3,16 @@ import { useState } from 'react'
 import { CategoryTile } from '../components/CategoryTile'
 import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { useApiMutation, useCategoryTree, useSubscriptions } from '../api/hooks'
-import type { DetectResult, Periodicidade, Subscription } from '../api/types'
+import type { DetectResult, Moeda, Periodicidade, Subscription } from '../api/types'
 import { useScope } from '../app/scope'
 import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field, TextInput } from '../components/forms'
 import { IconCheck, IconPlus, IconRepeat, IconSearch, IconCalendar, IconCoins } from '../components/icons'
-import { Badge, Button, Card, EmptyState, ErrorState, Money, PageHeader, QueryState, Segmented, Skeleton, Stat, useToast } from '../components/ui'
-import { useMoney } from '../lib/fx'
-import type { Money as MoneyFx } from '../lib/fx'
+import { Badge, Button, Card, EmptyState, ErrorState, Money, MoneyList, PageHeader, QueryState, Segmented, Skeleton, Stat, useToast } from '../components/ui'
+import { somaPorMoeda, useConversor, useMoney } from '../lib/fx'
 import { quandoCobra, resultadoDaBusca } from '../lib/assinaturas'
 import { formatDayMonth, formatMoney, parseMoney } from '../lib/money'
 import { todayIso } from '../lib/month'
-import { CurrencyNote, NoAccounts, ScopeGate, useScopeMatch } from './common'
+import { ConvertedNote, NoAccounts, ScopeGate, useScopeMatch } from './common'
 
 export function SubscriptionsPage() {
   const [novo, setNovo] = useState(false)
@@ -59,10 +58,10 @@ export function SubscriptionsPage() {
 type Acao = { tipo: 'excluir'; s: Subscription }
 
 function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => void; procurando: boolean }) {
-  const { moeda, display } = useScope()
+  const { display, moedasDoEscopo } = useScope()
   const list = useSubscriptions()
   const match = useScopeMatch()
-  const money = useMoney(moeda, display)
+  const conv = useConversor(display)
   const [acao, setAcao] = useState<Acao | null>(null)
 
   const salvar = useApiMutation<{ id: number } & Record<string, unknown>>('PUT', (b) => `/subscriptions/${b.id}`)
@@ -90,11 +89,19 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
   }
 
   const itens = list.data.itens.filter(match)
-  const m = (v: number) => <Money value={money.value(v)} currency={money.currency} />
+  const m = (v: number, moeda: Moeda) => {
+    const c = conv(v, moeda)
+    return <Money value={c.value} currency={c.currency} original={c.original} />
+  }
   const ativas = itens.filter((s) => s.ativo)
   const pausadas = itens.filter((s) => !s.ativo && !s.ignorada)
   const ignoradas = itens.filter((s) => s.ignorada)
-  const mensal = ativas.reduce((t, s) => t + s.valorMensal, 0)
+  // cada moeda no seu total (ou tudo convertido, com "Tudo em")
+  const mensal = somaPorMoeda(ativas.map((s) => ({ valor: s.valorMensal, moeda: s.moeda })), conv)
+  const media = mensal.map(([moeda, v]): [Moeda, number] => {
+    const n = ativas.filter((s) => conv(1, s.moeda).currency === moeda).length
+    return [moeda, n ? v / n : 0]
+  })
   const proximas = [...ativas].sort((a, b) => a.proximaCobranca.localeCompare(b.proximaCobranca)).slice(0, 4)
 
   const setAtivo = (s: Subscription, ativo: boolean) =>
@@ -132,12 +139,17 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
 
   return (
     <>
-      <CurrencyNote money={money} source={moeda} />
+      {display && <ConvertedNote moedas={moedasDoEscopo} para={display} />}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={IconRepeat} label="Por mês" value={m(mensal)} hint="anuais contam ÷ 12" />
-        <Stat icon={IconCalendar} label="Por ano" value={m(mensal * 12)} hint="se nada mudar" />
+        <Stat icon={IconRepeat} label="Por mês" value={<MoneyList totais={mensal} />} hint="anuais contam ÷ 12" />
+        <Stat
+          icon={IconCalendar}
+          label="Por ano"
+          value={<MoneyList totais={mensal.map(([k, v]) => [k, v * 12])} />}
+          hint="se nada mudar"
+        />
         <Stat icon={IconCheck} label="Ativas" value={ativas.length} hint={pausadas.length ? `${pausadas.length} pausadas` : 'nenhuma pausada'} />
-        <Stat icon={IconCoins} label="Média por serviço" value={ativas.length ? m(mensal / ativas.length) : <span className="text-text-muted">Sem assinaturas</span>} hint="por mês" />
+        <Stat icon={IconCoins} label="Média por serviço" value={ativas.length ? <MoneyList totais={media} /> : <span className="text-text-muted">Sem assinaturas</span>} hint="por mês" />
       </div>
 
       {erro ? <ErrorState error={erro} /> : null}
@@ -149,7 +161,7 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
           ) : (
             <ul className="-mx-5 divide-y divide-border sm:-mx-6">
               {ativas.map((s) => (
-                <SubscriptionRow key={s.id} s={s} money={money}>
+                <SubscriptionRow key={s.id} s={s}>
                   <Button variant="ghost" size="sm" disabled={busy} onClick={() => setAtivo(s, false)}>
                     Pausar
                   </Button>
@@ -185,7 +197,7 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
                       {quandoCobra(s.diasAteProxima, s.proximaCobranca)}
                     </p>
                   </div>
-                  <span className="text-body font-semibold">{m(s.valor)}</span>
+                  <span className="text-body font-semibold">{m(s.valor, s.moeda)}</span>
                 </li>
               ))}
             </ol>
@@ -197,7 +209,7 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
         <Card title="Pausadas" subtitle="Não entram nos totais nem recebem as cobranças novas.">
           <ul className="-mx-5 divide-y divide-border sm:-mx-6">
             {pausadas.map((s) => (
-              <SubscriptionRow key={s.id} s={s} money={money} apagada>
+              <SubscriptionRow key={s.id} s={s} apagada>
                 <Button variant="ghost" size="sm" disabled={busy} onClick={() => setAtivo(s, true)}>
                   Reativar
                 </Button>
@@ -214,7 +226,7 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
         <Card title="Não são assinaturas" subtitle="Cobranças que se repetem, mas não são serviços (você marcou, ou são contas fixas como aluguel). A busca não as recria.">
           <ul className="-mx-5 divide-y divide-border sm:-mx-6">
             {ignoradas.map((s) => (
-              <SubscriptionRow key={s.id} s={s} money={money} apagada>
+              <SubscriptionRow key={s.id} s={s} apagada>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -255,16 +267,17 @@ const mesCurto = (iso: string) => MESES[Number(iso.slice(5, 7)) - 1]
 
 function SubscriptionRow({
   s,
-  money,
   apagada = false,
   children,
 }: {
   s: Subscription
-  money: MoneyFx
   apagada?: boolean
   children: React.ReactNode
 }) {
   const corDe = useCorDaCategoria()
+  const { display } = useScope()
+  // cada assinatura na moeda da sua conta (ou convertida, com "Tudo em")
+  const money = useMoney(s.moeda, display)
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:px-6">
       <span className={apagada ? 'opacity-60' : undefined}>

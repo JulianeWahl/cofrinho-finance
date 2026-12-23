@@ -20,11 +20,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.cofrinhofinance.common.Moeda;
 import com.cofrinhofinance.config.AppProperties;
 import com.cofrinhofinance.patrimonio.BcbApi.Serie;
 
 /**
- * CDI, IPCA e euro do Banco Central, guardados no banco de dados. Cada série é buscada
+ * CDI, IPCA, euro e dólar (PTAX) do Banco Central, guardados no banco de dados. Cada série é buscada
  * no máximo uma vez por dia; se o Banco Central não responde, fica valendo o que já
  * estava guardado e só se tenta de novo uma hora depois.
  */
@@ -34,7 +35,7 @@ public class Indices {
     private static final Logger log = LoggerFactory.getLogger(Indices.class);
     /** Na primeira vez, quanto do passado buscar. */
     static final int ANOS_MENSAIS = 20;
-    static final int ANOS_EURO = 2;
+    static final int ANOS_CAMBIO = 2;
     /** Nas vezes seguintes, rebusca um pouco antes do último ponto (o BCB às vezes revisa). */
     static final int DIAS_REVISAO = 40;
     static final Duration ESPERA_DEPOIS_DE_FALHA = Duration.ofHours(1);
@@ -58,28 +59,37 @@ public class Indices {
         this.zona = props.timezone();
     }
 
-    /** Cotação do euro (reais por euro). */
-    public record Cotacao(BigDecimal valor, LocalDate data) {
+    /** Cotação de uma moeda: quantos reais vale uma unidade dela, na data. */
+    public record Cotacao(Moeda moeda, BigDecimal valor, LocalDate data) {
     }
 
-    /** A cotação mais recente até a data (inclusive), ou vazio se nunca deu para buscar. */
-    public Optional<Cotacao> euro(LocalDate ate) {
-        atualizar(Serie.EUR);
-        return jdbc.sql("select data, valor from indice where serie = 'EUR' and data <= ? order by data desc limit 1")
-                .param(ate).query((rs, n) -> new Cotacao(rs.getBigDecimal(2), rs.getDate(1).toLocalDate()))
+    /** A cotação mais recente até a data (inclusive), ou vazio se nunca deu para buscar. Real: sempre 1. */
+    public Optional<Cotacao> cotacao(Moeda moeda, LocalDate ate) {
+        Optional<Serie> serie = Serie.cambio(moeda);
+        if (serie.isEmpty()) {
+            return Optional.of(new Cotacao(moeda, BigDecimal.ONE, ate));
+        }
+        atualizar(serie.get());
+        return jdbc.sql("select data, valor from indice where serie = ? and data <= ? order by data desc limit 1")
+                .param(serie.get().name()).param(ate)
+                .query((rs, n) -> new Cotacao(moeda, rs.getBigDecimal(2), rs.getDate(1).toLocalDate()))
                 .optional();
     }
 
-    /** Todas as cotações do euro desde a data (para converter meses passados). */
-    public NavigableMap<LocalDate, BigDecimal> euroDesde(LocalDate de) {
-        atualizar(Serie.EUR);
+    /** Todas as cotações da moeda desde a data (para converter meses passados). Real: vazio. */
+    public NavigableMap<LocalDate, BigDecimal> desde(Moeda moeda, LocalDate de) {
         NavigableMap<LocalDate, BigDecimal> m = new TreeMap<>();
+        Optional<Serie> serie = Serie.cambio(moeda);
+        if (serie.isEmpty()) {
+            return m;
+        }
+        atualizar(serie.get());
         // pega também a última antes de "de", para o primeiro dia ter cotação
         jdbc.sql("""
-                select data, valor from indice where serie = 'EUR'
-                  and data >= coalesce((select max(data) from indice where serie = 'EUR' and data < ?), ?)
+                select data, valor from indice where serie = ?
+                  and data >= coalesce((select max(data) from indice where serie = ? and data < ?), ?)
                 order by data
-                """).param(de).param(de)
+                """).param(serie.get().name()).param(serie.get().name()).param(de).param(de)
                 .query((rs, n) -> m.put(rs.getDate(1).toLocalDate(), rs.getBigDecimal(2))).list();
         return m;
     }
@@ -124,7 +134,7 @@ public class Indices {
         LocalDate ultimo = jdbc.sql("select max(data) from indice where serie = ?").param(serie.name())
                 .query(LocalDate.class).optional().orElse(null);
         LocalDate de = ultimo != null ? ultimo.minusDays(DIAS_REVISAO)
-                : hoje.minusYears(serie.mensal() ? ANOS_MENSAIS : ANOS_EURO).withDayOfMonth(1);
+                : hoje.minusYears(serie.mensal() ? ANOS_MENSAIS : ANOS_CAMBIO).withDayOfMonth(1);
         jdbc.sql("""
                 insert into indice_busca (serie, tentativa_em) values (?, ?)
                 on conflict (serie) do update set tentativa_em = excluded.tentativa_em

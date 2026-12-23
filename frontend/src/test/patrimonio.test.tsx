@@ -5,6 +5,7 @@
  * investimento e escolha da reserva. O "servidor" é um mock de api().
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ScopeProvider } from '../app/scope'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -31,14 +32,11 @@ vi.mock('../api/client', async (original) => ({
 
 const RESUMO: PatrimonioResumo = {
   totalBrl: 72000,
-  brl: 54000,
-  eur: 3000,
-  eurEmBrl: 18000,
-  cotacao: { valor: 6, data: '2026-12-17' },
-  contasBrl: 4000,
-  contasEur: 1000,
-  investidoBrl: 50000,
-  investidoEur: 2000,
+  porMoeda: [
+    { moeda: 'BRL', contas: 4000, investido: 50000, total: 54000, emBrl: 54000, variacaoMes: 1250.5 },
+    { moeda: 'EUR', contas: 1000, investido: 2000, total: 3000, emBrl: 18000, variacaoMes: null },
+  ],
+  cotacoes: { fonte: 'PTAX', data: '2026-12-17', reaisPor: { BRL: 1, EUR: 6, USD: 5 } },
   variacaoMes: 1250.5,
   contas: [
     { id: 1, nome: 'Conta corrente', moeda: 'BRL', saldo: 4000, reserva: false },
@@ -59,11 +57,9 @@ const EVOLUCAO: EvolucaoPatrimonio = {
     const ultimo = i === 11
     return {
       mes,
-      contasBrl: 10000,
-      contasEur: 1000,
-      investidoBrl: ultimo ? 50000 : null,
-      investidoEur: ultimo ? 2000 : null,
-      cotacao: 6,
+      contas: { BRL: 10000, EUR: 1000 },
+      investido: ultimo ? { BRL: 50000, EUR: 2000 } : null,
+      cotacoes: { EUR: 6, USD: 5 },
       contasEmBrl: 16000,
       investidoEmBrl: ultimo ? 62000 : null,
       totalBrl: ultimo ? 78000 : 16000,
@@ -83,7 +79,7 @@ const RENDIMENTO: RendimentoPatrimonio = {
     { id: 10, nome: 'CDB Banco Exemplo', tipoRotulo: 'Renda fixa', desde: '2025-12-17', aplicado: 45000, valor: 50000, rendeu: 11.11, cdi: 12.68, ipca: 4.5 },
   ],
   semDados: 1,
-  emEuro: 1,
+  emOutraMoeda: 1,
   indices: Array.from({ length: 12 }, (_, i) => ({
     mes: `2026-${String(i + 1).padStart(2, '0')}`,
     cdi: (i + 1) * 1.05,
@@ -112,6 +108,8 @@ function servidor(resumo: PatrimonioResumo = RESUMO) {
     if (path === '/patrimonio/rendimento') return RENDIMENTO
     if (path === '/investimentos') return INVESTIMENTOS
     if (path === '/open-finance') return { configurado: false, includeSandbox: false, conexoes: [] }
+    if (path === '/accounts') return []
+    if (path === '/cotacoes') return { fonte: 'PTAX', data: '2026-12-17', reaisPor: { BRL: 1, EUR: 6, USD: 5 } }
     throw new ApiError(404, 'não existe')
   }
 }
@@ -120,6 +118,7 @@ function abrir() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
+      <ScopeProvider>
       <ToastProvider>
         <ConnectAccountProvider>
           <main>
@@ -127,6 +126,7 @@ function abrir() {
           </main>
         </ConnectAccountProvider>
       </ToastProvider>
+      </ScopeProvider>
     </QueryClientProvider>,
   )
 }
@@ -154,14 +154,17 @@ afterEach(cleanup)
 describe('Patrimônio', () => {
   it('mostra os números do servidor, sem violações', async () => {
     abrir()
-    expect(await screen.findByText('R$ 72.000,00')).toBeTruthy()
-    expect(screen.getByText(/PTAX de 17\/12\/2026/)).toBeTruthy()
+    // moedas separadas (padrão): uma linha por moeda e a soma dizendo a cotação
+    expect((await screen.findAllByText('R$ 54.000,00')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('€ 3.000,00').length).toBeGreaterThan(0)
+    expect(screen.getByText('R$ 72.000,00')).toBeTruthy()
+    expect(screen.getAllByText(/PTAX do Banco Central de 17\/12\/2026/).length).toBeGreaterThan(0)
     expect(screen.getByText('cobre 18 meses')).toBeTruthy()
     expect(screen.getByText(/Já chegou na meta/)).toBeTruthy()
     expect(screen.getByText('Renda fixa')).toBeTruthy()
     expect(await screen.findByText('abaixo do CDI')).toBeTruthy()
     expect(screen.getByText(/1 investimento em reais ficou de fora/)).toBeTruthy()
-    expect(screen.getByText(/Investimentos em euro não entram/)).toBeTruthy()
+    expect(screen.getByText(/Investimentos em euro ou dólar não entram/)).toBeTruthy()
     expect(screen.getByText(/a partir de dez\/26/)).toBeTruthy()
     for (const barra of screen.getAllByRole('progressbar')) expect(barra.getAttribute('aria-label')).toBeTruthy()
     // o que vem do banco não tem editar/excluir; o manual tem

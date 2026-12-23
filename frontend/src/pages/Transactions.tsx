@@ -2,20 +2,19 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useCategoryTree, useSetOculta, useTransactionsInfinite, useTransactionTotals } from '../api/hooks'
 import type { TransactionFilters } from '../api/hooks'
-import type { DisplayCurrency, Tipo, Transaction } from '../api/types'
+import type { Tipo } from '../api/types'
 import { useScope } from '../app/scope'
 import { MonthNav } from '../components/MonthNav'
 import { CategorySelect } from '../components/transactions/CategorySelect'
 import { TransactionRow } from '../components/transactions/TransactionRow'
 import { IconArrowIn, IconArrowOut, IconImport, IconList, IconSearch } from '../components/icons'
-import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, inputClass, Money, PageHeader, Segmented, Skeleton, Stat } from '../components/ui'
-import { useMoney, useRates } from '../lib/fx'
-import { gastoDoDia, groupByDay } from '../lib/extrato'
-import { convert } from '../lib/money'
+import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, inputClass, Money, MoneyList, PageHeader, Segmented, Skeleton, Stat } from '../components/ui'
+import { somaPorMoeda, useConversor } from '../lib/fx'
+import { groupByDay } from '../lib/extrato'
 import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { currentMonth, monthLabel, monthRange, relativeDayLabel, todayIso } from '../lib/month'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
-import { CurrencyNote, NoAccounts, ScopeGate } from './common'
+import { ConvertedNote, NoAccounts, ScopeGate } from './common'
 
 type TipoFiltro = 'TODOS' | Tipo
 
@@ -67,12 +66,11 @@ export function TransactionsPage() {
 }
 
 function TransactionsContent() {
-  const { params, ready, moeda, display } = useScope()
+  const { paramsLista, ready, display, moedasDoEscopo } = useScope()
   const [f, setF] = useFilters()
   const tree = useCategoryTree()
   const corDe = useCorDaCategoria()
-  const money = useMoney(moeda, display)
-  const { data: rates } = useRates()
+  const conv = useConversor(display)
   const setOculta = useSetOculta()
   const [hoje] = useState(todayIso)
 
@@ -93,7 +91,7 @@ function TransactionsContent() {
 
   const periodo = f.todo ? {} : monthRange(f.mes)
   const filters: TransactionFilters = {
-    ...params,
+    ...paramsLista,
     ...periodo,
     q: f.q || undefined,
     categoryId: f.cat,
@@ -106,20 +104,18 @@ function TransactionsContent() {
   const items = useMemo(() => list.data?.pages.flatMap((p) => p.content) ?? [], [list.data])
   const total = list.data?.pages[0]?.totalElements ?? 0
   const porDia = useMemo(() => groupByDay(items), [items])
-  const tot = totals.data?.porMoeda.find((t) => t.moeda === moeda) ?? totals.data?.porMoeda[0]
-
-  /** valor na moeda de exibição; sem cotação, fica na moeda original */
-  function exibir(valor: number, origem: Transaction['moeda']) {
-    const v = convert(valor, origem, money.currency as DisplayCurrency, rates)
-    return v === null ? { value: valor, currency: origem } : { value: v, currency: money.currency }
-  }
+  // totais por moeda; com "Tudo em", convertidos e somados (nunca soma moeda crua)
+  const porMoeda = totals.data?.porMoeda ?? []
+  const quantidade = porMoeda.reduce((s, t) => s + t.quantidade, 0)
+  const receitas = somaPorMoeda(porMoeda.map((t) => ({ valor: t.receitas, moeda: t.moeda })), conv)
+  const despesas = somaPorMoeda(porMoeda.map((t) => ({ valor: -t.despesas, moeda: t.moeda })), conv)
 
   const filtrando = !!(f.q || f.cat || f.tipo !== 'TODOS' || f.ocultas || f.todo)
   const limpar = () => replaceQuery({ mes: f.mes === currentMonth() ? undefined : f.mes })
 
   return (
     <>
-      <CurrencyNote money={money} source={moeda} />
+      {display && <ConvertedNote moedas={moedasDoEscopo} para={display} />}
 
       <section aria-label="Filtros" className="space-y-3 rounded-card border border-border bg-surface p-4 shadow-raised sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
@@ -181,18 +177,18 @@ function TransactionsContent() {
       </section>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat icon={IconList} label="Lançamentos" loading={totals.isPending} value={tot ? tot.quantidade : 0} />
+        <Stat icon={IconList} label="Lançamentos" loading={totals.isPending} value={quantidade} />
         <Stat
           icon={IconArrowIn}
           label="Entrou"
           loading={totals.isPending}
-          value={<Money value={money.value(tot?.receitas ?? 0)} currency={money.currency} sign="always" tone />}
+          value={<ValoresComSinal totais={receitas} vazia={display ?? moedasDoEscopo[0]} />}
         />
         <Stat
           icon={IconArrowOut}
           label="Saiu"
           loading={totals.isPending}
-          value={<Money value={-money.value(tot?.despesas ?? 0)} currency={money.currency} sign="always" />}
+          value={<ValoresComSinal totais={despesas} vazia={display ?? moedasDoEscopo[0]} />}
         />
       </div>
 
@@ -236,7 +232,10 @@ function TransactionsContent() {
         ) : (
           <div className={list.isPlaceholderData ? 'opacity-60 transition-opacity duration-base' : ''}>
             {porDia.map(([dia, ts]) => {
-              const gasto = gastoDoDia(ts, (t) => convert(t.valor, t.moeda, money.currency as DisplayCurrency, rates) ?? t.valor)
+              const gastos = somaPorMoeda(
+                ts.filter((t) => t.tipo === 'DESPESA' && !t.transferId && !t.oculta).map((t) => ({ valor: t.valor, moeda: t.moeda })),
+                conv,
+              )
               return (
                 <section key={dia} aria-label={relativeDayLabel(dia)}>
                   <h3 className="flex items-center justify-between border-y border-border bg-surface-sunken px-4 py-1.5 text-caption text-text-muted sm:px-5">
@@ -244,9 +243,9 @@ function TransactionsContent() {
                       {relativeDayLabel(dia)}
                       {dia > hoje && <Badge tone="info">previsto</Badge>}
                     </span>
-                    {gasto > 0 && (
-                      <span className="font-normal">
-                        {dia > hoje ? 'vai sair' : 'saiu'} <Money value={gasto} currency={money.currency} />
+                    {gastos.length > 0 && (
+                      <span className="flex items-baseline gap-1 font-normal">
+                        {dia > hoje ? 'vai sair' : 'saiu'} <MoneyList totais={gastos} />
                       </span>
                     )}
                   </h3>
@@ -256,7 +255,7 @@ function TransactionsContent() {
                         key={t.id}
                         t={t}
                         cor={corDe(t.categoryId)}
-                        exibir={exibir}
+                        exibir={conv}
                         busy={setOculta.isPending && setOculta.variables?.id === t.id}
                         onToggleOculta={(x) => setOculta.mutate({ id: x.id, oculta: !x.oculta })}
                       />
@@ -280,5 +279,18 @@ function TransactionsContent() {
       </Card>
       {setOculta.error ? <ErrorState error={setOculta.error} /> : null}
     </>
+  )
+}
+
+/** Entrou/saiu: um valor por moeda (ou um só, convertido), com sinal. */
+function ValoresComSinal({ totais, vazia }: { totais: [string, number][]; vazia: string | undefined }) {
+  // nada no período: zero na moeda das contas vistas (nunca R$ numa conta em euro)
+  if (totais.length === 0) return <Money value={0} currency={vazia ?? 'BRL'} />
+  return (
+    <span className="inline-flex flex-wrap items-baseline gap-x-2">
+      {totais.map(([m, v]) => (
+        <Money key={m} value={v} currency={m} sign="always" tone={v > 0} />
+      ))}
+    </span>
   )
 }

@@ -15,6 +15,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import com.cofrinhofinance.BcbDeMentira;
 import com.cofrinhofinance.TestcontainersConfig;
+import com.cofrinhofinance.common.Moeda;
 
 /** Cache do Banco Central: uma busca por dia; se ele cai, vale o guardado e só tenta de novo em 1 hora. */
 @SpringBootTest
@@ -28,8 +29,8 @@ class IndicesIntegrationTest {
 
     @BeforeEach
     void limpar() {
-        jdbc.sql("delete from indice where serie = 'EUR'").update();
-        jdbc.sql("delete from indice_busca where serie = 'EUR'").update();
+        jdbc.sql("delete from indice where serie in ('EUR', 'USD')").update();
+        jdbc.sql("delete from indice_busca where serie in ('EUR', 'USD')").update();
         bcb.chamadas.set(0);
         bcb.foraDoAr = false;
     }
@@ -42,42 +43,51 @@ class IndicesIntegrationTest {
     @Test
     void buscaUmaVezPorDiaEGuardaNoBanco() {
         LocalDate hoje = LocalDate.now();
-        assertThat(indices.euro(hoje)).get().extracting(Indices.Cotacao::valor)
+        assertThat(indices.cotacao(Moeda.EUR, hoje)).get().extracting(Indices.Cotacao::valor)
                 .satisfies(v -> assertThat(v).isEqualByComparingTo("6.0"));
-        assertThat(indices.euro(hoje)).isPresent();
+        assertThat(indices.cotacao(Moeda.EUR, hoje)).isPresent();
         assertThat(bcb.chamadas.get()).isEqualTo(1);
         assertThat(jdbc.sql("select count(*) from indice where serie = 'EUR'").query(Long.class).single())
                 .isGreaterThan(300);
 
         // no dia seguinte busca de novo, só o final (com folga para revisões)
         ontem();
-        indices.euro(hoje);
+        indices.cotacao(Moeda.EUR, hoje);
         assertThat(bcb.chamadas.get()).isEqualTo(2);
     }
 
     @Test
     void bancoCentralForaDoArUsaOGuardadoEEsperaUmaHora() {
         LocalDate hoje = LocalDate.now();
-        indices.euro(hoje);
+        indices.cotacao(Moeda.EUR, hoje);
         ontem();
         bcb.foraDoAr = true;
 
-        assertThat(indices.euro(hoje)).isPresent();
+        assertThat(indices.cotacao(Moeda.EUR, hoje)).isPresent();
         assertThat(bcb.chamadas.get()).isEqualTo(2);
-        assertThat(indices.euro(hoje)).isPresent();
+        assertThat(indices.cotacao(Moeda.EUR, hoje)).isPresent();
         assertThat(bcb.chamadas.get()).isEqualTo(2);
 
         // passou mais de uma hora: tenta de novo
         jdbc.sql("update indice_busca set tentativa_em = now() - interval '61 minutes' where serie = 'EUR'").update();
         bcb.foraDoAr = false;
-        indices.euro(hoje);
+        indices.cotacao(Moeda.EUR, hoje);
         assertThat(bcb.chamadas.get()).isEqualTo(3);
+    }
+
+    @Test
+    void dolarPelaPtaxERealSempreUm() {
+        LocalDate hoje = LocalDate.now();
+        assertThat(indices.cotacao(Moeda.USD, hoje)).get().extracting(Indices.Cotacao::valor)
+                .satisfies(v -> assertThat(v).isEqualByComparingTo("5.0"));
+        assertThat(indices.cotacao(Moeda.BRL, hoje)).get().extracting(Indices.Cotacao::valor)
+                .satisfies(v -> assertThat(v).isEqualByComparingTo("1"));
     }
 
     @Test
     void nuncaBuscouEOBancoCentralCaiu() {
         bcb.foraDoAr = true;
-        assertThat(indices.euro(LocalDate.now())).isEmpty();
+        assertThat(indices.cotacao(Moeda.EUR, LocalDate.now())).isEmpty();
     }
 
     private void ontem() {

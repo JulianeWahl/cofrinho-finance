@@ -1,10 +1,11 @@
 import type { ComponentType, SVGProps } from 'react'
 
-import type { Account, TipoConta } from '../../api/types'
-import type { Money as MoneyFx } from '../../lib/fx'
+import type { Account, DisplayCurrency, Moeda, TipoConta } from '../../api/types'
+import { somaPorMoeda, useConversor } from '../../lib/fx'
 import { href } from '../../lib/router'
 import { IconBank, IconCard, IconPiggy, IconWallet } from '../icons'
-import { Card, Money, Progress } from '../ui'
+import { MoedaBadge } from '../accounts/MoedaBadge'
+import { Card, Money, MoneyList, Progress } from '../ui'
 
 const ICONE: Record<TipoConta, ComponentType<SVGProps<SVGSVGElement>>> = {
   CORRENTE: IconBank,
@@ -14,12 +15,22 @@ const ICONE: Record<TipoConta, ComponentType<SVGProps<SVGSVGElement>>> = {
 }
 const TIPO: Record<TipoConta, string> = { CORRENTE: 'Conta corrente', POUPANCA: 'Poupança', CARTEIRA: 'Carteira', CARTAO: 'Cartão' }
 
-/** Contas do escopo com saldo; nos cartões, quanto do limite já foi usado. */
-export function AccountsCard({ accounts, money }: { accounts: Account[]; money: MoneyFx }) {
-  const total = accounts.reduce((s, a) => s + a.saldoAtual, 0)
-  const m = (v: number) => <Money value={money.value(v)} currency={money.currency} />
+/**
+ * Contas do escopo com saldo; nos cartões, quanto do limite já foi usado. Cada conta
+ * na sua moeda (ou convertida, com "Tudo em"); o saldo somado nunca mistura moedas.
+ */
+export function AccountsCard({ accounts, display }: { accounts: Account[]; display: DisplayCurrency | null }) {
+  const conv = useConversor(display)
+  const totais = somaPorMoeda(
+    accounts.filter((a) => a.tipo !== 'CARTAO').map((a) => ({ valor: a.saldoAtual, moeda: a.moeda })),
+    conv,
+  )
+  const m = (v: number, moeda: Moeda) => {
+    const c = conv(v, moeda)
+    return <Money value={c.value} currency={c.currency} original={c.original} />
+  }
   return (
-    <Card title="Suas contas" subtitle={<>Saldo somado: {m(total)}</>} className="h-full">
+    <Card title="Suas contas" subtitle={<>Saldo somado: <MoneyList totais={totais} /></>} className="h-full">
       <ul className="divide-y divide-border">
         {accounts.map((a) => {
           const Icone = ICONE[a.tipo]
@@ -34,7 +45,10 @@ export function AccountsCard({ accounts, money }: { accounts: Account[]; money: 
                   <Icone className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-body font-semibold">{a.nome}</p>
+                  <p className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-body font-semibold">{a.nome}</span>
+                    <MoedaBadge moeda={a.moeda} />
+                  </p>
                   <p className="truncate text-caption font-normal text-text-muted">
                     {TIPO[a.tipo]}
                     {a.instituicao && a.instituicao !== a.nome ? ` · ${a.instituicao}` : ''}
@@ -42,9 +56,9 @@ export function AccountsCard({ accounts, money }: { accounts: Account[]; money: 
                 </div>
                 <div className="text-right">
                   <p className={`text-body font-semibold ${a.saldoAtual < 0 && !limite ? 'text-negative' : ''}`}>
-                    {limite ? m(usado) : m(a.saldoAtual)}
+                    {limite ? m(usado, a.moeda) : m(a.saldoAtual, a.moeda)}
                   </p>
-                  {limite && <p className="text-caption font-normal text-text-muted">usados de {m(limite)}</p>}
+                  {limite && <p className="text-caption font-normal text-text-muted">usados de {m(limite, a.moeda)}</p>}
                 </div>
               </div>
               {limite && (
@@ -59,7 +73,7 @@ export function AccountsCard({ accounts, money }: { accounts: Account[]; money: 
                     tone={pct >= 80 ? 'negative' : pct >= 50 ? 'warning' : 'positive'}
                   />
                   <span className="mt-1 block text-caption font-normal text-text-muted">
-                    {Math.round(pct)}% do limite · disponível {m(Math.max(0, a.limiteDisponivel ?? 0))}
+                    {Math.round(pct)}% do limite · disponível {m(Math.max(0, a.limiteDisponivel ?? 0), a.moeda)}
                   </span>
                 </a>
               )}

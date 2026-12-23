@@ -3,10 +3,11 @@ import { CategoryTile } from '../CategoryTile'
 import { IconArrowIn, IconArrowOut, IconEye, IconEyeOff, IconTransfer } from '../icons'
 import { Badge, Money } from '../ui'
 
-/** Valor já convertido para a moeda de exibição. */
+/** Valor já convertido para a moeda de exibição (com o original, se converteu). */
 export interface ValorExibido {
   value: number
   currency: string
+  original?: { value: number; currency: string }
 }
 
 /**
@@ -66,6 +67,7 @@ export function TransactionRow({
         <Money
           value={receita ? v.value : -v.value}
           currency={v.currency}
+          original={v.original && { value: receita ? v.original.value : -v.original.value, currency: v.original.currency }}
           sign="always"
           tone={!transferencia}
           className={transferencia ? 'text-text-muted' : ''}

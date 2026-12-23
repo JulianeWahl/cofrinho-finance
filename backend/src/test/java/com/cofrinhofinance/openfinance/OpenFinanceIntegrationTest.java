@@ -174,10 +174,15 @@ class OpenFinanceIntegrationTest {
         fake.cartao.add(tx("c1", "Carrefour", "187.43", hoje.minusDays(4), "DEBIT", "POSTED"));
         fake.cartao.add(tx("c2", "Netflix.com", "55.90", hoje.minusDays(2), "DEBIT", "POSTED"));
         fake.cartao.add(tx("c3", "Pagamento recebido", "2206.38", hoje.minusDays(1), "CREDIT", "POSTED"));
+        // compra em dólar num cartão em reais: não entra convertida por conta própria
+        fake.cartao.add(new PluggyApi.Transaction("c4", "AMAZON US", new BigDecimal("30.00"), hoje.minusDays(1),
+                "DEBIT", "POSTED", "USD"));
 
         postJson("/api/open-finance/conexoes/" + conexaoId + "/sincronizar", "")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.importadas").value(4))
+                .andExpect(jsonPath("$.avisos[?(@ =~ /1 lançamento de .Mastercard Black. veio em outra moeda.*/)]")
+                        .isNotEmpty())
                 .andExpect(jsonPath("$.contas[?(@.nome == 'Mastercard Black')].parecidas").value(1));
 
         mvc.perform(get("/api/transactions").param("accountId", String.valueOf(cartao)).param("ocultas", "true"))

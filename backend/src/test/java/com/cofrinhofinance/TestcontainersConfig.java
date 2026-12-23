@@ -36,4 +36,11 @@ public class TestcontainersConfig {
     BcbDeMentira bcbDeMentira() {
         return new BcbDeMentira();
     }
+
+    /** Cotação de reserva (BCE) fixa, sem internet. */
+    @Bean
+    @Primary
+    BceDeMentira bceDeMentira() {
+        return new BceDeMentira();
+    }
 }

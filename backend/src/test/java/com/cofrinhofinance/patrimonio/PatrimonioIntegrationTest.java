@@ -86,15 +86,21 @@ class PatrimonioIntegrationTest {
     void resumoEmReaisEEurosSemCartoes() throws Exception {
         mvc.perform(get("/api/patrimonio"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.contasBrl").value(4000.0))
-                .andExpect(jsonPath("$.contasEur").value(1000.0))
-                .andExpect(jsonPath("$.investidoBrl").value(50000.0))
-                .andExpect(jsonPath("$.investidoEur").value(2000.0))
-                .andExpect(jsonPath("$.brl").value(54000.0))
-                .andExpect(jsonPath("$.eur").value(3000.0))
-                .andExpect(jsonPath("$.eurEmBrl").value(18000.0))
+                // cada moeda separada, sem conversão
+                .andExpect(jsonPath("$.porMoeda", hasSize(2)))
+                .andExpect(jsonPath("$.porMoeda[0].moeda").value("BRL"))
+                .andExpect(jsonPath("$.porMoeda[0].contas").value(4000.0))
+                .andExpect(jsonPath("$.porMoeda[0].investido").value(50000.0))
+                .andExpect(jsonPath("$.porMoeda[0].total").value(54000.0))
+                .andExpect(jsonPath("$.porMoeda[1].moeda").value("EUR"))
+                .andExpect(jsonPath("$.porMoeda[1].contas").value(1000.0))
+                .andExpect(jsonPath("$.porMoeda[1].investido").value(2000.0))
+                .andExpect(jsonPath("$.porMoeda[1].total").value(3000.0))
+                .andExpect(jsonPath("$.porMoeda[1].emBrl").value(18000.0))
+                // a soma em reais só com a cotação, que é a mesma de /api/cotacoes
                 .andExpect(jsonPath("$.totalBrl").value(72000.0))
-                .andExpect(jsonPath("$.cotacao.valor").value(6.0))
+                .andExpect(jsonPath("$.cotacoes.fonte").value("PTAX"))
+                .andExpect(jsonPath("$.cotacoes.reaisPor.EUR").value(6.0))
                 .andExpect(jsonPath("$.contas", hasSize(2)))
                 .andExpect(jsonPath("$.porTipo[0].tipo").value("RENDA_FIXA"))
                 .andExpect(jsonPath("$.porTipo[1].tipo").value("CONTA_REMUNERADA"))
@@ -103,6 +109,23 @@ class PatrimonioIntegrationTest {
                 .andExpect(jsonPath("$.vencimentos[0].dias").value(30))
                 // investimentos sem foto do mês passado: não dá para dizer quanto mudou
                 .andExpect(jsonPath("$.variacaoMes").doesNotExist());
+    }
+
+    @Test
+    void dolarFicaNaSuaLinhaEEntraNaSomaPelaPtax() throws Exception {
+        id(post("/api/accounts"), """
+                {"nome": "Conta em dólar", "moeda": "USD", "saldoInicial": 200}""");
+        mvc.perform(get("/api/patrimonio"))
+                .andExpect(jsonPath("$.porMoeda", hasSize(3)))
+                .andExpect(jsonPath("$.porMoeda[2].moeda").value("USD"))
+                .andExpect(jsonPath("$.porMoeda[2].total").value(200.0))
+                .andExpect(jsonPath("$.porMoeda[2].emBrl").value(1000.0))
+                .andExpect(jsonPath("$.totalBrl").value(73000.0));
+        mvc.perform(get("/api/cotacoes"))
+                .andExpect(jsonPath("$.fonte").value("PTAX"))
+                .andExpect(jsonPath("$.reaisPor.BRL").value(1))
+                .andExpect(jsonPath("$.reaisPor.EUR").value(6.0))
+                .andExpect(jsonPath("$.reaisPor.USD").value(5.0));
     }
 
     @Test
@@ -140,9 +163,11 @@ class PatrimonioIntegrationTest {
                 .andExpect(jsonPath("$.investimentosDesde").value(mes))
                 .andExpect(jsonPath("$.meses[11].mes").value(mes))
                 .andExpect(jsonPath("$.meses[11].totalBrl").value(72000.0))
-                .andExpect(jsonPath("$.meses[10].contasBrl").value(4000.0))
-                .andExpect(jsonPath("$.meses[10].investidoBrl").doesNotExist())
-                .andExpect(jsonPath("$.meses[8].contasBrl").value(10000.0))
+                .andExpect(jsonPath("$.meses[10].contas.BRL").value(4000.0))
+                .andExpect(jsonPath("$.meses[10].investido").doesNotExist())
+                .andExpect(jsonPath("$.meses[11].investido.EUR").value(2000.0))
+                .andExpect(jsonPath("$.meses[11].cotacoes.EUR").value(6.0))
+                .andExpect(jsonPath("$.meses[8].contas.BRL").value(10000.0))
                 .andExpect(jsonPath("$.meses[8].contasEmBrl").value(16000.0));
     }
 
@@ -159,7 +184,7 @@ class PatrimonioIntegrationTest {
                 .andExpect(jsonPath("$.seFosseCdi").value(closeTo(50707.0, 2.0)))
                 .andExpect(jsonPath("$.itens", hasSize(1)))
                 .andExpect(jsonPath("$.itens[0].rendeu").value(11.11))
-                .andExpect(jsonPath("$.emEuro").value(1))
+                .andExpect(jsonPath("$.emOutraMoeda").value(1))
                 .andExpect(jsonPath("$.semDados").value(0))
                 .andExpect(jsonPath("$.indices", hasSize(12)))
                 .andExpect(jsonPath("$.indices[0].cdi").value(1.0))

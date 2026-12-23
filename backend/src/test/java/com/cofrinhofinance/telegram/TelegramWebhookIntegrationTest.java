@@ -177,8 +177,9 @@ class TelegramWebhookIntegrationTest {
         send(CHAT, "/add_conta Wise EUR").andExpect(jsonPath("$.text").value("✅ Conta Wise (EUR) criada"));
         send(CHAT, "/add_conta Wise EUR").andExpect(jsonPath("$.text").value(
                 org.hamcrest.Matchers.startsWith("❌ Já existe")));
-        send(CHAT, "/add_conta Poupança USD").andExpect(jsonPath("$.text").value(
-                "❌ Moeda \"USD\" inválida. Use BRL ou EUR."));
+        send(CHAT, "/add_conta Nomad usd").andExpect(jsonPath("$.text").value("✅ Conta Nomad (USD) criada"));
+        send(CHAT, "/add_conta Poupança GBP").andExpect(jsonPath("$.text").value(
+                "❌ Moeda \"GBP\" inválida. Use BRL, EUR ou USD."));
 
         send(CHAT, "/entrada 100 Salário @Conta_Conjunta");
         send(CHAT, "/gasto 30,50 Mercado @Conta_Conjunta");
@@ -186,7 +187,8 @@ class TelegramWebhookIntegrationTest {
         send(CHAT, "/contas").andExpect(jsonPath("$.text").value("""
                 💳 Suas contas:
                 • Conta Conjunta (BRL): R$ 69,50 ⭐ padrão
-                • Wise (EUR): € 0,00"""));
+                • Wise (EUR): € 0,00
+                • Nomad (USD): US$ 0,00"""));
     }
 
     @Test

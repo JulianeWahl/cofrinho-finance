@@ -67,6 +67,7 @@ export function PoteForm({ pote, reserva = false, onDone, onCancel }: { pote?: P
               options={[
                 { value: 'BRL', label: 'Real (BRL)' },
                 { value: 'EUR', label: 'Euro (EUR)' },
+                { value: 'USD', label: 'Dólar (USD)' },
               ]}
             />
           </div>

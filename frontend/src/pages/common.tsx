@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { IconAlert, IconPlus } from '../components/icons'
 import { Button, EmptyState, ErrorState, Skeleton } from '../components/ui'
 import type { Money } from '../lib/fx'
+import { descreverCotacao, useRates } from '../lib/fx'
 
 /** Só mostra o conteúdo quando as contas carregaram e há pelo menos uma. */
 export function ScopeGate({ children, empty }: { children: ReactNode; empty: ReactNode }) {
@@ -36,21 +37,35 @@ export function NoAccounts() {
   )
 }
 
-/** Aviso de conversão de moeda (só visual) ou de cotação indisponível. */
-export function CurrencyNote({ money, source }: { money: Money; source: Moeda | undefined }) {
+/** Aviso de conversão de moeda (só visual): qual cotação, de quando; ou que não há cotação. */
+export function CurrencyNote({ money, source }: { money: Money; source?: Moeda | string }) {
+  const de = source ?? money.source
   if (money.unavailable) {
     return (
       <p role="status" className="flex items-center gap-1.5 text-caption text-warning">
         <IconAlert className="size-3.5 shrink-0" />
-        Cotação indisponível no momento: exibindo valores em {source}.
+        Sem cotação agora: os valores ficam em {de}, sem conversão.
       </p>
     )
   }
   if (!money.converted) return null
   return (
     <p className="text-caption text-text-muted">
-      Valores convertidos de {source} para {money.currency} pela cotação de referência do BCE
-      {money.rateDate ? ` de ${money.rateDate.split('-').reverse().join('/')}` : ''}. Só para exibição.
+      Valores em {de} convertidos para {money.currency} pela {descreverCotacao(money.rateSource, money.rateDate)}. Só
+      para exibição: passe o mouse ou foque num valor para ver o original.
+    </p>
+  )
+}
+
+/** Aviso quando o servidor somou moedas diferentes convertidas (análises com "exibir"). */
+export function ConvertedNote({ moedas, para }: { moedas: Moeda[]; para: Moeda }) {
+  const { data: rates } = useRates()
+  const outras = moedas.filter((m) => m !== para)
+  if (outras.length === 0) return null
+  return (
+    <p className="text-caption text-text-muted">
+      Tudo em {para}: {outras.join(' e ')} convertido pela {descreverCotacao(rates?.fonte, rates?.date)}. Só para
+      exibição; cada lançamento continua na moeda da sua conta.
     </p>
   )
 }
@@ -59,5 +74,6 @@ export function CurrencyNote({ money, source }: { money: Money; source: Moeda | 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useScopeMatch(): (item: { moeda: Moeda; accountId: number }) => boolean {
   const { scope, moeda } = useScope()
-  return (item) => (scope.kind === 'account' ? item.accountId === scope.id : item.moeda === moeda)
+  return (item) =>
+    scope.kind === 'account' ? item.accountId === scope.id : scope.kind === 'moeda' ? item.moeda === moeda : true
 }

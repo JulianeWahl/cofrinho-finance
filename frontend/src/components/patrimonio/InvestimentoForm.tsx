@@ -112,6 +112,7 @@ export function InvestimentoForm({
             options={[
               { value: 'BRL', label: 'Real (BRL)' },
               { value: 'EUR', label: 'Euro (EUR)' },
+              { value: 'USD', label: 'Dólar (USD)' },
             ]}
           />
         </div>

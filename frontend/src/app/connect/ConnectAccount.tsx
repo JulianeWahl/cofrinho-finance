@@ -470,6 +470,13 @@ function PassoLigar({
         if (d === 'nova') {
           accountId = feitas[conta.id] ?? null
           if (accountId === null) {
+            const moeda = moedaDe(conta)
+            if (moeda === null) {
+              // nunca cria a conta em outra moeda nem converte: a pessoa decide
+              throw new Error(
+                `"${conta.nome}" é em ${conta.moeda}, moeda que o cofrinho ainda não acompanha. Escolha "Não importar esta" para ela.`,
+              )
+            }
             const cartao = conta.tipo === 'CREDIT'
             const dc = cartoes[conta.id]
             const nova = await api<Account>('/accounts', {
@@ -477,7 +484,7 @@ function PassoLigar({
               body: {
                 nome: nomeNovo(conta, conexao.banco),
                 instituicao: conexao.banco,
-                moeda: moedaDe(conta),
+                moeda,
                 tipo: cartao ? 'CARTAO' : 'CORRENTE',
                 saldoInicial: 0,
                 limite: cartao ? parseMoney(dc.limite) : null,

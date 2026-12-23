@@ -5,7 +5,12 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,8 +57,36 @@ public class AnalyticsService {
 
     /** Padrão: mês corrente. */
     public SummaryResponse summary(Long ownerId, Long accountId, Moeda moeda, LocalDate from, LocalDate to) {
-        AccountScope s = scopes.resolve(ownerId, accountId, moeda);
+        return summary(ownerId, accountId, moeda, from, to, null);
+    }
+
+    /** Com {@code exibir}: tudo convertido para essa moeda pela cotação do app. */
+    public SummaryResponse summary(Long ownerId, Long accountId, Moeda moeda, LocalDate from, LocalDate to, Moeda exibir) {
+        AccountScope s = scopes.resolve(ownerId, accountId, moeda, exibir);
         Period p = period(from, to, monthStart(), monthEnd(), MAX_DAYS * 5);
+        if (s.convertido()) {
+            // cada moeda somada na própria moeda e convertida uma vez só (a mesma regra das telas:
+            // o saldo de cada moeda vira a moeda pedida, arredondado, e aí soma)
+            SummaryResponse total = null;
+            for (Map.Entry<Moeda, List<Long>> e : porMoeda(s).entrySet()) {
+                AccountScope daMoeda = new AccountScope(
+                        s.accounts().stream().filter(a -> a.getMoeda() == e.getKey()).toList(), e.getKey());
+                SummaryResponse r = summary(daMoeda, p);
+                SummaryResponse c = new SummaryResponse(s.moeda(), p.from(), p.to(),
+                        s.converter(r.saldoAnterior(), e.getKey()), s.converter(r.totalEntradas(), e.getKey()),
+                        s.converter(r.totalSaidas(), e.getKey()), s.converter(r.resultado(), e.getKey()),
+                        s.converter(r.saldo(), e.getKey()));
+                total = total == null ? c : new SummaryResponse(s.moeda(), p.from(), p.to(),
+                        total.saldoAnterior().add(c.saldoAnterior()), total.totalEntradas().add(c.totalEntradas()),
+                        total.totalSaidas().add(c.totalSaidas()), total.resultado().add(c.resultado()),
+                        total.saldo().add(c.saldo()));
+            }
+            return total;
+        }
+        return summary(s, p);
+    }
+
+    private SummaryResponse summary(AccountScope s, Period p) {
         BigDecimal opening = opening(s, p.from());
         Totals t = AnalyticsCalculator.sum(daily(s, p.from(), p.to()));
         return new SummaryResponse(s.moeda(), p.from(), p.to(), opening, t.entradas(), t.saidas(),
@@ -63,7 +96,13 @@ public class AnalyticsService {
     /** Padrão: mês corrente, despesas, por categoria. */
     public ByCategoryResponse byCategory(Long ownerId, Long accountId, Moeda moeda, LocalDate from, LocalDate to,
                                          Tipo tipo, Nivel nivel) {
-        AccountScope s = scopes.resolve(ownerId, accountId, moeda);
+        return byCategory(ownerId, accountId, moeda, from, to, tipo, nivel, null);
+    }
+
+    /** Com {@code exibir}: tudo convertido para essa moeda pela cotação do app. */
+    public ByCategoryResponse byCategory(Long ownerId, Long accountId, Moeda moeda, LocalDate from, LocalDate to,
+                                         Tipo tipo, Nivel nivel, Moeda exibir) {
+        AccountScope s = scopes.resolve(ownerId, accountId, moeda, exibir);
         Period p = period(from, to, monthStart(), monthEnd(), MAX_DAYS * 5);
         Tipo t = tipo == null ? Tipo.DESPESA : tipo;
         Nivel n = nivel == null ? Nivel.CATEGORIA : nivel;
@@ -73,7 +112,12 @@ public class AnalyticsService {
 
     /** Padrão: últimos 30 dias (até hoje). */
     public DailyBalanceResponse dailyBalance(Long ownerId, Long accountId, Moeda moeda, LocalDate from, LocalDate to) {
-        AccountScope s = scopes.resolve(ownerId, accountId, moeda);
+        return dailyBalance(ownerId, accountId, moeda, from, to, null);
+    }
+
+    /** Com {@code exibir}: tudo convertido para essa moeda pela cotação do app. */
+    public DailyBalanceResponse dailyBalance(Long ownerId, Long accountId, Moeda moeda, LocalDate from, LocalDate to, Moeda exibir) {
+        AccountScope s = scopes.resolve(ownerId, accountId, moeda, exibir);
         LocalDate today = LocalDate.now(clock);
         Period p = period(from, to, today.minusDays(29), today, MAX_DAYS);
         BigDecimal opening = opening(s, p.from());
@@ -83,7 +127,12 @@ public class AnalyticsService {
 
     /** Padrão: últimos 12 meses, incluindo o atual. */
     public MonthlyResponse monthly(Long ownerId, Long accountId, Moeda moeda, YearMonth from, YearMonth to) {
-        AccountScope s = scopes.resolve(ownerId, accountId, moeda);
+        return monthly(ownerId, accountId, moeda, from, to, null);
+    }
+
+    /** Com {@code exibir}: tudo convertido para essa moeda pela cotação do app. */
+    public MonthlyResponse monthly(Long ownerId, Long accountId, Moeda moeda, YearMonth from, YearMonth to, Moeda exibir) {
+        AccountScope s = scopes.resolve(ownerId, accountId, moeda, exibir);
         YearMonth current = YearMonth.now(clock);
         YearMonth f = from != null ? from : (to != null ? to : current).minusMonths(11);
         YearMonth t = to != null ? to : (from != null ? from.plusMonths(11) : current);
@@ -99,7 +148,12 @@ public class AnalyticsService {
 
     /** Gasto acumulado do mês × mês anterior. Padrão: mês corrente. */
     public SpendingPaceResponse spendingPace(Long ownerId, Long accountId, Moeda moeda, YearMonth mes) {
-        AccountScope s = scopes.resolve(ownerId, accountId, moeda);
+        return spendingPace(ownerId, accountId, moeda, mes, null);
+    }
+
+    /** Com {@code exibir}: tudo convertido para essa moeda pela cotação do app. */
+    public SpendingPaceResponse spendingPace(Long ownerId, Long accountId, Moeda moeda, YearMonth mes, Moeda exibir) {
+        AccountScope s = scopes.resolve(ownerId, accountId, moeda, exibir);
         YearMonth m = mes == null ? YearMonth.now(clock) : mes;
         YearMonth prev = m.minusMonths(1);
         Pace pace = AnalyticsCalculator.pace(m, LocalDate.now(clock),
@@ -112,7 +166,12 @@ public class AnalyticsService {
 
     /** Gastos por dia da semana e por dia. Padrão: mês corrente. */
     public HeatmapResponse heatmap(Long ownerId, Long accountId, Moeda moeda, LocalDate from, LocalDate to) {
-        AccountScope s = scopes.resolve(ownerId, accountId, moeda);
+        return heatmap(ownerId, accountId, moeda, from, to, null);
+    }
+
+    /** Com {@code exibir}: tudo convertido para essa moeda pela cotação do app. */
+    public HeatmapResponse heatmap(Long ownerId, Long accountId, Moeda moeda, LocalDate from, LocalDate to, Moeda exibir) {
+        AccountScope s = scopes.resolve(ownerId, accountId, moeda, exibir);
         Period p = period(from, to, monthStart(), monthEnd(), MAX_DAYS);
         Heatmap h = AnalyticsCalculator.heatmap(p.from(), p.to(), LocalDate.now(clock), daily(s, p.from(), p.to()));
         return new HeatmapResponse(s.moeda(), p.from(), p.to(), h.total(), h.mediaDiaria(), h.maiorGasto(),
@@ -122,7 +181,13 @@ public class AnalyticsService {
     /** Principais categorias do mês × mês anterior. Padrão: mês corrente, despesas, top 5. */
     public CategoryComparisonResponse categoryComparison(Long ownerId, Long accountId, Moeda moeda, YearMonth mes,
                                                          Tipo tipo, Nivel nivel, Integer limit) {
-        AccountScope s = scopes.resolve(ownerId, accountId, moeda);
+        return categoryComparison(ownerId, accountId, moeda, mes, tipo, nivel, limit, null);
+    }
+
+    /** Com {@code exibir}: tudo convertido para essa moeda pela cotação do app. */
+    public CategoryComparisonResponse categoryComparison(Long ownerId, Long accountId, Moeda moeda, YearMonth mes,
+                                                         Tipo tipo, Nivel nivel, Integer limit, Moeda exibir) {
+        AccountScope s = scopes.resolve(ownerId, accountId, moeda, exibir);
         YearMonth m = mes == null ? YearMonth.now(clock) : mes;
         Tipo t = tipo == null ? Tipo.DESPESA : tipo;
         Nivel n = nivel == null ? Nivel.CATEGORIA : nivel;
@@ -145,17 +210,66 @@ public class AnalyticsService {
     // ------------------------------------------------------------------ apoio
 
     private List<DailyTotals> daily(AccountScope s, LocalDate from, LocalDate to) {
-        return s.isEmpty() ? List.of() : repo.dailyTotals(s.accountIds(), from, to);
+        if (s.isEmpty()) {
+            return List.of();
+        }
+        if (!s.convertido()) {
+            return repo.dailyTotals(s.accountIds(), from, to);
+        }
+        // uma consulta por moeda, cada uma convertida, somadas dia a dia
+        Map<LocalDate, DailyTotals> porDia = new TreeMap<>();
+        porMoeda(s).forEach((m, ids) -> {
+            for (DailyTotals d : repo.dailyTotals(ids, from, to)) {
+                DailyTotals c = new DailyTotals(d.data(), s.converterExato(d.entradas(), m),
+                        s.converterExato(d.saidas(), m), s.converterExato(d.liquido(), m), d.qtdSaidas());
+                porDia.merge(d.data(), c, (a, b) -> new DailyTotals(a.data(), a.entradas().add(b.entradas()),
+                        a.saidas().add(b.saidas()), a.liquido().add(b.liquido()), a.qtdSaidas() + b.qtdSaidas()));
+            }
+        });
+        return List.copyOf(porDia.values());
     }
 
     private List<CategoryTotal> byCategory(AccountScope s, Tipo tipo, LocalDate from, LocalDate to) {
-        return s.isEmpty() ? List.of() : repo.totalsByCategory(s.accountIds(), tipo, from, to);
+        if (s.isEmpty()) {
+            return List.of();
+        }
+        if (!s.convertido()) {
+            return repo.totalsByCategory(s.accountIds(), tipo, from, to);
+        }
+        Map<Long, CategoryTotal> porCategoria = new LinkedHashMap<>();
+        porMoeda(s).forEach((m, ids) -> {
+            for (CategoryTotal c : repo.totalsByCategory(ids, tipo, from, to)) {
+                CategoryTotal conv = new CategoryTotal(c.categoryId(), c.nome(), c.icone(), c.grupoId(), c.grupoNome(),
+                        c.grupoIcone(), s.converterExato(c.total(), m));
+                porCategoria.merge(c.categoryId(), conv, (a, b) -> new CategoryTotal(a.categoryId(), a.nome(), a.icone(),
+                        a.grupoId(), a.grupoNome(), a.grupoIcone(), a.total().add(b.total())));
+            }
+        });
+        return List.copyOf(porCategoria.values());
     }
 
     /** Saldo no início de {@code from}: saldo inicial + tudo o que aconteceu antes. */
     private BigDecimal opening(AccountScope s, LocalDate from) {
-        BigDecimal before = s.isEmpty() ? BigDecimal.ZERO : repo.netBefore(s.accountIds(), from);
+        if (s.isEmpty()) {
+            return s.saldoInicial().setScale(2);
+        }
+        BigDecimal before = BigDecimal.ZERO;
+        if (!s.convertido()) {
+            before = repo.netBefore(s.accountIds(), from);
+        } else {
+            for (Map.Entry<Moeda, List<Long>> e : porMoeda(s).entrySet()) {
+                before = before.add(s.converter(repo.netBefore(e.getValue(), from), e.getKey()));
+            }
+        }
         return s.saldoInicial().add(before).setScale(2);
+    }
+
+    private static Map<Moeda, List<Long>> porMoeda(AccountScope s) {
+        Map<Moeda, List<Long>> m = new EnumMap<>(Moeda.class);
+        for (var a : s.accounts()) {
+            m.computeIfAbsent(a.getMoeda(), k -> new ArrayList<>()).add(a.getId());
+        }
+        return m;
     }
 
     private Period period(LocalDate from, LocalDate to, LocalDate defFrom, LocalDate defTo, int maxDays) {

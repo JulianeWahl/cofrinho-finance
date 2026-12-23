@@ -1,17 +1,44 @@
 import { useState } from 'react'
 
 import { useOpenFinance } from '../api/hooks'
-import type { Account, ConexaoBancaria, DisplayCurrency, Moeda } from '../api/types'
+import type { Account, ConexaoBancaria, Exibir, Moeda } from '../api/types'
 import { IconAlert, IconCard, IconCheck, IconChevronDown, IconPencil, IconPlus, IconSync, IconWallet } from '../components/icons'
-import { Button, ButtonLink, Money, Popover, Select, usePopoverClose } from '../components/ui'
+import { MoedaBadge } from '../components/accounts/MoedaBadge'
+import { Button, ButtonLink, Money, Popover, usePopoverClose } from '../components/ui'
 import { href } from '../lib/router'
 import { haQuanto } from '../lib/sync'
 import { useConnectAccount } from './connect/ConnectAccount'
 import { useScope } from './scope'
-import { parseScopeKey, scopeKey } from './scopeKey'
+import type { Scope } from './scopeKey'
 
-const MOEDA_NOME: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros' }
-const GRUPO_NOME: Record<Moeda, string> = { BRL: 'Reais (BRL)', EUR: 'Euros (EUR)' }
+const MOEDA_NOME: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros', USD: 'dólares' }
+const GRUPO_NOME: Record<Moeda, string> = { BRL: 'Reais (BRL)', EUR: 'Euros (EUR)', USD: 'Dólares (USD)' }
+const EXIBIR: { value: Exibir; label: string }[] = [
+  { value: 'SEPARADAS', label: 'Moedas separadas' },
+  { value: 'BRL', label: 'Tudo em R$' },
+  { value: 'EUR', label: 'Tudo em €' },
+  { value: 'USD', label: 'Tudo em US$' },
+]
+
+/** "Todas", "Todas em euros" ou o nome da conta. */
+function rotuloContas(scope: Scope, accounts: Account[]): string {
+  if (scope.kind === 'account') return accounts.find((a) => a.id === scope.id)?.nome ?? 'Conta'
+  return scope.kind === 'moeda' ? `Todas em ${MOEDA_NOME[scope.moeda]}` : 'Todas'
+}
+
+/** Botão de opção (rádio de verdade, para teclado e leitor de tela). */
+function Opcao({ name, checked, onChange, children }: { name: string; checked: boolean; onChange: () => void; children: string }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-border px-3 text-body transition-colors duration-fast hover:bg-fill has-checked:border-brand has-checked:bg-brand-soft has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-focus pointer-fine:min-h-10">
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
+      <span
+        aria-hidden
+        className={`size-3.5 shrink-0 rounded-full border-2 ${checked ? 'border-brand bg-brand' : 'border-border-strong'}`}
+      />
+      {children}
+    </label>
+  )
+}
 
 type Situacao = { tom: 'ok' | 'erro' | 'rodando' | 'manual'; texto: string }
 
@@ -27,7 +54,7 @@ const SIT_COR = { ok: 'text-positive', erro: 'text-negative', rodando: 'text-inf
 
 /** Botão "Contas" do topo: o que estou vendo, saldos por moeda, conexões e "Adicionar conta". */
 export function AccountsPopover() {
-  const { accounts, scope } = useScope()
+  const { accounts, scope, exibir } = useScope()
   const of = useOpenFinance()
   const [aberto, setAberto] = useState(false)
 
@@ -36,11 +63,9 @@ export function AccountsPopover() {
   const comErro = accounts.some((a) => situacao(conexaoDe.get(a.id)).tom === 'erro')
 
   const rotulo =
-    scope.kind === 'account'
-      ? (accounts.find((a) => a.id === scope.id)?.nome ?? 'Conta')
-      : accounts.length === 0
-        ? 'Contas'
-        : `Todas em ${MOEDA_NOME[scope.moeda]}`
+    accounts.length === 0
+      ? 'Contas'
+      : `${rotuloContas(scope, accounts)} · ${EXIBIR.find((e) => e.value === exibir)?.label ?? ''}`
 
   return (
     <Popover
@@ -51,7 +76,7 @@ export function AccountsPopover() {
         <button
           type="button"
           {...props}
-          className="flex h-11 max-w-56 items-center gap-2 rounded-full border border-border bg-surface pr-3 pl-3.5 text-body font-semibold transition-colors duration-fast hover:bg-fill pointer-fine:h-10"
+          className="flex h-11 max-w-80 items-center gap-2 rounded-full border border-border bg-surface pr-3 pl-3.5 text-body font-semibold transition-colors duration-fast hover:bg-fill pointer-fine:h-10"
         >
           <IconWallet className="size-4 shrink-0 text-brand-text" />
           <span className="truncate">{rotulo}</span>
@@ -72,7 +97,7 @@ export function AccountsPopover() {
 
 /** Conteúdo do popover (componente próprio para poder usar usePopoverClose). */
 function Conteudo() {
-  const { accounts, moedas, scope, setScope, display, setDisplay } = useScope()
+  const { accounts, moedas, scope, setScope, exibir, setExibir } = useScope()
   const of = useOpenFinance()
   const connect = useConnectAccount()
   const fechar = usePopoverClose()
@@ -83,34 +108,26 @@ function Conteudo() {
   return (
     <div className="space-y-4">
       {accounts.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
-          <Select
-            label="Vendo"
-            className="col-span-2"
-            value={scopeKey(scope)}
-            onChange={(e) => setScope(parseScopeKey(e.target.value))}
-          >
-            <optgroup label="Todas as contas">
-              {moedas.map((m) => (
-                <option key={m} value={`moeda:${m}`}>
-                  Todas em {MOEDA_NOME[m]}
-                </option>
+        <fieldset>
+          <legend className="mb-2 px-1 text-caption font-semibold tracking-wide text-text-muted uppercase">Contas</legend>
+          <div className="grid grid-cols-2 gap-2">
+            <Opcao name="contas" checked={scope.kind === 'todas'} onChange={() => setScope({ kind: 'todas' })}>
+              Todas
+            </Opcao>
+            {moedas.length > 1 &&
+              moedas.map((m) => (
+                <Opcao
+                  key={m}
+                  name="contas"
+                  checked={scope.kind === 'moeda' && scope.moeda === m}
+                  onChange={() => setScope({ kind: 'moeda', moeda: m })}
+                >
+                  {`Todas em ${MOEDA_NOME[m]}`}
+                </Opcao>
               ))}
-            </optgroup>
-            <optgroup label="Uma conta">
-              {accounts.map((a) => (
-                <option key={a.id} value={`conta:${a.id}`}>
-                  {a.nome}
-                </option>
-              ))}
-            </optgroup>
-          </Select>
-          <Select label="Exibir em" value={display} onChange={(e) => setDisplay(e.target.value as DisplayCurrency)}>
-            <option value="BRL">R$</option>
-            <option value="EUR">€</option>
-            <option value="USD">US$</option>
-          </Select>
-        </div>
+          </div>
+          <p className="mt-2 px-1 text-caption text-text-subtle">Ou escolha uma conta na lista abaixo.</p>
+        </fieldset>
       )}
 
       {accounts.length === 0 ? (
@@ -130,6 +147,24 @@ function Conteudo() {
             }}
           />
         ))
+      )}
+
+      {accounts.length > 0 && (
+        <div className="border-t border-border pt-4">
+        <fieldset>
+          <legend className="mb-2 px-1 text-caption font-semibold tracking-wide text-text-muted uppercase">Exibir em</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {EXIBIR.map((e) => (
+              <Opcao key={e.value} name="exibir" checked={exibir === e.value} onChange={() => setExibir(e.value)}>
+                {e.label}
+              </Opcao>
+            ))}
+          </div>
+          <p className="mt-2 px-1 text-caption text-text-subtle">
+            Separadas: cada valor na moeda da sua conta, sem conversão.
+          </p>
+        </fieldset>
+        </div>
       )}
 
       <div className="grid grid-cols-2 gap-2 border-t border-border pt-4">
@@ -193,7 +228,10 @@ function Grupo({
                   {a.tipo === 'CARTAO' ? <IconCard className="size-4" /> : <IconWallet className="size-4" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-semibold">{a.nome}</span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-body font-semibold">{a.nome}</span>
+                    <MoedaBadge moeda={a.moeda} />
+                  </span>
                   <span className="flex items-center gap-1 text-caption text-text-muted">
                     <Sit className={`size-3.5 shrink-0 ${SIT_COR[sit.tom]} ${sit.tom === 'rodando' ? 'animate-spin' : ''}`} />
                     <span className="truncate">{sit.texto}</span>

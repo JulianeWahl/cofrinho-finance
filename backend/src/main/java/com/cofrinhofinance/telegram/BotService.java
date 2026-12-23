@@ -84,7 +84,7 @@ class BotService {
             /categorias: lista as categorias
             /add_categoria <nome> <despesa|receita>
             /contas: contas e saldo atual
-            /add_conta <nome> <BRL|EUR>
+            /add_conta <nome> <BRL|EUR|USD>
             /help: esta ajuda""";
 
     private final AccountService accountService;
@@ -359,15 +359,11 @@ class BotService {
 
     private String addAccount(Long ownerId, Command cmd) {
         if (cmd.args().size() < 2) {
-            return "Uso: /add_conta <nome> <BRL|EUR>\nex.: /add_conta Nubank BRL";
+            return "Uso: /add_conta <nome> <BRL|EUR|USD>\nex.: /add_conta Nubank BRL ou /add_conta Wise USD";
         }
         String moedaArg = cmd.args().getLast().toUpperCase(Locale.ROOT);
-        Moeda moeda;
-        try {
-            moeda = Moeda.valueOf(moedaArg);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Moeda \"" + cmd.args().getLast() + "\" inválida. Use BRL ou EUR.");
-        }
+        Moeda moeda = Moeda.de(moedaArg).orElseThrow(() -> new IllegalArgumentException(
+                "Moeda \"" + cmd.args().getLast() + "\" inválida. Use BRL, EUR ou USD."));
         String nome = String.join(" ", cmd.args().subList(0, cmd.args().size() - 1));
         if (nome.length() > 60) {
             throw new IllegalArgumentException("Nome da conta muito longo (máximo 60 caracteres).");

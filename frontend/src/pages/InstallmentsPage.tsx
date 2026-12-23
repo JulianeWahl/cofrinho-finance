@@ -7,13 +7,12 @@ import type { Installment } from '../api/types'
 import { useScope } from '../app/scope'
 import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field, TextInput } from '../components/forms'
 import { IconCalendar, IconCheck, IconInstallments, IconPlus, IconTrash, IconWallet } from '../components/icons'
-import { Badge, Button, Card, Empty, EmptyState, IconButton, Money, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
-import { useMoney } from '../lib/fx'
-import type { Money as MoneyFx } from '../lib/fx'
+import { Badge, Button, Card, Empty, EmptyState, IconButton, Money, MoneyList, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
+import { somaPorMoeda, useConversor, useMoney } from '../lib/fx'
 import { formatDate, formatMoney, parseMoney } from '../lib/money'
 import { monthLabel, todayIso } from '../lib/month'
 import { usePersistentState } from '../lib/usePersistentState'
-import { CurrencyNote, NoAccounts, ScopeGate, useScopeMatch } from './common'
+import { ConvertedNote, NoAccounts, ScopeGate, useScopeMatch } from './common'
 
 type Aba = 'ATIVO' | 'FINALIZADO'
 
@@ -41,10 +40,9 @@ export function InstallmentsPage() {
 }
 
 function InstallmentsContent({ onNovo }: { onNovo: () => void }) {
-  const { moeda, display } = useScope()
+  const { display, moedasDoEscopo } = useScope()
   const list = useInstallments()
   const match = useScopeMatch()
-  const money = useMoney(moeda, display)
   const [aba, setAba] = usePersistentState<Aba>('cf.parcelas.aba', 'ATIVO')
   const [apagar, setApagar] = useState<Installment | null>(null)
   const excluir = useApiMutation<{ id: number }>('DELETE', (b) => `/installments/${b.id}`)
@@ -57,12 +55,11 @@ function InstallmentsContent({ onNovo }: { onNovo: () => void }) {
           return (
             <Conteudo
               itens={itens}
-              money={money}
               aba={aba}
               setAba={setAba}
               onNovo={onNovo}
               onDelete={setApagar}
-              moedaNota={<CurrencyNote money={money} source={moeda} />}
+              moedaNota={display ? <ConvertedNote moedas={moedasDoEscopo} para={display} /> : null}
             />
           )
         }}
@@ -104,7 +101,6 @@ function CarregandoParcelas() {
 
 function Conteudo({
   itens,
-  money,
   aba,
   setAba,
   onNovo,
@@ -112,34 +108,40 @@ function Conteudo({
   moedaNota,
 }: {
   itens: Installment[]
-  money: MoneyFx
   aba: Aba
   setAba: (a: Aba) => void
   onNovo: () => void
   onDelete: (i: Installment) => void
   moedaNota: React.ReactNode
 }) {
-  const m = (v: number) => <Money value={money.value(v)} currency={money.currency} />
+  const { display } = useScope()
+  const conv = useConversor(display)
+  const emReais = useConversor('BRL')
+  const soma = (campo: (i: Installment) => number) => somaPorMoeda(ativos.map((i) => ({ valor: campo(i), moeda: i.moeda })), conv)
   const ativos = itens.filter((i) => i.status === 'ATIVO')
   const mostrados = itens.filter((i) => i.status === aba)
 
-  const restante = ativos.reduce((s, i) => s + i.valorRestante, 0)
-  const porMes = ativos.reduce((s, i) => s + i.valorParcela, 0)
-  const total = ativos.reduce((s, i) => s + i.valorTotal, 0)
-  const pago = ativos.reduce((s, i) => s + i.valorPago, 0)
+  // cada moeda no seu total (ou tudo convertido, com "Tudo em")
+  const restante = soma((i) => i.valorRestante)
+  const porMes = soma((i) => i.valorParcela)
+  const totalPorMoeda = soma((i) => i.valorTotal)
+  const pagoPorMoeda = soma((i) => i.valorPago)
+  // a porcentagem é uma proporção: pode passar tudo para reais só para calcular
+  const total = ativos.reduce((s, i) => s + emReais(i.valorTotal, i.moeda).value, 0)
+  const pago = ativos.reduce((s, i) => s + emReais(i.valorPago, i.moeda).value, 0)
   const fim = ativos.reduce<string | null>((m, i) => (!m || i.ultimaParcela > m ? i.ultimaParcela : m), null)
 
   return (
     <>
       {moedaNota}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={IconWallet} label="Ainda falta pagar" value={m(restante)} hint={`${ativos.length} em andamento`} />
-        <Stat icon={IconInstallments} label="Por mês" value={m(porMes)} hint="soma das parcelas ativas" />
+        <Stat icon={IconWallet} label="Ainda falta pagar" value={<MoneyList totais={restante} />} hint={`${ativos.length} em andamento`} />
+        <Stat icon={IconInstallments} label="Por mês" value={<MoneyList totais={porMes} />} hint="soma das parcelas ativas" />
         <Stat
           icon={IconCheck}
           label="Já pago"
           value={total > 0 ? `${Math.round((pago / total) * 100)}%` : <span className="text-text-muted">Nada a pagar</span>}
-          hint={total > 0 ? <>{m(pago)} de {m(total)}</> : 'nada em andamento'}
+          hint={total > 0 ? <><MoneyList totais={pagoPorMoeda} /> de <MoneyList totais={totalPorMoeda} /></> : 'nada em andamento'}
           progress={total > 0 ? (pago / total) * 100 : undefined}
           progressLabel="Parte já paga das compras em andamento"
         />
@@ -182,7 +184,7 @@ function Conteudo({
         ) : (
           <ul className="grid gap-3 md:grid-cols-2">
             {mostrados.map((i) => (
-              <InstallmentCard key={i.id} item={i} money={money} onDelete={() => onDelete(i)} />
+              <InstallmentCard key={i.id} item={i} onDelete={() => onDelete(i)} />
             ))}
           </ul>
         )}
@@ -192,8 +194,11 @@ function Conteudo({
 }
 
 
-function InstallmentCard({ item: i, money, onDelete }: { item: Installment; money: MoneyFx; onDelete: () => void }) {
-  const m = (v: number) => <Money value={money.value(v)} currency={money.currency} />
+function InstallmentCard({ item: i, onDelete }: { item: Installment; onDelete: () => void }) {
+  const { display } = useScope()
+  // cada compra na moeda da sua conta (ou convertida, com "Tudo em")
+  const money = useMoney(i.moeda, display)
+  const m = (v: number) => <Money value={money.value(v)} currency={money.currency} original={money.converted ? { value: v, currency: i.moeda } : undefined} />
   const pct = (i.parcelasPagas / i.totalParcelas) * 100
   const ativo = i.status === 'ATIVO'
   const corDe = useCorDaCategoria()

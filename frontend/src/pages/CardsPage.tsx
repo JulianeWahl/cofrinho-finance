@@ -41,10 +41,9 @@ export function CardsPage() {
 }
 
 function CardsContent({ onNovo }: { onNovo: () => void }) {
-  const { scope, moeda, display, accounts } = useScope()
+  const { contasDoEscopo, display, accounts } = useScope()
   const cards = useCards()
   const q = useRouteQuery()
-  const money = useMoney(moeda, display)
 
   if (cards.data === undefined) {
     return (
@@ -66,18 +65,16 @@ function CardsContent({ onNovo }: { onNovo: () => void }) {
     )
   }
 
-  // escopo de uma conta: se for cartão, só ele; senão, os cartões da mesma moeda
-  const doEscopo =
-    scope.kind === 'account' && cards.data.some((c) => c.id === scope.id)
-      ? cards.data.filter((c) => c.id === scope.id)
-      : cards.data.filter((c) => c.moeda === moeda)
+  // os cartões das contas vistas no topo; conta que não é cartão: todos os cartões
+  const ids = new Set(contasDoEscopo.map((a) => a.id))
+  const doEscopo = cards.data.some((c) => ids.has(c.id)) ? cards.data.filter((c) => ids.has(c.id)) : cards.data
 
   if (doEscopo.length === 0) {
     return (
       <Card>
         <EmptyState
           cena="cartao"
-          title={`Nenhum cartão em ${moeda}`}
+          title="Nenhum cartão ainda"
           action={
             <Button variant="primary" icon={IconPlus} onClick={onNovo}>
               Novo cartão
@@ -96,7 +93,6 @@ function CardsContent({ onNovo }: { onNovo: () => void }) {
 
   return (
     <>
-      <CurrencyNote money={money} source={moeda} />
       {doEscopo.length > 1 && (
         <Segmented
           label="Cartão"
@@ -105,7 +101,28 @@ function CardsContent({ onNovo }: { onNovo: () => void }) {
           onChange={(v) => replaceQuery({ cartao: v, fatura: undefined })}
         />
       )}
-      <CardOverview key={card.id} card={card} money={money} origens={origens} faturaPedida={q.get('fatura')} />
+      <CartaoNaMoeda key={card.id} card={card} display={display} origens={origens} faturaPedida={q.get('fatura')} />
+    </>
+  )
+}
+
+/** A fatura e os gráficos de um cartão sempre na moeda dele (ou convertidos, com "Tudo em"). */
+function CartaoNaMoeda({
+  card,
+  display,
+  origens,
+  faturaPedida,
+}: {
+  card: CardInfo
+  display: Moeda | null
+  origens: Account[]
+  faturaPedida: string | null
+}) {
+  const money = useMoney(card.moeda, display)
+  return (
+    <>
+      <CurrencyNote money={money} source={card.moeda} />
+      <CardOverview card={card} money={money} origens={origens} faturaPedida={faturaPedida} />
     </>
   )
 }
@@ -495,7 +512,7 @@ function NewCardDialog({ open, onClose }: { open: boolean; onClose: () => void }
 }
 
 function NewCardForm({ onDone }: { onDone: () => void }) {
-  const { moeda, moedas } = useScope()
+  const { moeda } = useScope()
   const [nome, setNome] = useState('')
   const [instituicao, setInstituicao] = useState('')
   const [m, setM] = useState<Moeda>(moeda ?? 'BRL')
@@ -543,7 +560,7 @@ function NewCardForm({ onDone }: { onDone: () => void }) {
         </Field>
         <Field label="Moeda">
           <select value={m} onChange={(e) => setM(e.target.value as Moeda)} className={`${inputClass} h-10`}>
-            {[...new Set<Moeda>(['BRL', 'EUR', ...moedas])].map((x) => (
+            {(['BRL', 'EUR', 'USD'] as Moeda[]).map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>

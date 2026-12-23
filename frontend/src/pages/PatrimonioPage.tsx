@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { useApiMutation, useEvolucaoPatrimonio, useInvestimentos, usePatrimonio, useRendimento } from '../api/hooks'
-import type { EvolucaoPatrimonio, Investimento, PatrimonioResumo, RendimentoPatrimonio } from '../api/types'
+import type { EvolucaoPatrimonio, Investimento, Moeda, PatrimonioResumo, RendimentoPatrimonio } from '../api/types'
+import { useScope } from '../app/scope'
 import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { ChartLegend, ChartTable, ChartTooltip, useChartAxes } from '../components/charts'
 import type { TooltipRow } from '../components/charts'
@@ -21,9 +22,11 @@ import {
   PageHeader,
   Progress,
   QueryState,
+  Segmented,
   Skeleton,
 } from '../components/ui'
 import { useChartTheme } from '../lib/chartTheme'
+import { descreverCotacao } from '../lib/fx'
 import { formatDate, formatMoney } from '../lib/money'
 import { monthName } from '../lib/month'
 
@@ -38,8 +41,8 @@ const meses = (n: number) => `${pct1.format(n).replace(/,0$/, '')} ${n === 1 ? '
 type Janela = { tipo: 'novo' } | { tipo: 'editar'; investimento: Investimento } | { tipo: 'reserva' } | null
 
 /**
- * Patrimônio: contas (sem cartões, que são dívida) e investimentos, em reais e euros.
- * Os números vêm prontos do servidor, com o euro pela PTAX do Banco Central.
+ * Patrimônio: contas (sem cartões, que são dívida) e investimentos, cada moeda separada.
+ * Os números vêm prontos do servidor, com a soma em reais pela cotação do app (PTAX).
  */
 export function PatrimonioPage() {
   const resumo = usePatrimonio()
@@ -51,7 +54,7 @@ export function PatrimonioPage() {
     <div className="space-y-4">
       <PageHeader
         title="Patrimônio"
-        subtitle="Tudo o que é seu, em reais e em euros, num lugar só."
+        subtitle="Tudo o que é seu, em cada moeda, num lugar só."
         actions={
           <Button variant="primary" icon={IconPlus} onClick={() => setJanela({ tipo: 'novo' })}>
             Adicionar investimento
@@ -155,50 +158,134 @@ function Vazio({ onAdicionar }: { onAdicionar: () => void }) {
 
 function Evolucao({ resumo: r }: { resumo: PatrimonioResumo }) {
   const evolucao = useEvolucaoPatrimonio()
-  const variacao = r.variacaoMes
+  const { display } = useScope()
+  const moedas = r.porMoeda.map((m) => m.moeda)
+  const [fotoMoeda, setFotoMoeda] = useState<Moeda>(moedas[0] ?? 'BRL')
+  const moedaGrafico = moedas.includes(fotoMoeda) ? fotoMoeda : (moedas[0] ?? 'BRL')
+  const fonte = descreverCotacao(r.cotacoes.fonte, r.cotacoes.data)
+  // "Tudo em": o total em reais passado para a moeda pedida, pela mesma cotação
+  const taxa = display ? (display === 'BRL' ? 1 : r.cotacoes.reaisPor[display]) : undefined
+  const outras = r.porMoeda.filter((m) => m.moeda !== display)
+
   return (
     <Card>
       <h2 className="text-caption font-semibold text-text-muted">Patrimônio</h2>
-      <div className="mt-1 flex flex-wrap items-end gap-x-4 gap-y-1">
-        <p className="text-display tabular-nums">
-          <Money value={r.totalBrl} currency="BRL" />
-        </p>
-        {variacao !== null && variacao !== 0 && (
-          <p className="pb-1.5">
-            <Badge tone={variacao > 0 ? 'positive' : 'negative'} icon={variacao > 0 ? IconTrendUp : IconTrendDown}>
-              <Money value={variacao} currency="BRL" sign="always" /> no mês
-            </Badge>
-          </p>
-        )}
-      </div>
-      {r.eur !== 0 && (
-        <p className="mt-1 text-body text-text-muted">
-          inclui <Money value={r.eur} currency="EUR" className="font-semibold text-text" />
-          {r.cotacao ? (
-            <>
-              , contados a {formatMoney(r.cotacao.valor, 'BRL')} por euro (PTAX de {formatDate(r.cotacao.data)})
-            </>
-          ) : (
-            <>, que ficam fora do total até a cotação do euro chegar</>
+      {display && taxa ? (
+        <>
+          <div className="mt-1 flex flex-wrap items-end gap-x-4 gap-y-1">
+            <p className="text-display tabular-nums">
+              <Money value={r.totalBrl / taxa} currency={display} />
+            </p>
+            {r.variacaoMes !== null && r.variacaoMes !== 0 && (
+              <p className="pb-1.5">
+                <Badge tone={r.variacaoMes > 0 ? 'positive' : 'negative'} icon={r.variacaoMes > 0 ? IconTrendUp : IconTrendDown}>
+                  <Money value={r.variacaoMes / taxa} currency={display} sign="always" /> no mês
+                </Badge>
+              </p>
+            )}
+          </div>
+          {outras.length > 0 && (
+            <p className="mt-1 text-body text-text-muted">
+              inclui{' '}
+              {outras.map((m, i) => (
+                <span key={m.moeda}>
+                  {i > 0 && (i === outras.length - 1 ? ' e ' : ', ')}
+                  <Money value={m.total} currency={m.moeda} className="font-semibold text-text" />
+                </span>
+              ))}
+              , pela {fonte}
+              {outras.some((m) => m.emBrl === null) && ' (moeda sem cotação agora fica de fora)'}
+            </p>
           )}
-        </p>
+        </>
+      ) : (
+        <>
+          <ul className="mt-1 flex flex-wrap items-end gap-x-6 gap-y-2">
+            {r.porMoeda.map((m) => (
+              <li key={m.moeda} className="flex flex-wrap items-end gap-x-3">
+                <span className="text-h1 tabular-nums sm:text-display">
+                  <Money value={m.total} currency={m.moeda} />
+                </span>
+                {m.variacaoMes !== null && m.variacaoMes !== 0 && (
+                  <span className="pb-1.5">
+                    <Badge tone={m.variacaoMes > 0 ? 'positive' : 'negative'} icon={m.variacaoMes > 0 ? IconTrendUp : IconTrendDown}>
+                      <Money value={m.variacaoMes} currency={m.moeda} sign="always" /> no mês
+                    </Badge>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {r.porMoeda.length > 1 && (
+            <p className="mt-1 text-body text-text-muted">
+              Cada moeda separada. Somando pela {fonte}: <Money value={r.totalBrl} currency="BRL" className="font-semibold text-text" />
+              {r.porMoeda.some((m) => m.emBrl === null) && ' (moeda sem cotação agora fica de fora)'}.
+            </p>
+          )}
+        </>
+      )}
+      {!display && moedas.length > 1 && (
+        <div className="mt-4">
+          <Segmented<Moeda>
+            label="Moeda do gráfico"
+            value={moedaGrafico}
+            onChange={setFotoMoeda}
+            options={moedas.map((m) => ({ value: m, label: NOME_MOEDA[m] }))}
+          />
+        </div>
       )}
       <QueryState query={evolucao} loading={<Skeleton className="mt-5 h-56 w-full" />}>
-        {(e) => <GraficoEvolucao evolucao={e} />}
+        {(e) => (
+          <GraficoEvolucao
+            evolucao={e}
+            moeda={display ?? moedaGrafico}
+            convertido={!!display}
+            taxaHoje={taxa ?? undefined}
+          />
+        )}
       </QueryState>
     </Card>
   )
 }
 
-function GraficoEvolucao({ evolucao: e }: { evolucao: EvolucaoPatrimonio }) {
+const NOME_MOEDA: Record<Moeda, string> = { BRL: 'Em reais', EUR: 'Em euros', USD: 'Em dólares' }
+
+function GraficoEvolucao({
+  evolucao: e,
+  moeda,
+  convertido,
+  taxaHoje,
+}: {
+  evolucao: EvolucaoPatrimonio
+  moeda: Moeda
+  /** true: tudo convertido para a moeda (pela PTAX de cada mês); false: só o que está nesta moeda */
+  convertido: boolean
+  taxaHoje: number | undefined
+}) {
   const theme = useChartTheme()
-  const axes = useChartAxes(theme, 'BRL')
-  const pontos = e.meses.map((p) => ({ ...p, investido: p.investidoEmBrl }))
-  const temInvestido = e.meses.some((p) => p.investidoEmBrl !== null)
+  const axes = useChartAxes(theme, moeda)
+  const pontos = e.meses.map((p) => {
+    if (!convertido) {
+      const contas = p.contas[moeda] ?? 0
+      const investido = p.investido ? (p.investido[moeda] ?? 0) : null
+      return { mes: p.mes, contas, investido, total: contas + (investido ?? 0) }
+    }
+    const t = moeda === 'BRL' ? 1 : (p.cotacoes[moeda] ?? taxaHoje ?? 1)
+    return {
+      mes: p.mes,
+      contas: p.contasEmBrl / t,
+      investido: p.investidoEmBrl === null ? null : p.investidoEmBrl / t,
+      total: p.totalBrl / t,
+    }
+  })
+  const temInvestido = pontos.some((p) => p.investido !== null)
+  const titulo = convertido
+    ? `Evolução nos últimos 12 meses, tudo em ${moeda} pela PTAX de cada mês`
+    : `Evolução nos últimos 12 meses, só o que está em ${moeda}`
   return (
     <figure className="mt-5">
       <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-caption text-text-muted">Evolução nos últimos 12 meses, em reais</span>
+        <span className="text-caption text-text-muted">{titulo}</span>
         {temInvestido && (
           <ChartLegend
             items={[
@@ -219,13 +306,13 @@ function GraficoEvolucao({ evolucao: e }: { evolucao: EvolucaoPatrimonio }) {
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null
                 const p = payload[0].payload as (typeof pontos)[number]
-                const rows: TooltipRow[] = [{ key: 'c', label: 'Nas contas', value: p.contasEmBrl, swatch: 'serie-1' }]
-                if (p.investidoEmBrl !== null) rows.push({ key: 'i', label: 'Investido', value: p.investidoEmBrl, swatch: 'serie-2' })
-                return <ChartTooltip title={mesCurto(p.mes)} currency="BRL" rows={rows} />
+                const rows: TooltipRow[] = [{ key: 'c', label: 'Nas contas', value: p.contas, swatch: 'serie-1' }]
+                if (p.investido !== null) rows.push({ key: 'i', label: 'Investido', value: p.investido, swatch: 'serie-2' })
+                return <ChartTooltip title={mesCurto(p.mes)} currency={moeda} rows={rows} />
               }}
             />
             <Area
-              dataKey="contasEmBrl"
+              dataKey="contas"
               stackId="p"
               stroke={theme.series[0]}
               strokeWidth={2}
@@ -261,13 +348,13 @@ function GraficoEvolucao({ evolucao: e }: { evolucao: EvolucaoPatrimonio }) {
           { key: 'i', label: 'Investido', numeric: true },
           { key: 't', label: 'Total', numeric: true },
         ]}
-        rows={e.meses.map((p) => ({
+        rows={pontos.map((p) => ({
           key: p.mes,
           cells: {
             mes: mesCurto(p.mes),
-            c: <Money value={p.contasEmBrl} currency="BRL" />,
-            i: p.investidoEmBrl === null ? 'sem registro' : <Money value={p.investidoEmBrl} currency="BRL" />,
-            t: <Money value={p.totalBrl} currency="BRL" />,
+            c: <Money value={p.contas} currency={moeda} />,
+            i: p.investido === null ? 'sem registro' : <Money value={p.investido} currency={moeda} />,
+            t: <Money value={p.total} currency={moeda} />,
           },
         }))}
       />
@@ -346,7 +433,7 @@ function PorTipo({ resumo: r, onAdicionar }: { resumo: PatrimonioResumo; onAdici
   const total = itens.reduce((s, i) => s + emBrl(i), 0)
   const maior = Math.max(...itens.map(emBrl), 1)
   return (
-    <Card title="Investimentos por tipo" subtitle={<>Somam {formatMoney(total, 'BRL')}, com o euro em reais</>} className="h-full">
+    <Card title="Investimentos por tipo" subtitle={<>Somam {formatMoney(total, 'BRL')}, com as outras moedas em reais pela PTAX</>} className="h-full">
       <ul className="space-y-4">
         {itens.map((i) => {
           const parte = total > 0 ? (emBrl(i) / total) * 100 : 0
@@ -355,7 +442,7 @@ function PorTipo({ resumo: r, onAdicionar }: { resumo: PatrimonioResumo; onAdici
               <div className="mb-1.5 flex items-baseline justify-between gap-3">
                 <span className="text-body font-semibold">
                   {i.rotulo}
-                  {i.moeda === 'EUR' && <span className="ml-1.5 font-normal text-text-muted">em euro</span>}
+                  {i.moeda !== 'BRL' && <span className="ml-1.5 font-normal text-text-muted">{i.moeda === 'EUR' ? 'em euro' : 'em dólar'}</span>}
                 </span>
                 <span className="text-right text-body font-semibold tabular-nums">
                   <Money value={i.valor} currency={i.moeda} />
@@ -434,9 +521,9 @@ function RendimentoConteudo({ r }: { r: RendimentoPatrimonio }) {
         </>
       )}
       {faltam}
-      {r.emEuro > 0 && (
+      {r.emOutraMoeda > 0 && (
         <p className="text-caption text-text-muted">
-          Investimentos em euro não entram nesta comparação: CDI e IPCA medem o real.
+          Investimentos em euro ou dólar não entram nesta comparação: CDI e IPCA medem o real.
         </p>
       )}
       <Indices r={r} />
@@ -517,47 +604,50 @@ function Indices({ r }: { r: RendimentoPatrimonio }) {
 
 // ----------------------------------------------------------------- exposição
 
+const COR_MOEDA: Record<Moeda, string> = { BRL: 'bg-chart-1', EUR: 'bg-chart-2', USD: 'bg-chart-3' }
+
+/** Quanto do patrimônio está em cada moeda (a proporção usa a cotação do app; os valores ficam na moeda de cada um). */
 function Exposicao({ resumo: r }: { resumo: PatrimonioResumo }) {
-  if (r.eurEmBrl === null || r.totalBrl <= 0) {
+  const comCotacao = r.porMoeda.filter((m) => m.emBrl !== null)
+  const soma = comCotacao.reduce((s, m) => s + Math.max(0, m.emBrl ?? 0), 0)
+  if (r.porMoeda.length <= 1 || soma <= 0) {
     return (
-      <Card title="Reais × euros">
+      <Card title="Por moeda">
         <p className="text-body text-text-muted">
-          {r.eur === 0 ? 'Tudo em reais.' : 'Sem a cotação do euro agora: tente de novo mais tarde.'}
+          {r.porMoeda.length <= 1 ? `Tudo em ${r.porMoeda[0]?.moeda ?? 'BRL'}.` : 'Sem cotação agora: tente de novo mais tarde.'}
         </p>
       </Card>
     )
   }
-  const brl = Math.max(0, Math.min(100, (r.brl / r.totalBrl) * 100))
-  const eur = 100 - brl
+  const partes = comCotacao.map((m) => ({ ...m, pct: (Math.max(0, m.emBrl ?? 0) / soma) * 100 }))
   return (
-    <Card title="Reais × euros">
-      {/* barra única com as duas partes; o texto embaixo diz os números (a cor não fica sozinha) */}
+    <Card title="Por moeda">
+      {/* barra única com as partes; o texto embaixo diz os números (a cor não fica sozinha) */}
       <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-        {brl > 0 && <span className="h-full rounded-l-full bg-chart-1" style={{ width: `${brl}%` }} />}
-        {eur > 0 && <span className="h-full rounded-r-full bg-chart-2" style={{ width: `${eur}%` }} />}
+        {partes.map((m) => m.pct > 0 && <span key={m.moeda} className={`h-full first:rounded-l-full last:rounded-r-full ${COR_MOEDA[m.moeda]}`} style={{ width: `${m.pct}%` }} />)}
       </div>
       <dl className="mt-3 space-y-2 text-body">
-        <div className="flex items-center justify-between gap-3">
-          <dt className="flex items-center gap-2">
-            <span aria-hidden className="size-2.5 rounded-sm bg-chart-1" /> Em reais
-          </dt>
-          <dd className="font-semibold tabular-nums">
-            {pct0.format(brl)}% <span className="font-normal text-text-muted">(<Money value={r.brl} currency="BRL" />)</span>
-          </dd>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <dt className="flex items-center gap-2">
-            <span aria-hidden className="size-2.5 rounded-sm bg-chart-2" /> Em euros
-          </dt>
-          <dd className="font-semibold tabular-nums">
-            {pct0.format(eur)}% <span className="font-normal text-text-muted">(<Money value={r.eur} currency="EUR" />)</span>
-          </dd>
-        </div>
+        {r.porMoeda.map((m) => {
+          const parte = partes.find((x) => x.moeda === m.moeda)
+          return (
+            <div key={m.moeda} className="flex items-center justify-between gap-3">
+              <dt className="flex items-center gap-2">
+                <span aria-hidden className={`size-2.5 rounded-sm ${COR_MOEDA[m.moeda]}`} /> {NOME_MOEDA[m.moeda]}
+              </dt>
+              <dd className="font-semibold tabular-nums">
+                {parte ? `${pct0.format(parte.pct)}% ` : 'sem cotação '}
+                <span className="font-normal text-text-muted">
+                  (<Money value={m.total} currency={m.moeda} />)
+                </span>
+              </dd>
+            </div>
+          )
+        })}
       </dl>
       <p className="mt-3 text-caption text-text-muted">
-        Nas contas: {formatMoney(r.contasBrl, 'BRL')}
-        {r.contasEur !== 0 && ` e ${formatMoney(r.contasEur, 'EUR')}`}. Investido: {formatMoney(r.investidoBrl, 'BRL')}
-        {r.investidoEur !== 0 && ` e ${formatMoney(r.investidoEur, 'EUR')}`}.
+        Nas contas: {r.porMoeda.map((m) => formatMoney(m.contas, m.moeda)).join(' · ')}. Investido:{' '}
+        {r.porMoeda.map((m) => formatMoney(m.investido, m.moeda)).join(' · ')}. Proporção pela{' '}
+        {descreverCotacao(r.cotacoes.fonte, r.cotacoes.data)}.
       </p>
     </Card>
   )

@@ -5,6 +5,7 @@
  * O "servidor" é um mock de api().
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ScopeProvider } from '../app/scope'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -57,6 +58,8 @@ function servidor(potes: Pote[] = [RESERVA, VIAGEM, NOTEBOOK]) {
     if (method !== 'GET') return potes[0]
     if (path === '/potes') return potes
     if (path === '/potes/2/movimentos') return MOVS
+    if (path === '/accounts') return []
+    if (path === '/cotacoes') return { fonte: 'PTAX', data: '2026-12-17', reaisPor: { BRL: 1, EUR: 6, USD: 5 } }
     throw new ApiError(404, 'não existe')
   }
 }
@@ -65,11 +68,13 @@ function abrir() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
+      <ScopeProvider>
       <ToastProvider>
         <main>
           <PotesPage />
         </main>
       </ToastProvider>
+      </ScopeProvider>
     </QueryClientProvider>,
   )
 }

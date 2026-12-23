@@ -9,12 +9,14 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -26,7 +28,9 @@ import com.cofrinhofinance.common.Moeda;
 import com.cofrinhofinance.common.NotFoundException;
 import com.cofrinhofinance.owner.OwnerRepository;
 import com.cofrinhofinance.patrimonio.BcbApi.Serie;
-import com.cofrinhofinance.patrimonio.Indices.Cotacao;
+import com.cofrinhofinance.cambio.Cambio;
+import com.cofrinhofinance.cambio.Cambio.Cotacoes;
+import com.cofrinhofinance.patrimonio.PatrimonioDtos.PorMoeda;
 import com.cofrinhofinance.patrimonio.PatrimonioDtos.ContaResumo;
 import com.cofrinhofinance.patrimonio.PatrimonioDtos.Evolucao;
 import com.cofrinhofinance.patrimonio.PatrimonioDtos.ItemRendimento;
@@ -41,7 +45,7 @@ import com.cofrinhofinance.patrimonio.PatrimonioDtos.Vencimento;
 
 /**
  * Patrimônio de cada pessoa: contas (sem cartões, que são dívida) + investimentos,
- * em reais e em euros, com a reserva de emergência, a evolução mês a mês e o
+ * cada moeda separada (com a soma em reais pela cotação do app), com a reserva de emergência, a evolução mês a mês e o
  * rendimento comparado com o CDI e o IPCA.
  */
 @Service
@@ -57,15 +61,17 @@ public class PatrimonioService {
     private final AccountRepository accounts;
     private final OwnerRepository owners;
     private final Indices indices;
+    private final Cambio cambio;
     private final JdbcClient jdbc;
     private final Clock clock;
 
     PatrimonioService(InvestimentoService investimentos, AccountRepository accounts, OwnerRepository owners,
-                      Indices indices, JdbcClient jdbc, Clock clock) {
+                      Indices indices, Cambio cambio, JdbcClient jdbc, Clock clock) {
         this.investimentos = investimentos;
         this.accounts = accounts;
         this.owners = owners;
         this.indices = indices;
+        this.cambio = cambio;
         this.jdbc = jdbc;
         this.clock = clock;
     }
@@ -76,37 +82,41 @@ public class PatrimonioService {
     public Resumo resumo(Long ownerId) {
         LocalDate hoje = LocalDate.now(clock);
         YearMonth mes = YearMonth.from(hoje);
-        Cotacao cotacao = indices.euro(hoje).orElse(null);
-        BigDecimal cot = cotacao == null ? null : cotacao.valor();
+        Cotacoes cot = cambio.atuais();
         List<Investimento> inv = investimentos.doDono(ownerId);
         fotografar(ownerId, mes, inv);
 
         List<ContaResumo> contas = contas(ownerId, hoje);
         Map<Moeda, BigDecimal> contasPorMoeda = somaContas(contas);
         Map<Moeda, BigDecimal> investido = somaInvestido(inv);
-        BigDecimal brl = contasPorMoeda.get(Moeda.BRL).add(investido.get(Moeda.BRL));
-        BigDecimal eur = contasPorMoeda.get(Moeda.EUR).add(investido.get(Moeda.EUR));
-        BigDecimal eurEmBrl = emBrl(eur, Moeda.EUR, cot);
-        BigDecimal total = brl.add(eurEmBrl == null ? BigDecimal.ZERO : eurEmBrl);
+        BigDecimal total = emReais(soma(contasPorMoeda, investido), cot.reaisPor());
 
         // variação no mês: contra o fim do mês passado (com a cotação daquele dia)
         BigDecimal variacao = null;
+        Map<Moeda, BigDecimal> antesPorMoeda = null;
         YearMonth anterior = mes.minusMonths(1);
         Optional<Map<Moeda, BigDecimal>> fotoAnterior = foto(ownerId, anterior);
         if (fotoAnterior.isPresent() || inv.isEmpty()) {
             LocalDate fim = anterior.atEndOfMonth();
-            Map<Moeda, BigDecimal> c = contasEm(ownerId, fim);
-            Map<Moeda, BigDecimal> i = fotoAnterior.orElseGet(PatrimonioService::zerado);
-            var naquele = indices.euroDesde(fim).floorEntry(fim);
-            BigDecimal cotFim = naquele == null ? cot : naquele.getValue();
-            BigDecimal antes = c.get(Moeda.BRL).add(i.get(Moeda.BRL))
-                    .add(orZero(emBrl(c.get(Moeda.EUR).add(i.get(Moeda.EUR)), Moeda.EUR, cotFim)));
-            variacao = total.subtract(antes);
+            antesPorMoeda = soma(contasEm(ownerId, fim), fotoAnterior.orElseGet(PatrimonioService::zerado));
+            variacao = total.subtract(emReais(antesPorMoeda, cotacoesEm(fim, cot.reaisPor())));
         }
 
-        return new Resumo(total, brl, eur, eurEmBrl, cotacao, contasPorMoeda.get(Moeda.BRL),
-                contasPorMoeda.get(Moeda.EUR), investido.get(Moeda.BRL), investido.get(Moeda.EUR), variacao, contas,
-                porTipo(inv, cot), reserva(ownerId, hoje, contas, inv, cot), vencimentos(inv, hoje));
+        List<PorMoeda> porMoeda = new ArrayList<>();
+        Set<Moeda> tem = EnumSet.noneOf(Moeda.class);
+        contas.forEach(c -> tem.add(c.moeda()));
+        inv.forEach(i -> tem.add(i.getMoeda()));
+        for (Moeda m : Moeda.values()) {
+            if (!tem.contains(m)) {
+                continue;
+            }
+            BigDecimal t = contasPorMoeda.get(m).add(investido.get(m));
+            porMoeda.add(new PorMoeda(m, contasPorMoeda.get(m), investido.get(m), t, cot.emReais(t, m).orElse(null),
+                    antesPorMoeda == null ? null : t.subtract(antesPorMoeda.get(m))));
+        }
+
+        return new Resumo(total, porMoeda, cot, variacao, contas, porTipo(inv, cot),
+                reserva(ownerId, hoje, contas, inv, cot), vencimentos(inv, hoje));
     }
 
     /** Troca o que entra na reserva e a meta. */
@@ -127,23 +137,23 @@ public class PatrimonioService {
     }
 
     private Reserva reserva(Long ownerId, LocalDate hoje, List<ContaResumo> contas, List<Investimento> inv,
-                            BigDecimal cot) {
+                            Cotacoes cot) {
         BigDecimal valor = BigDecimal.ZERO;
         int itens = 0;
         for (ContaResumo c : contas) {
             if (c.reserva()) {
-                valor = valor.add(orZero(emBrl(c.saldo(), c.moeda(), cot)));
+                valor = valor.add(cot.emReais(c.saldo(), c.moeda()).orElse(BigDecimal.ZERO));
                 itens++;
             }
         }
         for (Investimento i : inv) {
             if (i.isReserva()) {
-                valor = valor.add(orZero(emBrl(i.getValor(), i.getMoeda(), cot)));
+                valor = valor.add(cot.emReais(i.getValor(), i.getMoeda()).orElse(BigDecimal.ZERO));
                 itens++;
             }
         }
         int meta = owners.findById(ownerId).orElseThrow().getReservaMetaMeses();
-        Gasto gasto = gastoMensal(ownerId, hoje, cot);
+        Gasto gasto = gastoMensal(ownerId, hoje, cot.reaisPor());
         Double meses = gasto.media() == null || gasto.media().signum() <= 0 ? null
                 : Math.round(valor.doubleValue() / gasto.media().doubleValue() * 10) / 10.0;
         return new Reserva(valor, gasto.media(), gasto.meses(), meses, meta, itens);
@@ -156,7 +166,7 @@ public class PatrimonioService {
      * Média de gastos por mês (em reais) nos últimos meses completos, até 6. Fica de fora
      * o que não é gasto de verdade: transferências (inclusive pagar a fatura) e ocultos.
      */
-    Gasto gastoMensal(Long ownerId, LocalDate hoje, BigDecimal cot) {
+    Gasto gastoMensal(Long ownerId, LocalDate hoje, Map<Moeda, BigDecimal> cot) {
         LocalDate primeiro = jdbc.sql("select min(data) from transactions where owner_id = ?").param(ownerId)
                 .query(LocalDate.class).optional().orElse(null);
         if (primeiro == null) {
@@ -178,11 +188,11 @@ public class PatrimonioService {
                 group by a.moeda
                 """).param(ownerId).param(de.atDay(1)).param(ate.atEndOfMonth())
                 .query((rs, n) -> soma.put(Moeda.valueOf(rs.getString(1)), rs.getBigDecimal(2))).list();
-        BigDecimal total = soma.get(Moeda.BRL).add(orZero(emBrl(soma.get(Moeda.EUR), Moeda.EUR, cot)));
+        BigDecimal total = emReais(soma, cot);
         return new Gasto(total.divide(BigDecimal.valueOf(meses), 2, RoundingMode.HALF_UP), meses);
     }
 
-    private static List<PorTipo> porTipo(List<Investimento> inv, BigDecimal cot) {
+    private static List<PorTipo> porTipo(List<Investimento> inv, Cotacoes cot) {
         record Chave(TipoInvestimento tipo, Moeda moeda) {
         }
         Map<Chave, BigDecimal> soma = new LinkedHashMap<>();
@@ -194,7 +204,7 @@ public class PatrimonioService {
         }
         return soma.entrySet().stream()
                 .map(e -> new PorTipo(e.getKey().tipo(), e.getKey().tipo().rotulo(), e.getKey().moeda(), e.getValue(),
-                        emBrl(e.getValue(), e.getKey().moeda(), cot), qtd.get(e.getKey())))
+                        cot.emReais(e.getValue(), e.getKey().moeda()).orElse(null), qtd.get(e.getKey())))
                 .sorted(Comparator.comparing((PorTipo p) -> p.emBrl() == null ? p.valor() : p.emBrl()).reversed())
                 .toList();
     }
@@ -218,28 +228,29 @@ public class PatrimonioService {
         fotografar(ownerId, atual, inv);
 
         Map<YearMonth, Map<Moeda, BigDecimal>> fotos = new HashMap<>();
-        jdbc.sql("select mes, investido_brl, investido_eur from patrimonio_mensal where owner_id = ? and mes >= ?")
+        jdbc.sql("select mes, investido_brl, investido_eur, investido_usd from patrimonio_mensal where owner_id = ? and mes >= ?")
                 .param(ownerId).param(inicio.atDay(1))
                 .query((rs, n) -> fotos.put(YearMonth.from(rs.getDate(1).toLocalDate()),
-                        moedas(rs.getBigDecimal(2), rs.getBigDecimal(3))))
+                        moedas(rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getBigDecimal(4))))
                 .list();
         YearMonth desde = jdbc.sql("select min(mes) from patrimonio_mensal where owner_id = ?").param(ownerId)
                 .query(LocalDate.class).optional().map(YearMonth::from).orElse(null);
-        NavigableMap<LocalDate, BigDecimal> euro = indices.euroDesde(inicio.atDay(1));
-        BigDecimal cotHoje = euro.isEmpty() ? null : euro.lastEntry().getValue();
+        Map<Moeda, BigDecimal> hojeCot = cambio.atuais().reaisPor();
+        Map<Moeda, NavigableMap<LocalDate, BigDecimal>> historico = new EnumMap<>(Moeda.class);
+        for (Moeda m : Moeda.values()) {
+            historico.put(m, indices.desde(m, inicio.atDay(1)));
+        }
 
         List<PontoEvolucao> pontos = new ArrayList<>();
         for (YearMonth m = inicio; !m.isAfter(atual); m = m.plusMonths(1)) {
             LocalDate data = m.equals(atual) ? hoje : m.atEndOfMonth();
             Map<Moeda, BigDecimal> c = contasEm(ownerId, data);
             Map<Moeda, BigDecimal> i = m.equals(atual) ? somaInvestido(inv) : fotos.get(m);
-            BigDecimal cot = euro.floorEntry(data) == null ? cotHoje : euro.floorEntry(data).getValue();
-            BigDecimal contasEmBrl = c.get(Moeda.BRL).add(orZero(emBrl(c.get(Moeda.EUR), Moeda.EUR, cot)));
-            BigDecimal investidoEmBrl = i == null ? null
-                    : i.get(Moeda.BRL).add(orZero(emBrl(i.get(Moeda.EUR), Moeda.EUR, cot)));
-            pontos.add(new PontoEvolucao(m, c.get(Moeda.BRL), c.get(Moeda.EUR),
-                    i == null ? null : i.get(Moeda.BRL), i == null ? null : i.get(Moeda.EUR), cot, contasEmBrl,
-                    investidoEmBrl, contasEmBrl.add(orZero(investidoEmBrl))));
+            Map<Moeda, BigDecimal> cot = m.equals(atual) ? hojeCot : cotacoesEm(historico, data, hojeCot);
+            BigDecimal contasEmBrl = emReais(c, cot);
+            BigDecimal investidoEmBrl = i == null ? null : emReais(i, cot);
+            pontos.add(new PontoEvolucao(m, c, i, cot, contasEmBrl, investidoEmBrl,
+                    contasEmBrl.add(orZero(investidoEmBrl))));
         }
         return new Evolucao(pontos, desde);
     }
@@ -257,12 +268,13 @@ public class PatrimonioService {
         }
         Map<Moeda, BigDecimal> soma = somaInvestido(inv);
         jdbc.sql("""
-                insert into patrimonio_mensal (owner_id, mes, investido_brl, investido_eur, atualizado_em)
-                values (?, ?, ?, ?, now())
+                insert into patrimonio_mensal (owner_id, mes, investido_brl, investido_eur, investido_usd, atualizado_em)
+                values (?, ?, ?, ?, ?, now())
                 on conflict (owner_id, mes) do update
                   set investido_brl = excluded.investido_brl, investido_eur = excluded.investido_eur,
-                      atualizado_em = now()
+                      investido_usd = excluded.investido_usd, atualizado_em = now()
                 """).param(ownerId).param(mes.atDay(1)).param(soma.get(Moeda.BRL)).param(soma.get(Moeda.EUR))
+                .param(soma.get(Moeda.USD))
                 .update();
     }
 
@@ -282,7 +294,7 @@ public class PatrimonioService {
         List<Investimento> comparaveis = inv.stream()
                 .filter(i -> i.getMoeda() == Moeda.BRL && i.getValorAplicado() != null && i.getDataAplicacao() != null)
                 .toList();
-        int emEuro = (int) inv.stream().filter(i -> i.getMoeda() == Moeda.EUR).count();
+        int emOutraMoeda = (int) inv.stream().filter(i -> i.getMoeda() != Moeda.BRL).count();
         int semDados = (int) inv.stream().filter(i -> i.getMoeda() == Moeda.BRL).count() - comparaveis.size();
 
         YearMonth maisAntigo = comparaveis.stream().map(i -> YearMonth.from(i.getDataAplicacao()))
@@ -326,7 +338,7 @@ public class PatrimonioService {
                 tem ? Rendimentos.percentual(seFosseCdi / base) : null,
                 tem ? Rendimentos.percentual(seFosseIpca / base) : null,
                 tem ? BigDecimal.valueOf(seFosseCdi).setScale(2, RoundingMode.HALF_UP) : null,
-                ipcaAte, itens, semDados, emEuro, pontos);
+                ipcaAte, itens, semDados, emOutraMoeda, pontos);
     }
 
     // ----------------------------------------------------------------- apoio
@@ -350,9 +362,9 @@ public class PatrimonioService {
     }
 
     private Optional<Map<Moeda, BigDecimal>> foto(Long ownerId, YearMonth mes) {
-        return jdbc.sql("select investido_brl, investido_eur from patrimonio_mensal where owner_id = ? and mes = ?")
+        return jdbc.sql("select investido_brl, investido_eur, investido_usd from patrimonio_mensal where owner_id = ? and mes = ?")
                 .param(ownerId).param(mes.atDay(1))
-                .query((rs, n) -> moedas(rs.getBigDecimal(1), rs.getBigDecimal(2))).optional();
+                .query((rs, n) -> moedas(rs.getBigDecimal(1), rs.getBigDecimal(2), rs.getBigDecimal(3))).optional();
     }
 
     private static Map<Moeda, BigDecimal> somaContas(List<ContaResumo> contas) {
@@ -367,23 +379,62 @@ public class PatrimonioService {
         return m;
     }
 
-    private static Map<Moeda, BigDecimal> moedas(BigDecimal brl, BigDecimal eur) {
+    private static Map<Moeda, BigDecimal> moedas(BigDecimal brl, BigDecimal eur, BigDecimal usd) {
         Map<Moeda, BigDecimal> m = new EnumMap<>(Moeda.class);
         m.put(Moeda.BRL, brl);
         m.put(Moeda.EUR, eur);
+        m.put(Moeda.USD, usd);
         return m;
     }
 
     private static Map<Moeda, BigDecimal> zerado() {
-        return moedas(BigDecimal.ZERO.setScale(2), BigDecimal.ZERO.setScale(2));
+        BigDecimal z = BigDecimal.ZERO.setScale(2);
+        return moedas(z, z, z);
     }
 
-    /** Valor em reais; euro sem cotação: null. */
-    static BigDecimal emBrl(BigDecimal valor, Moeda moeda, BigDecimal cotacao) {
-        if (moeda == Moeda.BRL) {
-            return valor;
+    private static Map<Moeda, BigDecimal> soma(Map<Moeda, BigDecimal> a, Map<Moeda, BigDecimal> b) {
+        Map<Moeda, BigDecimal> m = new EnumMap<>(a);
+        b.forEach((k, v) -> m.merge(k, v, BigDecimal::add));
+        return m;
+    }
+
+    /** Soma tudo em reais; moeda sem cotação fica de fora (nunca entra crua na soma). */
+    static BigDecimal emReais(Map<Moeda, BigDecimal> valores, Map<Moeda, BigDecimal> reaisPor) {
+        BigDecimal t = BigDecimal.ZERO.setScale(2);
+        for (Map.Entry<Moeda, BigDecimal> e : valores.entrySet()) {
+            if (e.getKey() == Moeda.BRL) {
+                t = t.add(e.getValue());
+            } else if (reaisPor.get(e.getKey()) != null) {
+                t = t.add(e.getValue().multiply(reaisPor.get(e.getKey())).setScale(2, RoundingMode.HALF_UP));
+            }
         }
-        return cotacao == null ? null : valor.multiply(cotacao).setScale(2, RoundingMode.HALF_UP);
+        return t;
+    }
+
+    /** A PTAX de cada moeda naquela data (a última antes dela); sem histórico, a de hoje. */
+    private Map<Moeda, BigDecimal> cotacoesEm(LocalDate data, Map<Moeda, BigDecimal> hoje) {
+        Map<Moeda, NavigableMap<LocalDate, BigDecimal>> historico = new EnumMap<>(Moeda.class);
+        for (Moeda m : Moeda.values()) {
+            historico.put(m, indices.desde(m, data));
+        }
+        return cotacoesEm(historico, data, hoje);
+    }
+
+    private static Map<Moeda, BigDecimal> cotacoesEm(Map<Moeda, NavigableMap<LocalDate, BigDecimal>> historico,
+                                                     LocalDate data, Map<Moeda, BigDecimal> hoje) {
+        Map<Moeda, BigDecimal> m = new EnumMap<>(Moeda.class);
+        m.put(Moeda.BRL, BigDecimal.ONE);
+        for (Moeda moeda : Moeda.values()) {
+            if (moeda == Moeda.BRL) {
+                continue;
+            }
+            Map.Entry<LocalDate, BigDecimal> e = historico.get(moeda).floorEntry(data);
+            BigDecimal v = e != null ? e.getValue() : hoje.get(moeda);
+            if (v != null) {
+                m.put(moeda, v);
+            }
+        }
+        return m;
     }
 
     private static BigDecimal orZero(BigDecimal v) {

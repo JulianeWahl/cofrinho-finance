@@ -5,7 +5,7 @@ import { listaDeNomes, resultadoDaBusca } from './assinaturas'
 import { resumoDaConta } from './compromissos'
 import { patrimonio, totalsByCurrency } from './patrimonio'
 
-const rates = { date: '2026-12-16', rates: { EUR: 1, BRL: 6, USD: 1.2 } }
+const rates = { date: '2026-12-16', fonte: 'PTAX' as const, rates: { BRL: 1, EUR: 6, USD: 5 } }
 
 describe('patrimônio', () => {
   const contas = [

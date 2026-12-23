@@ -1,7 +1,18 @@
 // Tipos espelhando os DTOs do backend.
 
-export type Moeda = 'BRL' | 'EUR'
-export type DisplayCurrency = 'BRL' | 'EUR' | 'USD'
+export type Moeda = 'BRL' | 'EUR' | 'USD'
+/** Moeda para onde um valor é convertido na tela (só exibição). */
+export type DisplayCurrency = Moeda
+/** "Exibir em": cada valor na moeda da sua conta, ou tudo convertido para uma moeda. */
+export type Exibir = 'SEPARADAS' | Moeda
+
+/** A cotação do app inteiro (GET /api/cotacoes): PTAX do Banco Central, ou o BCE como reserva. */
+export interface Cotacoes {
+  fonte: 'PTAX' | 'BCE'
+  data: string
+  /** reais por unidade de cada moeda (BRL = 1); moeda sem cotação fica de fora */
+  reaisPor: Partial<Record<Moeda, number>>
+}
 export type Tipo = 'DESPESA' | 'RECEITA'
 
 export interface Owner {
@@ -83,6 +94,8 @@ export interface Category {
 export interface ScopeParams {
   accountId?: number
   moeda?: Moeda
+  /** converte tudo para esta moeda no servidor (pela cotação do app) antes de somar */
+  exibir?: Moeda
 }
 
 export type Origem = 'MANUAL' | 'TELEGRAM' | 'OFX' | 'PLUGGY'
@@ -530,22 +543,24 @@ export interface InvestimentoRequest {
   taxa: string | null
 }
 
-export interface Cotacao {
-  /** reais por euro (PTAX) */
-  valor: number
-  data: string
+
+export interface PatrimonioPorMoeda {
+  moeda: Moeda
+  contas: number
+  investido: number
+  total: number
+  /** o total desta moeda em reais (null sem cotação) */
+  emBrl: number | null
+  /** quanto esta moeda mudou no mês, na própria moeda (null sem histórico) */
+  variacaoMes: number | null
 }
 
 export interface PatrimonioResumo {
+  /** tudo em reais pela cotação do app (moeda sem cotação fica de fora) */
   totalBrl: number
-  brl: number
-  eur: number
-  eurEmBrl: number | null
-  cotacao: Cotacao | null
-  contasBrl: number
-  contasEur: number
-  investidoBrl: number
-  investidoEur: number
+  /** cada moeda separada, sem conversão (só as moedas que você tem) */
+  porMoeda: PatrimonioPorMoeda[]
+  cotacoes: Cotacoes
   variacaoMes: number | null
   contas: { id: number; nome: string; moeda: Moeda; saldo: number; reserva: boolean }[]
   porTipo: { tipo: TipoInvestimento; rotulo: string; moeda: Moeda; valor: number; emBrl: number | null; quantidade: number }[]
@@ -562,11 +577,11 @@ export interface PatrimonioResumo {
 
 export interface PontoEvolucao {
   mes: string
-  contasBrl: number
-  contasEur: number
-  investidoBrl: number | null
-  investidoEur: number | null
-  cotacao: number | null
+  contas: Partial<Record<Moeda, number>>
+  /** null antes de haver fotografia dos investimentos */
+  investido: Partial<Record<Moeda, number>> | null
+  /** reais por unidade de cada moeda no fim do mês (PTAX) */
+  cotacoes: Partial<Record<Moeda, number>>
   contasEmBrl: number
   investidoEmBrl: number | null
   totalBrl: number
@@ -597,7 +612,8 @@ export interface RendimentoPatrimonio {
     ipca: number
   }[]
   semDados: number
-  emEuro: number
+  /** aplicado em investimentos fora do real (não entra na comparação com CDI/IPCA) */
+  emOutraMoeda: number
   indices: { mes: string; cdi: number; ipca: number | null }[]
 }
 

@@ -188,11 +188,7 @@ public class InvestimentoService {
         if (codigo == null) {
             return Moeda.BRL; // a Pluggy é brasileira: sem moeda, é real
         }
-        try {
-            return Moeda.valueOf(codigo.strip().toUpperCase(java.util.Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            return null; // moeda que o cofrinho não acompanha: fica de fora
-        }
+        return Moeda.de(codigo).orElse(null); // moeda que o cofrinho não acompanha: fica de fora
     }
 
     private static BigDecimal dinheiro(BigDecimal v) {

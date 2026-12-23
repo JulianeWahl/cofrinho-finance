@@ -181,7 +181,19 @@ public class OpenFinanceService {
             if (conta.getAccount() == null) {
                 continue;
             }
-            List<ExtratoLinha> linhas = pluggy.transactions(conta.getPluggyAccountId(), de, hoje).stream()
+            String moedaDaConta = conta.getAccount().getMoeda().name();
+            List<PluggyApi.Transaction> vindas = pluggy.transactions(conta.getPluggyAccountId(), de, hoje);
+            // lançamento em outra moeda nunca é convertido sem você ver: fica de fora, com aviso
+            long outraMoeda = vindas.stream()
+                    .filter(t -> t.moeda() != null && !t.moeda().equalsIgnoreCase(moedaDaConta)).count();
+            if (outraMoeda > 0) {
+                avisos.add(outraMoeda + (outraMoeda == 1 ? " lançamento de \"" : " lançamentos de \"") + conta.getNome()
+                        + (outraMoeda == 1 ? "\" veio" : "\" vieram") + " em outra moeda (a conta é em " + moedaDaConta
+                        + ") e " + (outraMoeda == 1 ? "ficou" : "ficaram")
+                        + " de fora, sem conversão. Se quiser, lance à mão com o valor em " + moedaDaConta + ".");
+            }
+            List<ExtratoLinha> linhas = vindas.stream()
+                    .filter(t -> t.moeda() == null || t.moeda().equalsIgnoreCase(moedaDaConta))
                     .map(OpenFinanceService::linha).filter(java.util.Objects::nonNull).toList();
             ImportService.Automatica r = importador.importarAutomatico(ownerId, conta.getAccount(), linhas, Origem.PLUGGY);
             total += r.importadas();

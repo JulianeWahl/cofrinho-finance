@@ -16,11 +16,14 @@ import {
   EmptyState,
   IconButton,
   Money,
+  MoneyList,
   PageHeader,
   Progress,
   QueryState,
   Skeleton,
 } from '../components/ui'
+import { useScope } from '../app/scope'
+import { somaPorMoeda, useConversor } from '../lib/fx'
 import { formatDate } from '../lib/money'
 import { monthLabel } from '../lib/month'
 import { href } from '../lib/router'
@@ -153,32 +156,37 @@ function Carregando() {
   )
 }
 
-/** Somas por moeda: o que já está guardado e quanto guardar por mês para cumprir os prazos. */
+/**
+ * Somas por moeda: o que já está guardado e quanto guardar por mês para cumprir os prazos.
+ * Moedas nunca se misturam; com "Tudo em", tudo convertido pela cotação do app.
+ */
 function Resumo({ potes }: { potes: Pote[] }) {
-  const moedas = (['BRL', 'EUR'] as const).filter((m) => potes.some((p) => p.moeda === m))
-  const soma = (f: (p: Pote) => number) => moedas.map((m) => ({ m, v: potes.filter((p) => p.moeda === m).reduce((s, p) => s + f(p), 0) }))
-  const valores = (lista: { m: string; v: number }[]) =>
-    lista.map(({ m, v }, i) => (
-      <span key={m}>
-        {i > 0 && <span className="mx-2 text-text-subtle">+</span>}
-        <Money value={v} currency={m} />
-      </span>
-    ))
-  const porMes = soma((p) => (p.situacao === 'GUARDAR' ? (p.porMes ?? 0) : 0)).filter((x) => x.v > 0)
+  const { display } = useScope()
+  const conv = useConversor(display)
+  const guardado = somaPorMoeda(potes.map((p) => ({ valor: p.guardado, moeda: p.moeda })), conv)
+  const porMes = somaPorMoeda(
+    potes.filter((p) => p.situacao === 'GUARDAR' && (p.porMes ?? 0) > 0).map((p) => ({ valor: p.porMes ?? 0, moeda: p.moeda })),
+    conv,
+  )
   return (
     <Card padding="sm">
       <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
         <div>
           <dt className="text-caption text-text-muted">Guardado nos potes</dt>
-          <dd className="text-h2 tabular-nums">{valores(soma((p) => p.guardado))}</dd>
+          <dd className="text-h2 tabular-nums">
+            <MoneyList totais={guardado} />
+          </dd>
         </div>
         <div>
           <dt className="text-caption text-text-muted">Para guardar por mês, somando os potes</dt>
           <dd className="text-h2 tabular-nums">
-            {porMes.length > 0 ? valores(porMes) : <span className="text-text-muted">nada com prazo</span>}
+            {porMes.length > 0 ? <MoneyList totais={porMes} /> : <span className="text-text-muted">nada com prazo</span>}
           </dd>
         </div>
       </dl>
+      {display && potes.some((p) => p.moeda !== display) && (
+        <p className="mt-2 text-caption text-text-muted">Somas em {display}, convertidas pela cotação do app. Cada pote continua na sua moeda.</p>
+      )}
     </Card>
   )
 }
@@ -204,7 +212,7 @@ function PoteCard({
         <div className="min-w-0 flex-1">
           <h2 className="text-title break-words">{p.nome}</h2>
           <p className="text-caption text-text-muted">
-            {reserva ? 'acompanha o Patrimônio' : p.moeda === 'EUR' ? 'em euro' : 'em reais'}
+            {reserva ? 'acompanha o Patrimônio' : p.moeda === 'EUR' ? 'em euro' : p.moeda === 'USD' ? 'em dólar' : 'em reais'}
           </p>
         </div>
         <IconButton icon={IconPencil} size="sm" label={`Editar ${p.nome}`} onClick={onEditar} />

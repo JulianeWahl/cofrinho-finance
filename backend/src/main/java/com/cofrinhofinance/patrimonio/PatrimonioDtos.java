@@ -4,10 +4,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.cofrinhofinance.common.Moeda;
-import com.cofrinhofinance.patrimonio.Indices.Cotacao;
+import com.cofrinhofinance.cambio.Cambio;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -21,14 +22,22 @@ public final class PatrimonioDtos {
     /**
      * Tudo o que é seu: contas (sem cartões, que são dívida) e investimentos.
      *
-     * @param totalBrl    tudo em reais, com o euro pela cotação (sem cotação: só a parte em reais)
-     * @param eurEmBrl    a parte em euro convertida (null sem cotação)
-     * @param variacaoMes quanto o total mudou desde o fim do mês passado (null sem histórico)
+     * @param totalBrl    tudo em reais pela cotação do app (moeda sem cotação fica de fora da soma)
+     * @param porMoeda    cada moeda separada, sem conversão (só as moedas que você tem)
+     * @param cotacoes    a cotação usada (a mesma de todas as telas)
+     * @param variacaoMes quanto o total em reais mudou desde o fim do mês passado (null sem histórico)
      */
-    public record Resumo(BigDecimal totalBrl, BigDecimal brl, BigDecimal eur, BigDecimal eurEmBrl, Cotacao cotacao,
-            BigDecimal contasBrl, BigDecimal contasEur, BigDecimal investidoBrl, BigDecimal investidoEur,
+    public record Resumo(BigDecimal totalBrl, List<PorMoeda> porMoeda, Cambio.Cotacoes cotacoes,
             BigDecimal variacaoMes, List<ContaResumo> contas, List<PorTipo> porTipo, Reserva reserva,
             List<Vencimento> vencimentos) {
+    }
+
+    /**
+     * @param emBrl       o total desta moeda em reais (null sem cotação)
+     * @param variacaoMes quanto esta moeda mudou no mês, na própria moeda (null sem histórico)
+     */
+    public record PorMoeda(Moeda moeda, BigDecimal contas, BigDecimal investido, BigDecimal total,
+            BigDecimal emBrl, BigDecimal variacaoMes) {
     }
 
     public record ContaResumo(Long id, String nome, Moeda moeda, BigDecimal saldo, boolean reserva) {
@@ -54,14 +63,13 @@ public final class PatrimonioDtos {
     }
 
     /**
-     * Um ponto da evolução (fim do mês; o mês atual é hoje).
+     * Um ponto da evolução (fim do mês; o mês atual é hoje), com cada moeda separada.
      *
-     * @param investidoBrl null nos meses antes de o cofrinho acompanhar os investimentos
-     * @param cotacao      reais por euro usados naquele mês
+     * @param investido null nos meses antes de o cofrinho acompanhar os investimentos
+     * @param cotacoes  reais por unidade de cada moeda naquele mês (PTAX)
      */
-    public record PontoEvolucao(YearMonth mes, BigDecimal contasBrl, BigDecimal contasEur, BigDecimal investidoBrl,
-            BigDecimal investidoEur, BigDecimal cotacao, BigDecimal contasEmBrl, BigDecimal investidoEmBrl,
-            BigDecimal totalBrl) {
+    public record PontoEvolucao(YearMonth mes, Map<Moeda, BigDecimal> contas, Map<Moeda, BigDecimal> investido,
+            Map<Moeda, BigDecimal> cotacoes, BigDecimal contasEmBrl, BigDecimal investidoEmBrl, BigDecimal totalBrl) {
     }
 
     public record Evolucao(List<PontoEvolucao> meses, YearMonth investimentosDesde) {
@@ -74,11 +82,11 @@ public final class PatrimonioDtos {
      * @param seFosseCdi  quanto o total aplicado valeria hoje rendendo 100% do CDI
      * @param ipcaAte     último mês do IPCA já publicado
      * @param semDados    investimentos em reais sem valor aplicado ou data (ficam de fora)
-     * @param emEuro      investimentos em euro (ficam de fora: CDI e IPCA são do real)
+     * @param emOutraMoeda investimentos em outra moeda (ficam de fora: CDI e IPCA são do real)
      * @param indices     CDI e IPCA acumulados nos últimos 12 meses, mês a mês
      */
     public record Rendimento(BigDecimal aplicado, BigDecimal valor, Double carteira, Double cdi, Double ipca,
-            BigDecimal seFosseCdi, YearMonth ipcaAte, List<ItemRendimento> itens, int semDados, int emEuro,
+            BigDecimal seFosseCdi, YearMonth ipcaAte, List<ItemRendimento> itens, int semDados, int emOutraMoeda,
             List<PontoIndice> indices) {
     }
 

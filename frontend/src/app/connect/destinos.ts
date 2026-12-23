@@ -28,6 +28,8 @@ export function sugerirDestinos(contas: ContaBanco[], banco: string, accounts: A
       usadas.add(conta.accountId)
       return `conta:${conta.accountId}` as const
     }
+    // moeda que o cofrinho não acompanha: começa em "não importar" (a tela explica)
+    if (moedaDe(conta) === null) return 'pular'
     const achada = accounts.find(
       (a) =>
         !usadas.has(a.id) &&
@@ -49,6 +51,12 @@ export function nomeNovo(conta: ContaBanco, banco: string): string {
   return n.slice(0, 60)
 }
 
-export function moedaDe(conta: ContaBanco): Moeda {
-  return conta.moeda === 'EUR' ? 'EUR' : 'BRL'
+/**
+ * Moeda da conta nova, a mesma que o banco informa. Sem informação, reais; moeda que o
+ * cofrinho não acompanha (ex.: GBP): null, e a tela avisa em vez de criar em outra moeda.
+ */
+export function moedaDe(conta: ContaBanco): Moeda | null {
+  if (!conta.moeda) return 'BRL'
+  const m = conta.moeda.toUpperCase()
+  return m === 'BRL' || m === 'EUR' || m === 'USD' ? m : null
 }

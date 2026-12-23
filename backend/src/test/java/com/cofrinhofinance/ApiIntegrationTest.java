@@ -81,7 +81,7 @@ class ApiIntegrationTest {
     @Test
     void recusaMoedaNaoSuportada() throws Exception {
         postJson("/api/accounts", """
-                {"nome": "Conta USD", "moeda": "USD"}""")
+                {"nome": "Conta em libra", "moeda": "GBP"}""")
                 .andExpect(status().isBadRequest());
     }
 

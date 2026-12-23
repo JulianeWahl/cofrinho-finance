@@ -26,7 +26,9 @@ public interface BcbApi {
         /** IPCA, variação no mês, em %. */
         IPCA(433, true),
         /** Euro, PTAX de venda, em reais por euro (dias úteis). */
-        EUR(21619, false);
+        EUR(21619, false),
+        /** Dólar, PTAX de venda, em reais por dólar (dias úteis). */
+        USD(1, false);
 
         private final int codigo;
         private final boolean mensal;
@@ -42,6 +44,15 @@ public interface BcbApi {
 
         public boolean mensal() {
             return mensal;
+        }
+
+        /** A série de câmbio da moeda (reais por unidade); real não tem. */
+        public static java.util.Optional<Serie> cambio(com.cofrinhofinance.common.Moeda moeda) {
+            return switch (moeda) {
+                case BRL -> java.util.Optional.empty();
+                case EUR -> java.util.Optional.of(EUR);
+                case USD -> java.util.Optional.of(USD);
+            };
         }
     }
 }

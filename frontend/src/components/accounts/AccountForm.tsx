@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { useApiMutation } from '../../api/hooks'
 import type { Account, Moeda, TipoConta } from '../../api/types'
+import { sugerirMoeda } from '../../lib/moedaSugerida'
 import { parseMoney } from '../../lib/money'
 import { DialogForm, Field, inputClass, Segmented, TextInput } from '../ui'
 import { TIPO_NOME } from './tipos'
@@ -11,6 +12,7 @@ import { TIPO_NOME } from './tipos'
 const ATALHOS: { label: string; nome: string; instituicao: string; tipo: TipoConta; moeda: Moeda }[] = [
   { label: 'Nubank', nome: 'Nubank', instituicao: 'Nu Pagamentos', tipo: 'CORRENTE', moeda: 'BRL' },
   { label: 'Wise (EUR)', nome: 'Wise', instituicao: 'Wise', tipo: 'CORRENTE', moeda: 'EUR' },
+  { label: 'Nomad (USD)', nome: 'Nomad', instituicao: 'Nomad', tipo: 'CORRENTE', moeda: 'USD' },
   { label: 'Poupança', nome: 'Poupança', instituicao: '', tipo: 'POUPANCA', moeda: 'BRL' },
   { label: 'Carteira', nome: 'Carteira', instituicao: '', tipo: 'CARTEIRA', moeda: 'BRL' },
 ]
@@ -33,7 +35,21 @@ export function AccountForm({
   const editar = conta !== undefined
   const [nome, setNome] = useState(conta?.nome ?? '')
   const [instituicao, setInstituicao] = useState(conta?.instituicao ?? '')
-  const [moeda, setMoeda] = useState<Moeda>(conta?.moeda ?? 'BRL')
+  const [moeda, setMoedaEscolhida] = useState<Moeda>(conta?.moeda ?? 'BRL')
+  // a pessoa escolheu a moeda (ou um atalho): a sugestão pelo nome não mexe mais
+  const [moedaTocada, setMoedaTocada] = useState(false)
+  const setMoeda = (m: Moeda) => {
+    setMoedaTocada(true)
+    setMoedaEscolhida(m)
+  }
+  const sugestao = editar ? null : sugerirMoeda(nome, instituicao)
+  const [sugestaoAplicada, setSugestaoAplicada] = useState<string | null>(null)
+  const chaveSugestao = sugestao?.tipo === 'moeda' ? `${sugestao.banco}:${sugestao.moeda}` : null
+  if (!moedaTocada && sugestao?.tipo === 'moeda' && chaveSugestao !== sugestaoAplicada) {
+    // banco brasileiro: já deixa em reais (aparece marcado para confirmar)
+    setSugestaoAplicada(chaveSugestao)
+    setMoedaEscolhida(sugestao.moeda)
+  }
   const [tipo, setTipo] = useState<TipoConta>(conta?.tipo ?? 'CORRENTE')
   const cartao = tipo === 'CARTAO'
   const br = (n: number | null | undefined) => (n == null ? '' : String(cartao ? -n : n).replace('.', ','))
@@ -163,8 +179,19 @@ export function AccountForm({
               options={[
                 { value: 'BRL', label: 'Real (BRL)' },
                 { value: 'EUR', label: 'Euro (EUR)' },
+                { value: 'USD', label: 'Dólar (USD)' },
               ]}
             />
+          )}
+          {sugestao?.tipo === 'perguntar' && !moedaTocada && (
+            <span role="status" className="text-caption text-warning">
+              {sugestao.banco} guarda dinheiro em várias moedas: em qual moeda é esta conta?
+            </span>
+          )}
+          {sugestao?.tipo === 'moeda' && !moedaTocada && moeda === sugestao.moeda && (
+            <span className="text-caption text-text-muted">
+              {sugestao.banco} é um banco brasileiro: deixamos em reais. Confira.
+            </span>
           )}
         </div>
       </div>

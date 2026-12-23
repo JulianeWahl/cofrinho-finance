@@ -43,7 +43,7 @@ class AnalyticsServiceTest {
     void setUp() {
         repo = mock(AnalyticsRepository.class);
         accounts = mock(AccountRepository.class);
-        service = new AnalyticsService(repo, new AccountScopes(accounts, mock(AccountService.class)), clock);
+        service = new AnalyticsService(repo, new AccountScopes(accounts, mock(AccountService.class), mock(com.cofrinhofinance.cambio.Cambio.class)), clock);
         when(repo.netBefore(anyCollection(), any())).thenReturn(BigDecimal.ZERO);
     }
 
