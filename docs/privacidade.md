@@ -69,7 +69,7 @@ As cotações (Banco Central e Banco Central Europeu) são buscadas sem nenhum d
 
 ## Apagar a conta
 
-Ainda não há um botão de apagar a conta no app: peça a quem administra o servidor. Os dias de
+Ainda não há um botão de apagar a conta no app (está nos próximos passos): peça a quem administra o servidor. Os dias de
 uso e os primeiros passos medidos para o painel são apagados junto com a pessoa (em cascata, no
 banco). No registro do admin, uma ação sobre a conta apagada continua mostrando o e-mail que
 estava nela.

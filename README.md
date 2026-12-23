@@ -291,6 +291,10 @@ flowchart LR
 O backend é a única peça que fala com o banco de dados e com os serviços de fora. O schema só muda por migrações Flyway (`backend/src/main/resources/db/migration`).
 Mais detalhes em [docs/api.md](docs/api.md) e [docs/modelo-de-dados.md](docs/modelo-de-dados.md).
 
+## Próximos passos
+
+- **Apagar a própria conta:** a pessoa apaga a conta e todos os dados dela, com confirmação. Até lá, quem administra o servidor faz isso por ela.
+
 ## Créditos
 
 - Mascote, avatares e ilustrações 3D das categorias: feitos para o Cofrinho.
