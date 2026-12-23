@@ -108,3 +108,25 @@ export function FlipCard({
     </div>
   )
 }
+
+/** Texto do cartão vazio: no Panorama, sem nenhum cartão. */
+export const CONVITE_CARTAO = 'Importe a fatura (OFX) ou cadastre seu cartão'
+
+/**
+ * O mesmo cartão preto, parado, para quem ainda não tem cartão: chip, o convite no lugar da
+ * fatura e os traços no lugar do vencimento e do limite. As ações ficam fora dele (botões de verdade).
+ */
+export function CartaoVazio({ size = 22, className = '' }: { size?: number; className?: string }) {
+  return (
+    <div className={`cf-flip cf-flip-vazio ${className}`} data-theme="dark" style={{ fontSize: size }} role="img" aria-label={CONVITE_CARTAO}>
+      <div className="cf-flip-inner">
+        <div className="cf-flip-front">
+          <img className="cf-flip-chip" src={CHIP_PNG} alt="" />
+          <img className="cf-flip-contactless" src={CONTACTLESS_PNG} alt="" />
+          <p className="cf-flip-convite">{CONVITE_CARTAO}</p>
+          <p className="cf-flip-name">SEU CARTÃO</p>
+        </div>
+      </div>
+    </div>
+  )
+}

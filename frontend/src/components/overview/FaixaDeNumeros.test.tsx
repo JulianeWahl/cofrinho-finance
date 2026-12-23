@@ -54,8 +54,8 @@ describe('números do mês', () => {
     expect(screen.getByText(texto('R$\u00a05.000,00'))).toBeTruthy()
     expect(screen.getByText('saiu')).toBeTruthy()
     expect(screen.getByText(texto('R$\u00a03.800,00'))).toBeTruthy()
-    expect(screen.getByText('Sem cartão')).toBeTruthy()
-    expect(screen.getByText('Nenhum cartão neste filtro')).toBeTruthy()
+    expect(screen.queryByText('Sem cartão')).toBeNull()
+    expect(screen.getByText('Importe a fatura (OFX) ou cadastre seu cartão')).toBeTruthy()
   })
 
   it('fluxo negativo leva "−" (a cor nunca vem sozinha)', () => {

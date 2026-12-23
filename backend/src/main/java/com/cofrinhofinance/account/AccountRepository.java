@@ -22,4 +22,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
     @org.springframework.data.jpa.repository.Query("delete from Account a where a.id = :id")
     int apagar(Long id);
+
+    /** Apaga todas as contas do owner. O banco apaga junto lançamentos, parcelamentos e assinaturas (ON DELETE CASCADE). */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @org.springframework.data.jpa.repository.Query("delete from Account a where a.owner.id = :ownerId")
+    int apagarTodasDoOwner(Long ownerId);
 }

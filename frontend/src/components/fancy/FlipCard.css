@@ -216,3 +216,23 @@
 @media (prefers-reduced-motion: reduce) {
   .cf-flip-inner { transition: none; }
 }
+
+/* cartão vazio (ainda sem cartão): mesmo cartão preto, parado, com o convite no lugar da fatura */
+.cf-flip.cf-flip-vazio {
+  cursor: default;
+}
+
+.cf-flip-vazio .cf-flip-front {
+  opacity: 0.92;
+}
+
+.cf-flip p.cf-flip-convite {
+  position: absolute;
+  top: 9.2em;
+  left: 2.6em;
+  right: 2.6em;
+  font-size: 0.55em;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+}

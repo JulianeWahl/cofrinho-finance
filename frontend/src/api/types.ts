@@ -513,6 +513,12 @@ export interface ItemPrevia {
   oculta: boolean
   /** texto inteiro do banco quando a descrição veio cortada em 140 (não é exibido; volta na confirmação) */
   descricaoOriginal: string | null
+  /** por que é transferência ("Pagamento da fatura", "Aplicação ou resgate", "Entre suas contas") */
+  transferencia: string | null
+  /** o outro lado da transferência, já no Cofrinho em outra conta sua (os dois são ligados ao importar) */
+  outroLado: { id: number; accountId: number; accountNome: string; data: string } | null
+  /** parcela lida da descrição ("PARC 03/10"); prevista: o parcelamento já esperava esta parcela */
+  parcela: { numero: number; total: number; base: string; dataCompra: string; prevista: boolean } | null
 }
 
 /** Conta que a importação cria sozinha, na moeda do arquivo (OFX sem conta escolhida). */
@@ -523,6 +529,12 @@ export interface NovaContaImportacao {
   instituicao: string | null
   /** a conta no banco (BANKID:ACCTID); a conta nova fica ligada a ela */
   chaveOfx: string | null
+  /** CARTAO quando o arquivo é uma fatura: aí limite, fechamento e vencimento são pedidos na prévia */
+  tipo: TipoConta | null
+  limite: number | null
+  /** sugeridos pelas datas da fatura */
+  diaFechamento: number | null
+  diaVencimento: number | null
 }
 
 export interface PreviaImportacao {
@@ -554,6 +566,25 @@ export interface ResultadoImportacao {
   importadas: number
   jaExistiam: number
   assinaturasLigadas: number
+  accountId: number | null
+  accountNome: string | null
+  moeda: Moeda | null
+  cartao: boolean
+  /** lançamentos ligados ao outro lado de uma transferência */
+  transferencias: number
+  parcelamentos: number
+  saldoBanco: number | null
+  saldoEm: string | null
+  /** saldo do Cofrinho em saldoEm, depois de importar */
+  saldoCofrinho: number | null
+  /** possíveis assinaturas encontradas depois de importar */
+  assinaturas: Subscription[]
+}
+
+export interface AjusteSaldo {
+  /** valor lançado (positivo = entrou) */
+  ajuste: number
+  saldo: number
 }
 
 // ------------------------------------------------------------ open finance

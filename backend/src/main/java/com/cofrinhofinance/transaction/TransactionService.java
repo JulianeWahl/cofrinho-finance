@@ -122,6 +122,42 @@ public class TransactionService {
         return TransactionResponse.of(t);
     }
 
+    /** Outros lançamentos com a mesma descrição (sem o prefixo do banco) e outra categoria. */
+    public record MesmaDescricao(int quantidade, String categoria) {
+    }
+
+    @Transactional(readOnly = true)
+    public MesmaDescricao mesmaDescricao(Long ownerId, Long id) {
+        Transaction t = require(ownerId, id);
+        return new MesmaDescricao(outrosComAMesmaDescricao(ownerId, t).size(),
+                t.getCategory() == null ? null : t.getCategory().getNome());
+    }
+
+    /**
+     * Aplica a categoria deste lançamento aos outros com a mesma descrição (mesmo tipo, fora de
+     * transferências). As próximas importações já aprendem sozinhas; isto corrige os antigos.
+     */
+    @Transactional
+    public int aplicarCategoriaAosParecidos(Long ownerId, Long id) {
+        Transaction t = require(ownerId, id);
+        List<Transaction> outros = outrosComAMesmaDescricao(ownerId, t);
+        outros.forEach(o -> o.update(o.getAccount(), t.getCategory(), o.getTipo(), o.getValor(), o.getDescricao(),
+                o.getData()));
+        return outros.size();
+    }
+
+    private List<Transaction> outrosComAMesmaDescricao(Long ownerId, Transaction t) {
+        String chave = com.cofrinhofinance.importacao.CategorySuggester.chave(t.getDescricao());
+        if (t.getCategory() == null || t.isTransferencia() || chave.isEmpty()) {
+            return List.of();
+        }
+        return transactions.comDescricao(ownerId, t.getTipo()).stream()
+                .filter(o -> !o.getId().equals(t.getId()) && o.getCategory() != null
+                        && !o.getCategory().getId().equals(t.getCategory().getId())
+                        && chave.equals(com.cofrinhofinance.importacao.CategorySuggester.chave(o.getDescricao())))
+                .toList();
+    }
+
     /** Esconde (ou mostra de novo) a transação nos relatórios; o saldo não muda. */
     @Transactional
     public TransactionResponse setOculta(Long ownerId, Long id, boolean oculta) {

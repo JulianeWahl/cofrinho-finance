@@ -72,8 +72,8 @@ public class Transaction {
     @Column(nullable = false)
     private boolean oculta;
 
-    /** Mesmo UUID nas duas pernas de uma transferência. */
-    @Column(name = "transfer_id", updatable = false)
+    /** Mesmo UUID nas duas pernas de uma transferência. Só muda ao ligar dois lançamentos importados. */
+    @Column(name = "transfer_id")
     private UUID transferId;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -163,6 +163,28 @@ public class Transaction {
 
     public void setDescricaoOriginal(String descricaoOriginal) {
         this.descricaoOriginal = descricaoOriginal;
+    }
+
+    /**
+     * Liga este lançamento ao outro lado da mesma transferência (ex.: o pagamento da fatura na conta
+     * corrente e o pagamento recebido no cartão). Sai dos gastos e das receitas, continua no saldo.
+     */
+    public void ligarTransferencia(UUID transferId) {
+        if (this.transferId != null) {
+            throw new IllegalStateException("já é transferência");
+        }
+        this.transferId = Objects.requireNonNull(transferId);
+        this.oculta = false;
+        this.recurringPayment = null;
+    }
+
+    /** Parcela prevista que acabou de chegar no extrato: passa a ter o valor e o identificador do banco. */
+    public void receberDoExtrato(Origem origem, String idExterno, BigDecimal valor, String descricaoOriginal) {
+        origem(origem, idExterno);
+        this.valor = Objects.requireNonNull(valor);
+        if (descricaoOriginal != null) {
+            this.descricaoOriginal = descricaoOriginal;
+        }
     }
 
     public void setOculta(boolean oculta) {

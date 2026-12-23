@@ -108,4 +108,31 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
               and t.installmentPlan is null and t.descricao is not null and t.data >= :desde
             """)
     List<Object[]> historicoDeCategorias(Long ownerId, LocalDate desde);
+
+    /**
+     * Possível outro lado de uma transferência: em outra conta do owner, do tipo e valor dados,
+     * no período, ainda não ligado a outra transferência e fora de parcelamentos.
+     */
+    @Query("""
+            select t from Transaction t
+            where t.account.owner.id = :ownerId and t.account.id <> :exceto and t.tipo = :tipo and t.valor = :valor
+              and t.data between :de and :ate and t.transferId is null and t.installmentPlan is null
+            order by t.data
+            """)
+    List<Transaction> candidatosATransferencia(Long ownerId, Long exceto, com.cofrinhofinance.common.Tipo tipo,
+            BigDecimal valor, LocalDate de, LocalDate ate);
+
+    /** Lançamentos do owner com descrição, de um tipo, fora de transferências (para aplicar uma categoria aos antigos). */
+    @Query("""
+            select t from Transaction t
+            where t.account.owner.id = :ownerId and t.tipo = :tipo and t.transferId is null and t.descricao is not null
+            """)
+    List<Transaction> comDescricao(Long ownerId, com.cofrinhofinance.common.Tipo tipo);
+
+    /** Lançamentos de um owner que vieram de um id externo começando com o prefixo, numa conta, no período. */
+    @Query("""
+            select t from Transaction t
+            where t.account.id = :accountId and t.idExterno like concat(:prefixo, '%') and t.data between :de and :ate
+            """)
+    List<Transaction> importadosNoPeriodo(Long accountId, String prefixo, LocalDate de, LocalDate ate);
 }

@@ -16,6 +16,9 @@ import type { Moeda, Nivel } from '../api/types'
 import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
 import { ChartCard } from '../components/fancy/ChartCard'
+import { CartaoVazio } from '../components/fancy/FlipCard'
+import { IconFile } from '../components/icons'
+import { Button, ButtonLink } from '../components/ui'
 import { MonthlyChart } from '../components/MonthlyChart'
 import { MonthNav } from '../components/MonthNav'
 import { AccountsCard } from '../components/overview/AccountsCard'
@@ -192,16 +195,17 @@ function OverviewContent({ mes }: { mes: string }) {
             </a>
           </div>
           {todosCartoes.length === 0 ? (
-            <p className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted">
-              Nenhum cartão ainda.{' '}
-              <button
-                type="button"
-                onClick={() => connect.open()}
-                className="hit-44 font-semibold text-brand-text underline-offset-2 hover:underline"
-              >
-                Adicionar
-              </button>
-            </p>
+            <div className="flex flex-col items-center gap-3 py-4">
+              <CartaoVazio />
+              <div className="flex flex-wrap justify-center gap-2">
+                <ButtonLink size="sm" variant="primary" icon={IconFile} href={href('/config', { secao: 'importar' })}>
+                  Importar fatura
+                </ButtonLink>
+                <Button size="sm" onClick={() => connect.open('manual')}>
+                  Cadastrar cartão
+                </Button>
+              </div>
+            </div>
           ) : cartoesDaTela.length === 0 ? (
             <p className="rounded-card border border-dashed border-border p-6 text-center text-body text-text-muted">
               Nenhum cartão em {aba ? NOME_PLURAL[aba] : 'esta moeda'}.

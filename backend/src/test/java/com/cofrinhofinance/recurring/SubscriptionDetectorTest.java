@@ -62,9 +62,14 @@ class SubscriptionDetectorTest {
     @Test
     void poucosMesesValorVariandoOuParadaNaoContam() {
         List<Candidate> poucos = List.of(
+                c("Clube do Livro Demo", "21.90", LocalDate.of(2026, 3, 10)),
+                c("Clube do Livro Demo", "21.90", LocalDate.of(2026, 4, 10)));
+        assertThat(SubscriptionDetector.detect(poucos, HOJE)).isEmpty();
+        // serviço conhecido (Spotify, Netflix...): 2 cobranças mensais já bastam
+        List<Candidate> conhecido = List.of(
                 c("Spotify", "21.90", LocalDate.of(2026, 3, 10)),
                 c("Spotify", "21.90", LocalDate.of(2026, 4, 10)));
-        assertThat(SubscriptionDetector.detect(poucos, HOJE)).isEmpty();
+        assertThat(SubscriptionDetector.detect(conhecido, HOJE)).hasSize(1);
 
         List<Candidate> variando = List.of(
                 c("Posto", "100", LocalDate.of(2026, 1, 10)),

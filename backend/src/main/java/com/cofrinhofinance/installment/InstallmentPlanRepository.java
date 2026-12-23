@@ -13,4 +13,8 @@ public interface InstallmentPlanRepository extends JpaRepository<InstallmentPlan
 
     @EntityGraph(attributePaths = "account")
     Optional<InstallmentPlan> findByIdAndAccountOwnerId(Long id, Long ownerId);
+
+    /** Parcelamentos de uma conta com este total de parcelas e esta data de compra (a importação procura o mesmo). */
+    List<InstallmentPlan> findByAccountIdAndTotalParcelasAndDataCompra(Long accountId, Short totalParcelas,
+            java.time.LocalDate dataCompra);
 }

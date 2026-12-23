@@ -22,6 +22,7 @@ export function TransactionRow({
   onToggleOculta,
   busy,
   gatinhoDaConta,
+  onTrocarCategoria,
 }: {
   t: Transaction
   /** transferência que vai para um cartão (ver ehPagamentoDeFatura) */
@@ -31,6 +32,8 @@ export function TransactionRow({
   busy: boolean
   /** o gatinho da conta (um dos 10 dos avatares), ao lado do nome dela */
   gatinhoDaConta?: number
+  /** com isto, a categoria vira um botão para trocar (transferências não têm categoria para trocar) */
+  onTrocarCategoria?: (t: Transaction) => void
 }) {
   const transferencia = t.transferId !== null
   const receita = t.tipo === 'RECEITA'
@@ -54,7 +57,22 @@ export function TransactionRow({
         </p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption font-normal text-text-muted">
           <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate">{[categoria, t.accountNome].filter(Boolean).length > 1 ? `${categoria} · ` : categoria}</span>
+            {onTrocarCategoria && !transferencia && categoria ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onTrocarCategoria(t)}
+                  title="Trocar categoria"
+                  aria-label={`Trocar a categoria de ${titulo}, hoje ${categoria}`}
+                  className="hit-44 truncate font-semibold text-brand-text underline-offset-2 hover:underline"
+                >
+                  {categoria}
+                </button>
+                {t.accountNome && <span aria-hidden>·</span>}
+              </>
+            ) : (
+              <span className="truncate">{[categoria, t.accountNome].filter(Boolean).length > 1 ? `${categoria} · ` : categoria}</span>
+            )}
             {t.accountNome && (
               <span className="flex min-w-0 items-center gap-1">
                 {gatinhoDaConta !== undefined && (

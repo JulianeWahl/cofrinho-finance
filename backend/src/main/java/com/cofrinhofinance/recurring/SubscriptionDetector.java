@@ -19,7 +19,8 @@ import com.cofrinhofinance.common.Texto;
  *
  * Um grupo (mesma conta + mesma "chave" de descrição) vira assinatura quando:
  * <ul>
- *   <li>aparece em pelo menos {@value #MIN_MESES} meses, no máximo uma vez por mês
+ *   <li>aparece em pelo menos {@value #MIN_MESES} meses (2 para serviços conhecidos, como
+ *       Netflix e Spotify), no máximo uma vez por mês
  *       (gastos frequentes como Uber ou mercado ficam de fora);</li>
  *   <li>o intervalo entre cobranças seguidas fica entre 25 e 35 dias;</li>
  *   <li>todos os valores ficam a ±15% da mediana (reajustes pequenos passam);</li>
@@ -36,6 +37,11 @@ final class SubscriptionDetector {
             "aluguel", "condominio", "iptu", "ipva", "financiamento", "emprestimo", "prestacao", "consorcio",
             "mensalidade escolar", "escola", "faculdade", "pensao");
     private static final BigDecimal TOLERANCIA = new BigDecimal("0.15");
+    /** Serviços que quase sempre são assinatura: bastam 2 cobranças mensais. */
+    private static final java.util.Set<String> CONHECIDAS = java.util.Set.of(
+            "netflix", "spotify", "google", "youtube", "apple", "icloud", "itunes", "amazon", "prime", "primevideo",
+            "disney", "hbo", "hbomax", "max", "deezer", "globoplay", "paramount", "crunchyroll", "openai", "chatgpt",
+            "audible", "kindle", "tidal", "telecine", "premiere", "microsoft", "adobe", "canva", "duolingo");
 
     private SubscriptionDetector() {
     }
@@ -74,8 +80,14 @@ final class SubscriptionDetector {
         return NAO_E_ASSINATURA.stream().anyMatch(p -> chave.contains(" " + p + " "));
     }
 
+    /** Netflix, Spotify, Google, Apple, Amazon...: pela descrição. */
+    static boolean conhecida(String descricao) {
+        String chave = " " + Texto.chave(descricao) + " ";
+        return CONHECIDAS.stream().anyMatch(p -> chave.contains(" " + p + " "));
+    }
+
     private static boolean ehMensal(List<Candidate> s, LocalDate hoje) {
-        if (s.size() < MIN_MESES) {
+        if (s.size() < (conhecida(s.getLast().descricao()) ? 2 : MIN_MESES)) {
             return false;
         }
         long meses = s.stream().map(c -> YearMonth.from(c.data())).distinct().count();

@@ -41,6 +41,9 @@ public final class OfxParser {
             Pattern.compile("<STMTTRN>(.*?)</STMTTRN>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern BLOCO_SALDO =
             Pattern.compile("<LEDGERBAL>(.*?)</LEDGERBAL>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    /** Saldo disponível: só usado quando o banco não manda o LEDGERBAL. */
+    private static final Pattern BLOCO_DISPONIVEL =
+            Pattern.compile("<AVAILBAL>(.*?)</AVAILBAL>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern BLOCO_LISTA =
             Pattern.compile("<BANKTRANLIST>(.*?)(?:<STMTTRN>|</BANKTRANLIST>)", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     /** Tag-folha: {@code <NOME>valor} até o próximo '<' ou fim de linha. */
@@ -56,7 +59,10 @@ public final class OfxParser {
             String moeda,
             String banco,
             String conta,
-            /** identifica a conta no banco: BANKID:ACCTID (cartão: CC:ACCTID); null sem ACCTID */
+            /**
+             * identifica a conta no banco: BANKID:ACCTID. Cartão: CC:ACCTID, ou CC: + banco quando a
+             * fatura não traz o número (o Banco do Brasil manda ACCTID vazio). Conta sem ACCTID: null.
+             */
             String chave,
             boolean cartao,
             LocalDate inicio,
@@ -98,12 +104,21 @@ public final class OfxParser {
         if (ms.find()) {
             saldo = folhas(ms.group(1));
         }
+        if (valor(saldo.get("BALAMT")) == null) {
+            Matcher md = BLOCO_DISPONIVEL.matcher(texto);
+            if (md.find()) {
+                saldo = folhas(md.group(1));
+            }
+        }
+        String banco = vazioNulo(topo.getOrDefault("ORG", topo.get("BANKID")));
 
         return new OfxExtrato(
                 vazioNulo(topo.get("CURDEF")),
-                vazioNulo(topo.getOrDefault("ORG", topo.get("BANKID"))),
+                banco,
                 vazioNulo(topo.get("ACCTID")),
-                chave(topo.get("BANKID"), topo.get("ACCTID"), cartao),
+                chave(cartao && vazioNulo(topo.get("ACCTID")) == null ? null : topo.get("BANKID"),
+                        cartao && vazioNulo(topo.get("ACCTID")) == null && banco != null ? banco : topo.get("ACCTID"),
+                        cartao),
                 cartao,
                 data(lista.get("DTSTART")),
                 data(lista.get("DTEND")),
@@ -138,7 +153,9 @@ public final class OfxParser {
                 : "h" + hash(data + "|" + valor.toPlainString() + "|" + descricao);
         int n = repetidas.merge(base, 1, Integer::sum);
         String id = n == 1 ? base : base + "#" + n;
-        return new ExtratoLinha(idExterno(id), data, valor, Limites.limitar(descricao, Limites.DESCRICAO_ORIGINAL));
+        String tipo = vazioNulo(f.get("TRNTYPE"));
+        return new ExtratoLinha(idExterno(id), data, valor, Limites.limitar(descricao, Limites.DESCRICAO_ORIGINAL),
+                tipo == null ? null : tipo.toUpperCase(Locale.ROOT));
     }
 
     /** Até 120 caracteres (coluna id_externo), prefixado com a origem. */

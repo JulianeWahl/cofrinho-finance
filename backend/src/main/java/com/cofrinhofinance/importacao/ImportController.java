@@ -68,7 +68,7 @@ class ImportController {
             throw new BusinessException("Arquivo grande demais (máx. 5 MB). Exporte um período menor.");
         }
         return accountId == null
-                ? service.previaOfxContaDoArquivo(currentOwner.id(), arquivo.getBytes())
+                ? service.previaOfxContaDoArquivo(currentOwner.id(), arquivo.getBytes(), nome)
                 : service.previaOfx(currentOwner.id(), accountId, arquivo.getBytes());
     }
 
@@ -77,5 +77,11 @@ class ImportController {
     Resultado confirm(@Valid @RequestBody ConfirmarRequest req) {
         contarUso();
         return service.confirmar(currentOwner.id(), req, Origem.OFX);
+    }
+
+    /** "Ajustar saldo": lança a diferença (fora dos gastos) para o saldo bater com o do banco na data. */
+    @PostMapping("/ajustar-saldo")
+    ImportDtos.AjusteSaldo ajustarSaldo(@Valid @RequestBody ImportDtos.AjusteSaldoRequest req) {
+        return service.ajustarSaldo(currentOwner.id(), req);
     }
 }

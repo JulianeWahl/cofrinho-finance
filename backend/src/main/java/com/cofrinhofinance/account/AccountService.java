@@ -163,6 +163,15 @@ public class AccountService {
         accounts.apagar(a.getId());
     }
 
+    /**
+     * "Apagar todos os meus lançamentos e contas": só os do owner. Categorias, potes, patrimônio,
+     * o login e o vínculo com o Telegram ficam. Devolve quantas contas foram apagadas.
+     */
+    @Transactional
+    public int apagarTudo(Long ownerId) {
+        return accounts.apagarTodasDoOwner(ownerId);
+    }
+
     /** Conta do owner com este nome (sem diferenciar maiúsculas), se houver. */
     @Transactional(readOnly = true)
     public java.util.Optional<Account> porNome(Long ownerId, String nome) {
