@@ -234,7 +234,19 @@ public class ImportService {
 
     private static Arquivo info(OfxParser.OfxExtrato ofx) {
         return new Arquivo(ofx.banco(), ofx.conta(), ofx.chave(), ofx.moeda(), ofx.cartao(), ofx.inicio(),
-                ofx.fim(), ofx.saldo(), ofx.saldoEm());
+                ofx.fim(), ofx.saldo(), dataDoSaldo(ofx));
+    }
+
+    /**
+     * Dia em que o saldo do banco vale para comparar. Na fatura do cartão o banco põe a data do
+     * vencimento, mas o valor é o da fatura fechada: as parcelas previstas entre o fechamento e o
+     * vencimento ainda não estão nele. Então o cartão compara no fim do período da fatura.
+     */
+    static LocalDate dataDoSaldo(OfxParser.OfxExtrato ofx) {
+        if (ofx.cartao() && ofx.fim() != null && ofx.saldoEm() != null && ofx.fim().isBefore(ofx.saldoEm())) {
+            return ofx.fim();
+        }
+        return ofx.saldoEm();
     }
 
     private static String limitar(String s, int max) {
@@ -259,13 +271,26 @@ public class ImportService {
         BigDecimal saldoCofrinho = null;
         if (info != null && info.saldoBanco() != null && info.saldoEm() != null) {
             BigDecimal novos = r.itens().stream()
-                    .filter(i -> i.status() == Status.NOVO && !i.data().isAfter(info.saldoEm()))
-                    .map(i -> i.tipo() == Tipo.RECEITA ? i.valor() : i.valor().negate())
+                    .filter(i -> i.status() == Status.NOVO && !dataNoCofrinho(i).isAfter(info.saldoEm()))
+                    // a parcela prevista já está no saldo: só entra a diferença para o valor do banco
+                    .map(i -> {
+                        BigDecimal v = i.parcela() != null && i.parcela().valorPrevisto() != null
+                                ? i.valor().subtract(i.parcela().valorPrevisto()) : i.valor();
+                        return i.tipo() == Tipo.RECEITA ? v : v.negate();
+                    })
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             saldoCofrinho = saldoEm(account, info.saldoEm()).add(novos);
         }
         return new Previa(account.getId(), account.getNome(), account.getMoeda(), account.isCartao(), info, avisos,
                 saldoCofrinho, r.resumo(), r.itens(), null);
+    }
+
+    /** Onde o lançamento vai cair: a parcela n fica n − 1 meses depois da compra. */
+    private static LocalDate dataNoCofrinho(ItemPrevia i) {
+        if (i.parcela() != null && i.parcela().dataCompra() != null) {
+            return i.parcela().dataCompra().plusMonths(i.parcela().numero() - 1L);
+        }
+        return i.data();
     }
 
     private record Itens(List<ItemPrevia> itens, Resumo resumo) {
@@ -306,7 +331,8 @@ public class ImportService {
                         : installments.parcelasDaCompra(account.getId(), p.base(), p.total(), compra).orElse(null);
                 Transaction prevista = doPlano == null ? null : doPlano.get(p.numero());
                 parcela = new ParcelaPrevia(p.numero(), p.total(), Limites.cortarDescricao(p.base()), compra,
-                        prevista != null && prevista.getIdExterno() == null);
+                        prevista != null && prevista.getIdExterno() == null,
+                        prevista != null && prevista.getIdExterno() == null ? prevista.getValor() : null);
                 if (prevista != null && prevista.getIdExterno() != null && !existentes.contains(l.idExterno())) {
                     status = Status.JA_IMPORTADO;   // a mesma parcela, com outro FITID na fatura seguinte
                 }

@@ -84,8 +84,10 @@ public final class ImportDtos {
      * @param base      descrição sem o pedaço da parcela (nome do parcelamento)
      * @param dataCompra data da compra (parcela 1)
      * @param prevista  a parcela já estava prevista num parcelamento: recebe o lançamento do banco
+     * @param valorPrevisto valor da parcela prevista (null quando não estava prevista)
      */
-    public record ParcelaPrevia(int numero, int total, String base, LocalDate dataCompra, boolean prevista) {
+    public record ParcelaPrevia(int numero, int total, String base, LocalDate dataCompra, boolean prevista,
+            BigDecimal valorPrevisto) {
     }
 
     public record Resumo(int novos, int jaImportados, int parecidos, BigDecimal entradas, BigDecimal saidas) {

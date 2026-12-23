@@ -169,7 +169,14 @@ class ImportOfxCasosIntegrationTest {
                 .andExpect(jsonPath("$.itens[?(@.descricao =~ /LOJA DEMO.*/)].parcela.prevista").value(true))
                 .andExpect(jsonPath("$.itens[?(@.descricao =~ /.*IFOOD.*/)].categoryNome").value("Restaurante"))
                 .andReturn().getResponse().getContentAsString();
-        confirmar(cartao, null, dez, true).andExpect(jsonPath("$.importadas").value(2));
+        // o banco data o saldo no vencimento (28/12), mas ele é o da fatura fechada em 12/12. A parcela 3
+        // prevista para 18/12 não pode entrar na conta, senão o saldo nunca bate.
+        assertThat((String) JsonPath.read(dez, "$.arquivo.saldoEm")).isEqualTo("2026-12-12");
+        assertThat(numero(dez, "$.saldoCofrinho")).isEqualTo(-204.97);
+        String rDez = confirmar(cartao, null, dez, true).andExpect(jsonPath("$.importadas").value(2))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(numero(rDez, "$.saldoBanco")).isEqualTo(-204.97);
+        assertThat(numero(rDez, "$.saldoCofrinho")).isEqualTo(-204.97);
         mvc.perform(get("/api/installments")).andExpect(jsonPath("$.itens", hasSize(1)));
         mvc.perform(get("/api/transactions").param("accountId", String.valueOf(cartao))
                         .param("from", "2026-11-18").param("to", "2026-11-18"))
