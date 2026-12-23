@@ -5,7 +5,7 @@ import { useApiMutation, useCategoryTree, useOfxPreview } from '../api/hooks'
 import type { CategoryTreeNode, ItemPrevia, Moeda, NovaContaImportacao, PreviaImportacao, ResultadoImportacao, Tipo } from '../api/types'
 import { useScope } from '../app/scope'
 import { IconAlert, IconBank, IconCheck, IconEye, IconEyeOff, IconFile, IconInfo, IconUpload } from '../components/icons'
-import { Badge, Button, ButtonLink, Card, ErrorState, Field, inputClass, Money, PageHeader, Segmented, Skeleton } from '../components/ui'
+import { Badge, Button, ButtonLink, Card, Checkbox, ErrorState, MenuCampo, Money, PageHeader, Segmented, Skeleton } from '../components/ui'
 import { estadoDaLinha } from '../lib/importacao'
 import { formatDate, formatMoney } from '../lib/money'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
@@ -104,25 +104,19 @@ function OfxImport() {
       <Card title="1. Escolha a conta e o arquivo">
         <div className="flex flex-col gap-4 md:flex-row">
           <div className="md:w-72 md:shrink-0">
-            <Field label="Importar para" hint={conta === 'auto' ? 'A moeda vem do arquivo. Se a conta não existir, é criada.' : undefined}>
-              <select
-                value={conta}
-                onChange={(e) => {
-                  const v = e.target.value === 'auto' ? 'auto' : Number(e.target.value)
-                  setConta(v)
-                  if (arquivo) enviar(arquivo, v)
-                }}
-                className={`${inputClass} w-full pr-8`}
-              >
-                <option value="auto">Pelo arquivo (moeda e banco)</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.nome} · {a.tipo === 'CARTAO' ? 'cartão · ' : ''}
-                    {a.moeda}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <MenuCampo<'auto' | number>
+              label="Importar para"
+              hint={conta === 'auto' ? 'A moeda vem do arquivo. Se a conta não existir, é criada.' : undefined}
+              value={conta}
+              onChange={(v) => {
+                setConta(v)
+                if (arquivo) enviar(arquivo, v)
+              }}
+              options={[
+                { value: 'auto', label: 'Pelo arquivo (moeda e banco)' },
+                ...accounts.map((a) => ({ value: a.id, label: `${a.nome} · ${a.tipo === 'CARTAO' ? 'cartão · ' : ''}${a.moeda}` })),
+              ]}
+            />
           </div>
           <DropZone arquivo={arquivo} onFile={(f) => enviar(f)} disabled={false} />
         </div>
@@ -178,20 +172,12 @@ function ContaNova({ nova, onUsarConta }: { nova: NovaContaImportacao; onUsarCon
       </p>
       {mesmaMoeda.length > 0 && (
         <div className="sm:w-64">
-          <Field label="ou usar uma conta existente">
-            <select
-              value=""
-              onChange={(e) => e.target.value && onUsarConta(Number(e.target.value))}
-              className={`${inputClass} w-full pr-8`}
-            >
-              <option value="">Escolha…</option>
-              {mesmaMoeda.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nome}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <MenuCampo<number>
+            label="ou usar uma conta existente"
+            value=""
+            onChange={onUsarConta}
+            options={mesmaMoeda.map((a) => ({ value: a.id, label: a.nome }))}
+          />
         </div>
       )}
     </div>
@@ -338,12 +324,7 @@ function PreviewCard({
         {previa.itens.length > 0 && (
           <>
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-caption font-semibold text-text-muted pointer-fine:min-h-0">
-              <input
-                type="checkbox"
-                checked={todos}
-                onChange={(e) => importaveis.forEach((i) => set(i.idExterno, { importar: e.target.checked }))}
-                className="size-4 accent-brand"
-              />
+              <Checkbox checked={todos} onChange={(e) => importaveis.forEach((i) => set(i.idExterno, { importar: e.target.checked }))} />
               Selecionar todos
             </label>
             <ul className="-mx-5 divide-y divide-border border-y border-border sm:-mx-6">
@@ -418,13 +399,11 @@ function PreviewRow({
   const estado = estadoDaLinha(i)
   return (
     <li className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:px-6 ${ja ? 'opacity-60' : ''}`}>
-      <input
-        type="checkbox"
+      <Checkbox
         checked={escolha.importar}
         disabled={ja}
         onChange={(e) => onChange({ importar: e.target.checked })}
         aria-label={`Importar ${i.descricao}`}
-        className="size-5 shrink-0 accent-brand"
       />
       <div className="min-w-0 flex-1 basis-48">
         <p className="truncate text-body font-semibold" title={i.descricao}>
@@ -488,35 +467,27 @@ function CategoryInline({
   disabled?: boolean
   title?: string
 }) {
-  const grupos = useMemo(() => tree.filter((g) => g.tipo === tipo), [tree, tipo])
+  const opcoes = useMemo(
+    () =>
+      tree
+        .filter((g) => g.tipo === tipo)
+        .flatMap((g) => [
+          { value: g.id, label: g.subcategorias.length ? `${g.nome} (geral)` : g.nome },
+          ...g.subcategorias.map((sub) => ({ value: sub.id, label: sub.nome, recuo: true })),
+        ]),
+    [tree, tipo],
+  )
   return (
-    <select
+    <MenuCampo<number>
+      label="Categoria"
+      rotuloOculto
+      placeholder="Categoria…"
       value={value ?? ''}
+      onChange={onChange}
       disabled={disabled}
       title={title}
-      aria-label="Categoria"
-      onChange={(e) => onChange(Number(e.target.value))}
-      className={`${inputClass} min-w-0 flex-1 sm:w-48 sm:flex-none`}
-    >
-      <option value="" disabled>
-        Categoria…
-      </option>
-      {grupos.map((g) =>
-        g.subcategorias.length === 0 ? (
-          <option key={g.id} value={g.id}>
-            {g.nome}
-          </option>
-        ) : (
-          <optgroup key={g.id} label={g.nome}>
-            <option value={g.id}>{g.nome} (geral)</option>
-            {g.subcategorias.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nome}
-              </option>
-            ))}
-          </optgroup>
-        ),
-      )}
-    </select>
+      options={opcoes}
+      className="min-w-0 flex-1 sm:w-48 sm:flex-none"
+    />
   )
 }

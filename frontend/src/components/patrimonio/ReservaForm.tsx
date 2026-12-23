@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { useApiMutation } from '../../api/hooks'
 import type { Investimento, PatrimonioResumo } from '../../api/types'
-import { DialogForm, Field, Money, TextInput } from '../ui'
+import { Checkbox, DialogForm, Field, Money, TextInput } from '../ui'
 
 /** Escolhe quais contas e investimentos são a reserva de emergência e a meta em meses. */
 export function ReservaForm({
@@ -86,7 +86,7 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
 function Opcao({ nome, valor, marcado, onChange }: { nome: string; valor: ReactNode; marcado: boolean; onChange: () => void }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-2 hover:bg-fill">
-      <input type="checkbox" checked={marcado} onChange={onChange} className="size-4 accent-brand" />
+      <Checkbox checked={marcado} onChange={onChange} />
       <span className="min-w-0 flex-1 truncate text-body">{nome}</span>
       <span className="text-body tabular-nums text-text-muted">{valor}</span>
     </label>

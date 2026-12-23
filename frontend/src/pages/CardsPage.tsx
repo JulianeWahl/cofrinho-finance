@@ -9,7 +9,7 @@ import { useScope } from '../app/scope'
 import { FlipCard } from '../components/fancy/FlipCard'
 import { AccountSelect, Dialog, DialogForm, Field, TextInput } from '../components/forms'
 import { IconArrowIn, IconCalendar, IconCard, IconChevronLeft, IconChevronRight, IconPlus, IconTag, IconTransfer, IconWallet } from '../components/icons'
-import { Badge, Button, Card, Faixa, Empty, EmptyState, IconButton, inputClass, Money as MoneyValue, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
+import { Badge, Button, Card, Faixa, Empty, EmptyState, IconButton, MenuCampo, Money as MoneyValue, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
 import { ChartTable, ChartTooltip, useChartAxes } from '../components/charts'
 import { useChartTheme } from '../lib/chartTheme'
 import { useMoney } from '../lib/fx'
@@ -567,13 +567,7 @@ function NewCardForm({ onDone }: { onDone: () => void }) {
         <Field label="Banco">
           <TextInput maxLength={60} value={instituicao} onChange={(e) => setInstituicao(e.target.value)} placeholder="Nubank" />
         </Field>
-        <Field label="Moeda">
-          <select value={m} onChange={(e) => setM(e.target.value as Moeda)} className={`${inputClass} h-10`}>
-            {(['BRL', 'EUR', 'USD'] as Moeda[]).map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </Field>
+        <MenuCampo<Moeda> label="Moeda" value={m} onChange={setM} options={(['BRL', 'EUR', 'USD'] as Moeda[]).map((x) => ({ value: x, label: x }))} />
         <Field label="Limite">
           <TextInput required inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="5.000,00" />
         </Field>

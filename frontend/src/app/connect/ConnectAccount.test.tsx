@@ -150,8 +150,7 @@ describe('diálogo "Adicionar conta"', () => {
     expect(document.getElementById(dialogo().getAttribute('aria-labelledby')!)?.textContent).toBe(
       'Onde cada conta do Nubank cai?',
     )
-    const destino = within(dialogo()).getByLabelText('Vai para') as HTMLSelectElement
-    expect(destino.value).toBe('nova')
+    expect(within(dialogo()).getByRole('button', { name: /^Vai para Criar conta nova/ })).toBeTruthy()
 
     fireEvent.click(within(dialogo()).getByRole('button', { name: 'Concluir' }))
     await waitFor(() => expect(dialogo().open).toBe(false))

@@ -4,7 +4,7 @@ import { useApiMutation } from '../../api/hooks'
 import type { Account, Moeda, TipoConta } from '../../api/types'
 import { sugerirMoeda } from '../../lib/moedaSugerida'
 import { parseMoney } from '../../lib/money'
-import { DialogForm, Field, inputClass, Segmented, TextInput } from '../ui'
+import { DialogForm, Field, MenuCampo, Segmented, TextInput } from '../ui'
 import { TIPO_NOME } from './tipos'
 
 
@@ -156,15 +156,7 @@ export function AccountForm({
             placeholder="Nu Pagamentos"
           />
         </Field>
-        <Field label="Tipo">
-          <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoConta)} className={`${inputClass} w-full`}>
-            {tiposPermitidos.map((t) => (
-              <option key={t} value={t}>
-                {TIPO_NOME[t]}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <MenuCampo<TipoConta> label="Tipo" value={tipo} onChange={setTipo} options={tiposPermitidos.map((t) => ({ value: t, label: TIPO_NOME[t] }))} />
         <div className="flex flex-col gap-1.5">
           <span className="text-caption font-semibold text-text-muted">Moeda</span>
           {editar ? (

@@ -64,7 +64,9 @@ export function Dialog({
       ref={ref}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      onClose={() => {
+      onClose={(e) => {
+        // o React repassa o "close" de um diálogo de dentro (ex.: lista de um MenuCampo) para este
+        if (e.target !== e.currentTarget) return
         if (ignorarFechar.current) {
           ignorarFechar.current = false
           return
@@ -72,6 +74,7 @@ export function Dialog({
         onClose()
       }}
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return
         e.preventDefault()
         onClose()
       }}

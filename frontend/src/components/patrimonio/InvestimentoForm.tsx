@@ -4,7 +4,7 @@ import { useApiMutation } from '../../api/hooks'
 import type { Investimento, InvestimentoRequest, Moeda, TipoInvestimento } from '../../api/types'
 import { parseMoney } from '../../lib/money'
 import { todayIso } from '../../lib/month'
-import { DialogForm, Field, inputClass, Segmented, TextInput } from '../ui'
+import { DialogForm, Field, MenuCampo, Segmented, TextInput } from '../ui'
 
 const TIPOS_INVESTIMENTO: { value: TipoInvestimento; label: string }[] = [
   { value: 'RENDA_FIXA', label: 'Renda fixa (CDB, LCI, LCA)' },
@@ -94,15 +94,7 @@ export function InvestimentoForm({
             placeholder="CDB Banco Exemplo"
           />
         </Field>
-        <Field label="Tipo">
-          <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoInvestimento)} className={`${inputClass} w-full`}>
-            {TIPOS_INVESTIMENTO.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <MenuCampo<TipoInvestimento> label="Tipo" value={tipo} onChange={setTipo} options={TIPOS_INVESTIMENTO.map((t) => ({ value: t.value, label: t.label }))} />
         <div className="flex flex-col gap-1.5">
           <span className="text-caption font-semibold text-text-muted">Moeda</span>
           <Segmented<Moeda>

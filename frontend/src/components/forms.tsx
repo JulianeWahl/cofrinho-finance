@@ -5,7 +5,8 @@ import type { KeyboardEvent } from 'react'
 
 import type { Account, CategoryTreeNode, Tipo } from '../api/types'
 import { moverNaGrade } from '../lib/grade'
-import { Field, inputClass } from './ui'
+import { MenuCampo } from './ui'
+import type { OpcaoDoMenu } from './ui'
 
 /*
  * Campos do domínio do cofrinho (conta, categoria, ícone). Os genéricos (Dialog,
@@ -26,19 +27,13 @@ export function AccountSelect({
   label?: string
 }) {
   return (
-    <Field label={label}>
-      <select required value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${inputClass} w-full pr-8`}>
-        <option value="" disabled>
-          Escolha…
-        </option>
-        {accounts.map((a) => (
-          <option key={a.id} value={a.id}>
-            {a.nome} · {a.tipo === 'CARTAO' ? 'cartão · ' : ''}
-            {a.moeda}
-          </option>
-        ))}
-      </select>
-    </Field>
+    <MenuCampo
+      label={label}
+      required
+      value={value}
+      onChange={onChange}
+      options={accounts.map((a) => ({ value: a.id, label: `${a.nome} · ${a.tipo === 'CARTAO' ? 'cartão · ' : ''}${a.moeda}` }))}
+    />
   )
 }
 
@@ -54,33 +49,13 @@ export function CategoryPicker({
   value: number | ''
   onChange: (id: number) => void
 }) {
-  return (
-    <Field label="Categoria">
-      <select required value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${inputClass} w-full pr-8`}>
-        <option value="" disabled>
-          Escolha…
-        </option>
-        {tree
-          .filter((g) => g.tipo === tipo)
-          .map((g) =>
-            g.subcategorias.length === 0 ? (
-              <option key={g.id} value={g.id}>
-                {g.nome}
-              </option>
-            ) : (
-              <optgroup key={g.id} label={g.nome}>
-                <option value={g.id}>{g.nome} (geral)</option>
-                {g.subcategorias.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nome}
-                  </option>
-                ))}
-              </optgroup>
-            ),
-          )}
-      </select>
-    </Field>
-  )
+  const opcoes: OpcaoDoMenu<number>[] = tree
+    .filter((g) => g.tipo === tipo)
+    .flatMap((g) => [
+      { value: g.id, label: g.subcategorias.length ? `${g.nome} (geral)` : g.nome },
+      ...g.subcategorias.map((sub) => ({ value: sub.id, label: sub.nome, recuo: true })),
+    ])
+  return <MenuCampo label="Categoria" required value={value} onChange={onChange} options={opcoes} />
 }
 
 /** Grade de opções em que só o escolhido entra no Tab e as setas andam (e escolhem). */

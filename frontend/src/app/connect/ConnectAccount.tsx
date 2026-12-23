@@ -7,7 +7,7 @@ import { useOpenFinance, useSyncConnection } from '../../api/hooks'
 import type { Account, ConexaoBancaria, ContaBanco, OpenFinanceStatus } from '../../api/types'
 import { AccountForm } from '../../components/accounts/AccountForm'
 import { IconBank, IconCard, IconChevronLeft, IconChevronRight, IconPencil, IconWallet } from '../../components/icons'
-import { Button, Dialog, ErrorState, Field, inputClass, Spinner, TextInput, useToast } from '../../components/ui'
+import { Button, Dialog, ErrorState, Field, MenuCampo, Spinner, TextInput, useToast } from '../../components/ui'
 import { formatMoney, parseMoney } from '../../lib/money'
 import { useScope } from '../scope'
 import { combina, moedaDe, nomeNovo, sugerirDestinos } from './destinos'
@@ -605,22 +605,17 @@ function LinhaConta({
           </span>
         </span>
       </div>
-      <Field label="Vai para">
-        <select
-          value={destino}
-          autoFocus={autoFocus}
-          onChange={(e) => onDestino(e.target.value as Destino)}
-          className={`${inputClass} w-full`}
-        >
-          <option value="nova">Criar conta nova: “{nomeNovo(conta, banco)}”</option>
-          {opcoes.map((a) => (
-            <option key={a.id} value={`conta:${a.id}`}>
-              {a.nome} · {a.moeda}
-            </option>
-          ))}
-          <option value="pular">Não importar esta</option>
-        </select>
-      </Field>
+      <MenuCampo<string>
+        label="Vai para"
+        autoFocus={autoFocus}
+        value={destino}
+        onChange={(v) => onDestino(v as Destino)}
+        options={[
+          { value: 'nova', label: `Criar conta nova: “${nomeNovo(conta, banco)}”` },
+          ...opcoes.map((a) => ({ value: `conta:${a.id}`, label: `${a.nome} · ${a.moeda}` })),
+          { value: 'pular', label: 'Não importar esta' },
+        ]}
+      />
       {destino === 'nova' && ehCartao && precisaCartao && (
         <div className="grid grid-cols-3 gap-3">
           <Field label="Limite">
