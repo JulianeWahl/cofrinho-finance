@@ -21,10 +21,11 @@ anotados só no fim do mês e extratos importados duas vezes. O Cofrinho resolve
 - cada moeda fica no seu lugar;
 - dá para ver para onde o dinheiro foi, sem precisar de uma planilha.
 
+<p align="center"><img src="docs/screenshots/demo-app.gif" width="720" alt="O Panorama com o Patrimônio e os avisos, depois as páginas Patrimônio e Potes, com os dados de demonstração da Ana Demo"></p>
+
 <!--
-  GIF: o bot lançando um gasto e o Panorama atualizando.
-  Quando o arquivo existir em docs/screenshots/demo-bot.gif, troque este comentário por:
-  <p align="center"><img src="docs/screenshots/demo-bot.gif" width="720" alt="Um gasto lançado pelo bot do Telegram aparecendo no Panorama"></p>
+  GIF do bot (um gasto lançado pelo Telegram aparecendo no Panorama): vem depois da instalação real,
+  em docs/screenshots/demo-bot.gif.
 -->
 
 ## O que ele faz
