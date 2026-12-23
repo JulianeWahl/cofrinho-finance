@@ -11,7 +11,7 @@ import { somaPorMoeda, useConversor, useMoney } from '../lib/fx'
 import { quandoCobra, resultadoDaBusca } from '../lib/assinaturas'
 import { formatDayMonth, formatMoney, parseMoney } from '../lib/money'
 import { todayIso } from '../lib/month'
-import { ConvertedNote, NoAccounts, ScopeGate, useScopeMatch } from './common'
+import { ConversaoDica, NoAccounts, ScopeGate, useScopeMatch } from './common'
 import { erroDoCampo } from '../api/client'
 import { contagem, erroData, erroValor, LIMITES, limitesDeData, temErro } from '../lib/limites'
 
@@ -135,9 +135,8 @@ function SubscriptionsContent({ onProcurar, procurando }: { onProcurar: () => vo
 
   return (
     <>
-      {display && <ConvertedNote moedas={moedasDoEscopo} para={display} />}
       <Faixa>
-        <Stat icon={IconRepeat} label="Por mês" value={<MoneyList totais={mensal} />} hint="anuais contam ÷ 12" />
+        <Stat icon={IconRepeat} label="Por mês" value={<MoneyList totais={mensal} />} hint="anuais contam ÷ 12" info={<ConversaoDica moedas={moedasDoEscopo} para={display} />} />
         <Stat
           icon={IconCalendar}
           label="Por ano"

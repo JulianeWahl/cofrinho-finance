@@ -86,6 +86,7 @@ export function Stat({
   progressLabel,
   loading = false,
   className = '',
+  info,
 }: {
   label: string
   value: ReactNode
@@ -97,6 +98,8 @@ export function Stat({
   progressLabel?: string
   loading?: boolean
   className?: string
+  /** um ⓘ ao lado do rótulo (InfoDica) */
+  info?: ReactNode
 }) {
   const naFaixa = useContext(NaFaixa)
   const corpo = (
@@ -109,6 +112,7 @@ export function Stat({
           </span>
         )}
         {label}
+        {info}
       </p>
       <p className={`mt-2 truncate text-title tabular-nums ${naFaixa ? '' : 'sm:text-h1'} ${valueTones[tone]}`}>
         {loading ? <Skeleton className="h-7 w-28" /> : value}

@@ -6,7 +6,7 @@ import { useScope } from '../app/scope'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { IconAlert, IconPlus } from '../components/icons'
-import { Button, EmptyState, ErrorState, Skeleton } from '../components/ui'
+import { Button, EmptyState, ErrorState, InfoDica, Skeleton } from '../components/ui'
 import type { Money } from '../lib/fx'
 import { descreverCotacao, useRates } from '../lib/fx'
 
@@ -58,15 +58,19 @@ export function CurrencyNote({ money, source }: { money: Money; source?: Moeda |
 }
 
 /** Aviso quando o servidor somou moedas diferentes convertidas (análises com "exibir"). */
-export function ConvertedNote({ moedas, para }: { moedas: Moeda[]; para: Moeda }) {
+/**
+ * Com a conversão ligada e mais de uma moeda: um ⓘ com a cotação usada (sem aviso fixo na
+ * tela). Vai ao lado do primeiro número da página.
+ */
+export function ConversaoDica({ moedas, para }: { moedas: Moeda[]; para: Moeda | null }) {
   const { data: rates } = useRates()
-  const outras = moedas.filter((m) => m !== para)
-  if (outras.length === 0) return null
+  const outras = para ? moedas.filter((m) => m !== para) : []
+  if (!para || outras.length === 0) return null
   return (
-    <p className="text-caption text-text-muted">
-      Tudo em {para}: {outras.join(' e ')} convertido pela {descreverCotacao(rates?.fonte, rates?.date)}. Só para
-      exibição; cada lançamento continua na moeda da sua conta.
-    </p>
+    <InfoDica rotulo="Como os valores são convertidos">
+      Tudo em {para}: {outras.join(' e ')} convertido pela {descreverCotacao(rates?.fonte, rates?.date)}, só para exibição;
+      cada lançamento continua na moeda da sua conta.
+    </InfoDica>
   )
 }
 
