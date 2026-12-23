@@ -48,8 +48,11 @@ class TelegramWebhookRegistrar {
     private final AppProperties.Telegram cfg;
     private final RestClient http;
 
+    private final boolean bancos;
+
     TelegramWebhookRegistrar(AppProperties props) {
         this.cfg = props.telegram();
+        this.bancos = props.pluggy() != null && props.pluggy().configurado();
         this.http = RestClient.builder().baseUrl("https://api.telegram.org").build();
     }
 
@@ -69,7 +72,9 @@ class TelegramWebhookRegistrar {
                     "secret_token", cfg.webhookSecret(),
                     "allowed_updates", List.of("message"),
                     "drop_pending_updates", false));
-            call("setMyCommands", Map.of("commands", COMMANDS));
+            // sem conexão com bancos, /sincronizar não aparece no menu do Telegram
+            call("setMyCommands", Map.of("commands", bancos ? COMMANDS
+                    : COMMANDS.stream().filter(c -> !"sincronizar".equals(c.get("command"))).toList()));
             log.info("Webhook do Telegram registrado em {}", cfg.webhookUrl());
         } catch (RuntimeException e) {
             // a mensagem do RestClient pode conter a URL com o token: não a propagamos

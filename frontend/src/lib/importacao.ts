@@ -16,3 +16,10 @@ export function estadoDaLinha(i: ItemPrevia): EstadoLinha {
   }
   return { rotulo: 'Novo', tom: 'brand' }
 }
+
+/** "Parcela 3 de 10 · já prevista", "Parcela 1 de 3 · cria o parcelamento". */
+export function rotuloDaParcela(p: NonNullable<ItemPrevia['parcela']>): string {
+  const base = `Parcela ${p.numero} de ${p.total}`
+  if (p.prevista) return `${base} · já prevista`
+  return p.numero < p.total ? `${base} · prevê as próximas` : base
+}

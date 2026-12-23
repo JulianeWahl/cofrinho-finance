@@ -100,6 +100,18 @@ class TransactionController {
         return service.setOculta(currentOwner.id(), id, req.oculta());
     }
 
+    /** Quantos outros lançamentos têm a mesma descrição e outra categoria. */
+    @GetMapping("/{id}/mesma-descricao")
+    TransactionService.MesmaDescricao mesmaDescricao(@PathVariable Long id) {
+        return service.mesmaDescricao(currentOwner.id(), id);
+    }
+
+    /** Aplica a categoria deste lançamento aos outros com a mesma descrição. */
+    @PostMapping("/{id}/aplicar-categoria")
+    java.util.Map<String, Integer> aplicarCategoria(@PathVariable Long id) {
+        return java.util.Map.of("atualizados", service.aplicarCategoriaAosParecidos(currentOwner.id(), id));
+    }
+
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(currentOwner.id(), id);

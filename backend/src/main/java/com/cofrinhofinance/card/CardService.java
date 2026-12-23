@@ -119,9 +119,13 @@ public class CardService {
         return transactions.findByAccountIdAndDataBetweenOrderByDataDescIdDesc(card.getId(), c.inicio(), c.fim());
     }
 
-    /** Total = compras − estornos do ciclo; transferências (pagamentos da fatura) ficam de fora. */
+    /**
+     * Total = compras − estornos do ciclo; transferências (pagamentos da fatura) ficam de fora, e
+     * também um pagamento importado que ainda espera o outro lado (entrada oculta).
+     */
     static InvoiceSummary summary(CicloFatura c, List<Transaction> doCiclo, LocalDate hoje) {
-        List<Transaction> compras = doCiclo.stream().filter(t -> !t.isTransferencia()).toList();
+        List<Transaction> compras = doCiclo.stream()
+                .filter(t -> !t.isTransferencia() && !(t.isOculta() && t.getTipo() == Tipo.RECEITA)).toList();
         BigDecimal total = compras.stream()
                 .map(t -> t.getTipo() == Tipo.DESPESA ? t.getValor() : t.getValor().negate())
                 .reduce(ZERO, BigDecimal::add);

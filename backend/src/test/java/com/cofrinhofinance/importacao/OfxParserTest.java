@@ -40,7 +40,7 @@ class OfxParserTest {
         // a linha de valor zero é descartada
         assertThat(l).hasSize(6);
         assertThat(l.get(0)).isEqualTo(new ExtratoLinha("ofx:20261105001", LocalDate.of(2026, 11, 5),
-                new BigDecimal("6500.00"), "SALARIO EMPRESA XYZ"));
+                new BigDecimal("6500.00"), "SALARIO EMPRESA XYZ", "CREDIT"));
         // vírgula decimal e data com hora/fuso
         assertThat(l.get(1).valor()).isEqualByComparingTo("-1800.00");
         assertThat(l.get(1).data()).isEqualTo(LocalDate.of(2026, 11, 10));

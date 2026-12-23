@@ -111,9 +111,13 @@ class ImportIntegrationTest {
     @Test
     void avisaContaErradaERecusaArquivoInvalido() throws Exception {
         long conta = conta("Itaú", "0");
+        // fatura de cartão numa conta corrente: recusa (as compras iriam para a conta)
         previa(conta, "cartao-nubank-utf8.ofx")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("fatura de um cartão")));
+        previaSemConta("cartao-nubank-utf8.ofx")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.avisos[0]").value(org.hamcrest.Matchers.containsString("cartão de crédito")))
+                .andExpect(jsonPath("$.novaConta.tipo").value("CARTAO"))
                 .andExpect(jsonPath("$.itens[?(@.descricao == 'Carrefour Pinheiros')].categoryNome").value("Mercado"));
 
         mvc.perform(multipart("/api/imports/ofx/preview").file(new MockMultipartFile("arquivo", "x.csv", "text/csv",
@@ -178,8 +182,11 @@ class ImportIntegrationTest {
     }
 
     @Test
-    void contaDoArquivoRecusaCartaoEConfirmarSemConta() throws Exception {
-        previaSemConta("cartao-nubank-utf8.ofx").andExpect(status().isUnprocessableContent());
+    void contaDoArquivoPropoeCartaoEConfirmarSemContaRecusa() throws Exception {
+        // fatura de cartão sem conta escolhida: a prévia propõe criar o cartão
+        previaSemConta("cartao-nubank-utf8.ofx").andExpect(status().isOk())
+                .andExpect(jsonPath("$.novaConta.tipo").value("CARTAO"))
+                .andExpect(jsonPath("$.novaConta.chaveOfx").value("CC:NUBANK-CC"));
         postJson("/api/imports/ofx/confirm", """
                 {"itens": [{"idExterno": "ofx:1", "data": "2026-11-01", "valor": 10, "tipo": "DESPESA",
                  "descricao": "x", "categoryId": 1}]}""").andExpect(status().isUnprocessableContent());

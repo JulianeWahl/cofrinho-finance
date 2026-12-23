@@ -392,6 +392,73 @@ function Contas({ abrirNova }: { abrirNova: boolean }) {
         Isso apaga a conta <b className="text-text">e todos os lançamentos, parcelamentos e assinaturas dela</b>. As
         transferências com outras contas também somem dos dois lados. Não dá para desfazer.
       </ConfirmDialog>
+      {accounts.length > 0 && <ApagarTudo />}
+    </>
+  )
+}
+
+/** A palavra que a pessoa digita para apagar tudo (a API confere de novo). */
+const PALAVRA_APAGAR = 'APAGAR'
+
+/**
+ * "Apagar todos os meus lançamentos e contas": para recomeçar do zero (por exemplo, antes de
+ * reimportar os extratos). Só os dados de quem está logado. Pede para digitar APAGAR.
+ */
+function ApagarTudo() {
+  const [aberto, setAberto] = useState(false)
+  const [palavra, setPalavra] = useState('')
+  const apagar = useApiMutation<{ confirmacao: string }, { contas: number }>('POST', () => '/accounts/apagar-tudo', {
+    salvo: (r) => `${r.contas} ${r.contas === 1 ? 'conta apagada' : 'contas apagadas'}, com todos os lançamentos.`,
+  })
+  const fechar = () => {
+    setAberto(false)
+    setPalavra('')
+    apagar.reset()
+  }
+  return (
+    <>
+      <Card title="Recomeçar do zero">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-body text-text-muted">
+            Apaga todas as suas contas, cartões e lançamentos. Categorias, potes e o seu login continuam.
+          </p>
+          <Button variant="danger" onClick={() => setAberto(true)}>
+            Apagar todos os meus lançamentos e contas
+          </Button>
+        </div>
+      </Card>
+      <Dialog open={aberto} title="Apagar todos os seus lançamentos e contas?" onClose={fechar}>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (palavra === PALAVRA_APAGAR) apagar.mutate({ confirmacao: palavra }, { onSuccess: fechar })
+          }}
+        >
+          <p className="text-body text-text-muted">
+            Isso apaga <b className="text-text">todas as suas contas, cartões, lançamentos, parcelamentos e assinaturas</b>.
+            Só os seus, ninguém mais é afetado. Não dá para desfazer.
+          </p>
+          <Field label={`Digite ${PALAVRA_APAGAR} para confirmar`}>
+            <TextInput
+              value={palavra}
+              onChange={(e) => setPalavra(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+            />
+          </Field>
+          {apagar.error ? <ErrorState error={apagar.error} /> : null}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" onClick={fechar}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="danger" disabled={palavra !== PALAVRA_APAGAR} loading={apagar.isPending}>
+              {apagar.isPending ? 'Apagando…' : 'Apagar tudo'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
     </>
   )
 }

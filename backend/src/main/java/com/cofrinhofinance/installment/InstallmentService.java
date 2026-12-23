@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -22,6 +23,7 @@ import com.cofrinhofinance.category.CategoryService;
 import com.cofrinhofinance.common.BusinessException;
 import com.cofrinhofinance.common.Moeda;
 import com.cofrinhofinance.common.NotFoundException;
+import com.cofrinhofinance.common.Texto;
 import com.cofrinhofinance.common.Tipo;
 import com.cofrinhofinance.installment.InstallmentDtos.InstallmentListResponse;
 import com.cofrinhofinance.installment.InstallmentDtos.InstallmentRequest;
@@ -82,6 +84,83 @@ public class InstallmentService {
         }
         transactions.saveAll(parcelas);
         return toResponse(plan, parcelas, LocalDate.now(clock));
+    }
+
+    /**
+     * Parcelamento que já existe para esta compra: mesma conta, total de parcelas, data da compra e
+     * descrição (sem números e pontuação). As parcelas vêm por número.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Map<Integer, Transaction>> parcelasDaCompra(Long accountId, String base, int total,
+            LocalDate dataCompra) {
+        return planoDaCompra(accountId, base, total, dataCompra).map(p -> parcelasPorNumero(p.getId()));
+    }
+
+    /**
+     * Uma parcela lida do extrato ("PARC 03/10"). Sem parcelamento para essa compra: cria o
+     * parcelamento com esta parcela e as que faltam (as anteriores já passaram e não entram).
+     * Com parcelamento: a parcela prevista recebe o lançamento do banco; já recebida, nada muda
+     * (devolve null). A data é a da parcela no plano: compra + (n − 1) meses.
+     */
+    @Transactional
+    public Transaction importarParcela(Account account, Category category, String base, int numero, int total,
+            LocalDate dataCompra, BigDecimal valor, String idExterno, String descricaoOriginal, Origem origem) {
+        if (category.getTipo() != Tipo.DESPESA) {
+            throw new BusinessException("Parcela é uma despesa. Escolha uma categoria de despesa.");
+        }
+        if (numero < 1 || numero > total || total < 2) {
+            throw new BusinessException("Parcela " + numero + " de " + total + " não existe.");
+        }
+        if (!transactions.idsExternosExistentes(account.getId(), List.of(idExterno)).isEmpty()) {
+            return null;
+        }
+        String descricao = com.cofrinhofinance.common.validacao.Limites.cortarDescricao(base.strip());
+        InstallmentPlan plan = planoDaCompra(account.getId(), base, total, dataCompra).orElse(null);
+        if (plan == null) {
+            plan = plans.save(new InstallmentPlan(account, descricao, valor.multiply(BigDecimal.valueOf(total)),
+                    (short) total, dataCompra));
+            List<Transaction> novas = new ArrayList<>();
+            for (int i = numero; i <= total; i++) {
+                Transaction t = new Transaction(account, category, Tipo.DESPESA, valor, descricao,
+                        dataCompra.plusMonths(i - 1));
+                t.vincularParcela(plan, (short) i);
+                t.origem(origem, i == numero ? idExterno : null);
+                if (i == numero) {
+                    t.setDescricaoOriginal(descricaoOriginal);
+                }
+                novas.add(t);
+            }
+            transactions.saveAll(novas);
+            return novas.getFirst();
+        }
+        Transaction prevista = parcelasPorNumero(plan.getId()).get(numero);
+        if (prevista != null) {
+            if (prevista.getIdExterno() != null) {
+                return null;
+            }
+            prevista.receberDoExtrato(origem, idExterno, valor, descricaoOriginal);
+            return prevista;
+        }
+        Transaction t = new Transaction(account, category, Tipo.DESPESA, valor, descricao,
+                dataCompra.plusMonths(numero - 1));
+        t.vincularParcela(plan, (short) numero);
+        t.origem(origem, idExterno);
+        t.setDescricaoOriginal(descricaoOriginal);
+        return transactions.save(t);
+    }
+
+    private Optional<InstallmentPlan> planoDaCompra(Long accountId, String base, int total, LocalDate dataCompra) {
+        String chave = Texto.chave(base);
+        return plans.findByAccountIdAndTotalParcelasAndDataCompra(accountId, (short) total, dataCompra).stream()
+                .filter(p -> Texto.chave(p.getDescricao()).equals(chave))
+                .findFirst();
+    }
+
+    private Map<Integer, Transaction> parcelasPorNumero(Long planId) {
+        Map<Integer, Transaction> out = new java.util.HashMap<>();
+        transactions.findByInstallmentPlanIdInOrderByParcelaNumeroAsc(List.of(planId))
+                .forEach(t -> out.putIfAbsent((int) t.getParcelaNumero(), t));
+        return out;
     }
 
     /** Todos os parcelamentos (ou só os do status pedido), mais recentes primeiro. */

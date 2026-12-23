@@ -3,11 +3,12 @@ import type { ComponentType, ReactNode, SVGProps } from 'react'
 
 import { useCategoryTree, useSetOculta, useTransactionsInfinite, useTransactionTotals } from '../api/hooks'
 import type { TransactionFilters } from '../api/hooks'
-import type { Tipo } from '../api/types'
+import type { Tipo, Transaction } from '../api/types'
 import { useScope } from '../app/scope'
 import { MonthNav } from '../components/MonthNav'
 import { CategorySelect } from '../components/transactions/CategorySelect'
 import { TransactionRow } from '../components/transactions/TransactionRow'
+import { TrocarCategoria } from '../components/transactions/TrocarCategoria'
 import { IconArrowIn, IconArrowOut, IconFilter, IconImport, IconList, IconSearch } from '../components/icons'
 import { Badge, Button, ButtonLink, Card, Dialog, EmptyState, ErrorState, inputClass, Menu, Money, MoneyList, PageHeader, Segmented, Skeleton, Switch } from '../components/ui'
 import { somaPorMoeda, useConversor } from '../lib/fx'
@@ -72,6 +73,7 @@ function TransactionsContent() {
   const tree = useCategoryTree()
   const conv = useConversor(display)
   const setOculta = useSetOculta()
+  const [trocando, setTrocando] = useState<Transaction | null>(null)
   // o gatinho de cada conta, ao lado do nome dela em cada linha
   const gatinhoDe = (id: number) => accounts.find((a) => a.id === id)?.gatinho
   const [hoje] = useState(todayIso)
@@ -271,6 +273,7 @@ function TransactionsContent() {
                         exibir={conv}
                         busy={setOculta.isPending && setOculta.variables?.id === t.id}
                         onToggleOculta={(x) => setOculta.mutate({ id: x.id, oculta: !x.oculta })}
+                        onTrocarCategoria={setTrocando}
                       />
                     ))}
                   </ul>
@@ -291,6 +294,7 @@ function TransactionsContent() {
         )}
       </Card>
       {setOculta.error ? <ErrorState error={setOculta.error} /> : null}
+      {trocando && <TrocarCategoria key={trocando.id} t={trocando} onClose={() => setTrocando(null)} />}
     </>
   )
 }

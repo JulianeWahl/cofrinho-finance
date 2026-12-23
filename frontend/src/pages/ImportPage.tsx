@@ -2,17 +2,42 @@ import { useMemo, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 
 import { useApiMutation, useBancoAtivo, useCategoryTree, useOfxPreview } from '../api/hooks'
-import type { CategoryTreeNode, ItemPrevia, Moeda, NovaContaImportacao, PreviaImportacao, ResultadoImportacao, Tipo } from '../api/types'
+import type {
+  AjusteSaldo,
+  CategoryTreeNode,
+  ItemPrevia,
+  Moeda,
+  NovaContaImportacao,
+  PreviaImportacao,
+  ResultadoImportacao,
+  Subscription,
+  Tipo,
+} from '../api/types'
 import { useScope } from '../app/scope'
 import { IconAlert, IconBank, IconCheck, IconEye, IconEyeOff, IconFile, IconInfo, IconUpload } from '../components/icons'
-import { Badge, Button, ButtonLink, Card, Checkbox, ErrorState, MenuCampo, Money, PageHeader, Segmented, Skeleton } from '../components/ui'
-import { estadoDaLinha } from '../lib/importacao'
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Card,
+  Checkbox,
+  ErrorState,
+  Field,
+  IntInput,
+  MenuCampo,
+  Money,
+  MoneyInput,
+  PageHeader,
+  Segmented,
+  Skeleton,
+} from '../components/ui'
+import { estadoDaLinha, rotuloDaParcela } from '../lib/importacao'
 import { formatDate, formatMoney } from '../lib/money'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
 import { NoAccounts, ScopeGate } from './common'
 import { EM_BREVE_BANCOS } from '../app/connect/ConnectAccount'
 import { OpenFinancePanel } from './OpenFinancePanel'
-import { erroArquivoOfx } from '../lib/limites'
+import { erroArquivoOfx, lerValor } from '../lib/limites'
 
 type Aba = 'ofx' | 'banco'
 
@@ -139,8 +164,14 @@ function OfxImport() {
           </h2>
           <p className="max-w-md text-body text-text-muted">
             {resultado.jaExistiam > 0 && `${resultado.jaExistiam} já estavam no Cofrinho e foram pulados. `}
+            {resultado.transferencias > 0 &&
+              `${resultado.transferencias} ${resultado.transferencias === 1 ? 'virou transferência' : 'viraram transferências'} entre suas contas. `}
+            {resultado.parcelamentos > 0 &&
+              `${resultado.parcelamentos} ${resultado.parcelamentos === 1 ? 'compra parcelada' : 'compras parceladas'} com as próximas parcelas já previstas. `}
             {resultado.assinaturasLigadas > 0 && `${resultado.assinaturasLigadas} cobranças foram ligadas às suas assinaturas.`}
           </p>
+          <ConferirSaldo resultado={resultado} />
+          <AssinaturasEncontradas assinaturas={resultado.assinaturas} />
           <div className="flex flex-wrap justify-center gap-2">
             <ButtonLink variant="primary" href={href('/panorama/extrato', { todo: 1 })}>
               Ver no extrato
@@ -212,28 +243,161 @@ function OfxImport() {
 
 const NOME_MOEDA: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros', USD: 'dólares' }
 
-/** A conta que vai ser criada, ou "usar uma conta existente" (só as da mesma moeda). */
-function ContaNova({ nova, onUsarConta }: { nova: NovaContaImportacao; onUsarConta: (id: number) => void }) {
+/** Limite, fechamento e vencimento do cartão que a fatura vai criar (os dias vêm sugeridos). */
+interface DadosCartao {
+  limite: string
+  fecha: string
+  vence: string
+}
+
+const dia = (s: string) => (/^\d{1,2}$/.test(s) && +s >= 1 && +s <= 31 ? +s : null)
+
+/** A conta que vai ser criada, ou "usar uma conta existente" (só as da mesma moeda e do mesmo tipo). */
+function ContaNova({
+  nova,
+  onUsarConta,
+  cartao,
+  onCartao,
+}: {
+  nova: NovaContaImportacao
+  onUsarConta: (id: number) => void
+  cartao: DadosCartao
+  onCartao: (p: Partial<DadosCartao>) => void
+}) {
   const { accounts } = useScope()
-  const mesmaMoeda = accounts.filter((a) => a.moeda === nova.moeda && a.tipo !== 'CARTAO')
+  const ehCartao = nova.tipo === 'CARTAO'
+  const mesmas = accounts.filter((a) => a.moeda === nova.moeda && (a.tipo === 'CARTAO') === ehCartao)
   return (
-    <div className="flex flex-col gap-3 rounded-control bg-info-soft px-3 py-3 sm:flex-row sm:items-end sm:justify-between">
-      <p className="flex items-start gap-2 text-body text-info">
-        <IconInfo className="mt-0.5 size-4 shrink-0" />
-        <span>
-          Conta nova em {NOME_MOEDA[nova.moeda]}: <strong>{nova.nome}</strong>, criada ao importar.
-        </span>
-      </p>
-      {mesmaMoeda.length > 0 && (
-        <div className="sm:w-64">
-          <MenuCampo<number>
-            label="ou usar uma conta existente"
-            value=""
-            onChange={onUsarConta}
-            options={mesmaMoeda.map((a) => ({ value: a.id, label: a.nome }))}
-          />
+    <div className="space-y-3 rounded-control bg-info-soft px-3 py-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <p className="flex items-start gap-2 text-body text-info">
+          <IconInfo className="mt-0.5 size-4 shrink-0" />
+          <span>
+            {ehCartao ? (
+              <>
+                Esta é a fatura de um cartão. Cartão novo <strong>{nova.nome}</strong>, criado ao importar. As compras vão para
+                ele, nunca para a conta corrente.
+              </>
+            ) : (
+              <>
+                Conta nova em {NOME_MOEDA[nova.moeda]}: <strong>{nova.nome}</strong>, criada ao importar.
+              </>
+            )}
+          </span>
+        </p>
+        {mesmas.length > 0 && (
+          <div className="sm:w-64">
+            <MenuCampo<number>
+              label={ehCartao ? 'ou usar um cartão existente' : 'ou usar uma conta existente'}
+              value=""
+              onChange={onUsarConta}
+              options={mesmas.map((a) => ({ value: a.id, label: a.nome }))}
+            />
+          </div>
+        )}
+      </div>
+      {ehCartao && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Field label="Limite do cartão" hint="Está no app do banco.">
+            <MoneyInput required placeholder="5.000,00" value={cartao.limite} onChange={(v) => onCartao({ limite: v })} />
+          </Field>
+          <Field label="Dia do fechamento" hint={nova.diaFechamento ? 'Sugerido pela fatura. Confira.' : undefined}>
+            <IntInput required placeholder="3" max={31} value={cartao.fecha} onChange={(v) => onCartao({ fecha: v })} />
+          </Field>
+          <Field label="Dia do vencimento" hint={nova.diaVencimento ? 'Sugerido pela fatura. Confira.' : undefined}>
+            <IntInput required placeholder="10" max={31} value={cartao.vence} onChange={(v) => onCartao({ vence: v })} />
+          </Field>
         </div>
       )}
+    </div>
+  )
+}
+
+/** Depois de importar, o saldo do banco no arquivo e o do Cofrinho lado a lado, com "Ajustar saldo". */
+function ConferirSaldo({ resultado: r }: { resultado: ResultadoImportacao }) {
+  const ajustar = useApiMutation<object, AjusteSaldo>('POST', () => '/imports/ajustar-saldo')
+  if (r.saldoBanco == null || r.saldoCofrinho == null || !r.saldoEm || r.accountId == null) return null
+  const moeda = r.moeda ?? 'BRL'
+  const bate = Math.abs(r.saldoBanco - r.saldoCofrinho) < 0.005
+  if (ajustar.data) {
+    return (
+      <p className="flex items-center gap-2 rounded-control bg-positive-soft px-3 py-2 text-body text-positive">
+        <IconCheck className="size-4 shrink-0" /> Saldo ajustado. {r.accountNome} agora mostra{' '}
+        <Money value={ajustar.data.saldo} currency={moeda} /> em {formatDate(r.saldoEm)}, como o banco.
+      </p>
+    )
+  }
+  return (
+    <div
+      className={`flex max-w-lg flex-col items-center gap-2 rounded-control px-3 py-3 text-body ${bate ? 'bg-positive-soft text-positive' : 'bg-info-soft text-info'}`}
+    >
+      <p>
+        Em {formatDate(r.saldoEm)}, o banco diz <strong>{formatMoney(r.saldoBanco, moeda)}</strong>, o Cofrinho calcula{' '}
+        <strong>{formatMoney(r.saldoCofrinho, moeda)}</strong>.{bate ? ' Os saldos batem.' : ''}
+      </p>
+      {!bate && (
+        <>
+          <p className="text-caption">
+            A diferença costuma ser o saldo de antes do primeiro extrato. O ajuste entra fora dos gastos e das receitas.
+          </p>
+          {ajustar.error ? <ErrorState error={ajustar.error} /> : null}
+          <Button
+            variant="primary"
+            disabled={ajustar.isPending}
+            onClick={() => ajustar.mutate({ accountId: r.accountId, saldoBanco: r.saldoBanco, data: r.saldoEm })}
+          >
+            {ajustar.isPending ? 'Ajustando…' : 'Ajustar saldo'}
+          </Button>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** "Encontrei N possíveis assinaturas": confirmar ou dizer que não é. */
+function AssinaturasEncontradas({ assinaturas }: { assinaturas: Subscription[] }) {
+  const [decididas, setDecididas] = useState<Record<number, 'sim' | 'nao'>>({})
+  const ignorar = useApiMutation<{ id: number; ignorada: boolean }, Subscription>('PATCH', (v) => `/subscriptions/${v.id}/ignorada`)
+  if (assinaturas.length === 0) return null
+  const n = assinaturas.length
+  return (
+    <div className="w-full max-w-lg rounded-control border border-border px-4 py-3 text-left">
+      <p className="text-body font-semibold">
+        Encontrei {n} {n === 1 ? 'possível assinatura' : 'possíveis assinaturas'}
+      </p>
+      <p className="text-caption text-text-muted">Cobranças do mesmo valor, todo mês. Confirme o que é assinatura.</p>
+      <ul className="mt-2 divide-y divide-border">
+        {assinaturas.map((s) => (
+          <li key={s.id} className="flex flex-wrap items-center gap-2 py-2">
+            <span className="min-w-0 flex-1 truncate text-body">{s.descricao}</span>
+            <Money value={s.valor} currency={s.moeda} />
+            {decididas[s.id] ? (
+              <Badge tone={decididas[s.id] === 'sim' ? 'positive' : 'neutral'}>
+                {decididas[s.id] === 'sim' ? 'Assinatura' : 'Não é assinatura'}
+              </Badge>
+            ) : (
+              <span className="flex gap-1">
+                <Button size="sm" onClick={() => setDecididas((d) => ({ ...d, [s.id]: 'sim' }))}>
+                  É assinatura
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={ignorar.isPending}
+                  onClick={() =>
+                    ignorar.mutate(
+                      { id: s.id, ignorada: true },
+                      { onSuccess: () => setDecididas((d) => ({ ...d, [s.id]: 'nao' })) },
+                    )
+                  }
+                >
+                  Não é
+                </Button>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -323,6 +487,14 @@ function PreviewCard({
   )
   const set = (id: string, patch: Partial<Escolha>) => setEscolhas((e) => ({ ...e, [id]: { ...e[id], ...patch } }))
   const fmt = (v: number) => formatMoney(v, previa.moeda)
+  const nova = previa.novaConta
+  const [cartao, setCartao] = useState<DadosCartao>(() => ({
+    limite: '',
+    fecha: nova?.diaFechamento ? String(nova.diaFechamento) : '',
+    vence: nova?.diaVencimento ? String(nova.diaVencimento) : '',
+  }))
+  const limite = lerValor(cartao.limite)?.n ?? null
+  const faltaCartao = nova?.tipo === 'CARTAO' && (limite === null || dia(cartao.fecha) === null || dia(cartao.vence) === null)
 
   const selecionados = previa.itens.filter((i) => escolhas[i.idExterno].importar)
   const importaveis = previa.itens.filter((i) => i.status !== 'JA_IMPORTADO')
@@ -340,7 +512,14 @@ function PreviewCard({
       }
     >
       <div className="space-y-4">
-        {previa.novaConta && <ContaNova nova={previa.novaConta} onUsarConta={onUsarConta} />}
+        {nova && (
+          <ContaNova
+            nova={nova}
+            onUsarConta={onUsarConta}
+            cartao={cartao}
+            onCartao={(p) => setCartao((c) => ({ ...c, ...p }))}
+          />
+        )}
         {previa.avisos.map((m) => (
           <p key={m} role="alert" className="flex items-start gap-2 rounded-control bg-warning-soft px-3 py-2 text-body text-warning">
             <IconAlert className="mt-0.5 size-4 shrink-0" />
@@ -370,7 +549,7 @@ function PreviewCard({
             cofrinho fica com <strong>{fmt(previa.saldoCofrinho!)}</strong>
             {Math.abs(diferenca) < 0.005
               ? '. Bateu!'
-              : `. A diferença de ${fmt(Math.abs(diferenca))} costuma ser o saldo inicial da conta ou lançamentos de antes deste extrato.`}
+              : `. A diferença de ${fmt(Math.abs(diferenca))} costuma ser o saldo de antes deste extrato. Depois de importar, dá para ajustar.`}
             </span>
           </p>
         )}
@@ -403,12 +582,22 @@ function PreviewCard({
           </span>
           <Button
             variant="primary"
-            disabled={selecionados.length === 0 || confirmar.isPending || selecionados.some((i) => !escolhas[i.idExterno].categoryId)}
+            disabled={
+              selecionados.length === 0 ||
+              confirmar.isPending ||
+              faltaCartao ||
+              selecionados.some((i) => !escolhas[i.idExterno].categoryId)
+            }
             onClick={() =>
               confirmar.mutate(
                 {
                   accountId: previa.accountId,
-                  novaConta: previa.novaConta,
+                  novaConta:
+                    nova && nova.tipo === 'CARTAO'
+                      ? { ...nova, limite, diaFechamento: dia(cartao.fecha), diaVencimento: dia(cartao.vence) }
+                      : nova,
+                  saldoBanco: previa.arquivo?.saldoBanco ?? null,
+                  saldoEm: previa.arquivo?.saldoEm ?? null,
                   // conta existente escolhida: fica ligada à conta do banco do arquivo
                   chaveOfx: previa.accountId !== null ? (previa.arquivo?.chave ?? null) : null,
                   itens: selecionados.map((i) => ({
@@ -420,6 +609,11 @@ function PreviewCard({
                     descricaoOriginal: i.descricaoOriginal,
                     categoryId: escolhas[i.idExterno].categoryId,
                     oculta: escolhas[i.idExterno].oculta,
+                    // transferência ligada ao outro lado só se continuar fora dos gastos
+                    outroLadoId: i.outroLado && escolhas[i.idExterno].oculta ? i.outroLado.id : null,
+                    parcela: i.parcela
+                      ? { numero: i.parcela.numero, total: i.parcela.total, base: i.parcela.base, dataCompra: i.parcela.dataCompra }
+                      : null,
                   })),
                 },
                 { onSuccess: onDone },
@@ -470,7 +664,15 @@ function PreviewRow({
             {estado.rotulo}
           </Badge>
           {estado.dica && <span>{estado.dica}</span>}
-          {escolha.oculta && <Badge tone="info">entra oculto</Badge>}
+          {i.transferencia && escolha.oculta ? (
+            <Badge tone="info">
+              Transferência · {i.transferencia}
+              {i.outroLado ? ` com ${i.outroLado.accountNome}` : ''}
+            </Badge>
+          ) : (
+            escolha.oculta && <Badge tone="info">entra oculto</Badge>
+          )}
+          {i.parcela && <Badge tone="neutral">{rotuloDaParcela(i.parcela)}</Badge>}
         </div>
       </div>
       <div className="flex w-full items-center gap-2 sm:w-auto">

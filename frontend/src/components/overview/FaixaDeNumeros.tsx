@@ -2,6 +2,7 @@ import type { CardInfo, InstallmentSummary, Summary, SubscriptionSummary } from 
 import type { Money as MoneyFx } from '../../lib/fx'
 import { href } from '../../lib/router'
 import { IconArrowIn, IconArrowOut, IconCard, IconInstallments, IconRepeat, IconWallet } from '../icons'
+import { CONVITE_CARTAO } from '../fancy/FlipCard'
 import { ErrorState, Money, Progress, Skeleton } from '../ui'
 import type { QueryLike } from '../ui'
 import type { ComponentType, ReactNode, SVGProps } from 'react'
@@ -84,8 +85,8 @@ export function FaixaDeNumeros({
           label="Limite disponível"
           href={href('/panorama/cartoes')}
           loading={cards.isPending}
-          value={cartoes.length ? m(disponivel) : <span className="text-text-muted">Sem cartão</span>}
-          hint={cartoes.length ? <>de {m(limite)}</> : 'Nenhum cartão neste filtro'}
+          value={cartoes.length ? m(disponivel) : <span className="text-text-muted">{m(0)}</span>}
+          hint={cartoes.length ? <>de {m(limite)}</> : CONVITE_CARTAO}
           progress={usadoPct}
           progressLabel="Limite usado"
         />

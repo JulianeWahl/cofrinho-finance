@@ -66,6 +66,21 @@ class AccountController {
         return service.trocarGatinho(currentOwner.id(), id, req.gatinho());
     }
 
+    record ApagarTudoRequest(@NotNull(message = "Digite APAGAR para confirmar.") String confirmacao) {
+    }
+
+    /**
+     * Apaga todos os lançamentos e contas de quem está logado. Só com {"confirmacao": "APAGAR"}:
+     * a tela pede para digitar a palavra, e a API confere de novo.
+     */
+    @PostMapping("/apagar-tudo")
+    java.util.Map<String, Integer> apagarTudo(@Valid @RequestBody ApagarTudoRequest req) {
+        if (!"APAGAR".equals(req.confirmacao())) {
+            throw new com.cofrinhofinance.common.BusinessException("Digite APAGAR para confirmar.");
+        }
+        return java.util.Map.of("contas", service.apagarTudo(currentOwner.id()));
+    }
+
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(currentOwner.id(), id);
