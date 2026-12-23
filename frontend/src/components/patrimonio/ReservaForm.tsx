@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { useApiMutation } from '../../api/hooks'
 import type { Investimento, PatrimonioResumo } from '../../api/types'
-import { Checkbox, DialogForm, Field, Money, TextInput } from '../ui'
+import { Checkbox, DialogForm, Field, IntInput, Money } from '../ui'
 
 /** Escolhe quais contas e investimentos são a reserva de emergência e a meta em meses. */
 export function ReservaForm({
@@ -44,7 +44,7 @@ export function ReservaForm({
       }}
     >
       <Field label="Meta em meses de gastos" hint="O comum é guardar de 3 a 12 meses do que você gasta.">
-        <TextInput required inputMode="numeric" value={meta} onChange={(e) => setMeta(e.target.value)} className="w-24" />
+        <IntInput required className="w-24" max={36} value={meta} onChange={setMeta} />
       </Field>
       <Grupo titulo="Contas">
         {resumo.contas.length === 0 && <p className="text-body text-text-muted">Nenhuma conta.</p>}

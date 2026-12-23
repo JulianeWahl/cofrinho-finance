@@ -6,7 +6,23 @@ import type { DetectResult, Moeda, Periodicidade, Subscription } from '../api/ty
 import { useScope } from '../app/scope'
 import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field, TextInput } from '../components/forms'
 import { IconCheck, IconPlus, IconRepeat, IconSearch, IconCalendar, IconCoins } from '../components/icons'
-import { Badge, Button, Card, Faixa, EmptyState, ErrorState, Money, MoneyList, PageHeader, QueryState, Segmented, Skeleton, Stat, useToast } from '../components/ui'
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Faixa,
+  Money,
+  MoneyInput,
+  MoneyList,
+  PageHeader,
+  QueryState,
+  Segmented,
+  Skeleton,
+  Stat,
+  useToast,
+} from '../components/ui'
 import { somaPorMoeda, useConversor, useMoney } from '../lib/fx'
 import { quandoCobra, resultadoDaBusca } from '../lib/assinaturas'
 import { formatDayMonth, formatMoney, parseMoney } from '../lib/money'
@@ -350,7 +366,7 @@ function NewSubscriptionForm({ onDone }: { onDone: () => void }) {
       </Field>
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Valor" error={erros.valor}>
-          <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="55,90" />
+          <MoneyInput required aria-invalid={!!erros.valor} placeholder="55,90" value={valor} onChange={setValor} />
         </Field>
         <Segmented<Periodicidade>
           label="Periodicidade"

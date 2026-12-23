@@ -5,7 +5,7 @@ import type { Account, Moeda, TipoConta } from '../../api/types'
 import { sugerirMoeda } from '../../lib/moedaSugerida'
 import { erroDoCampo } from '../../api/client'
 import { contagem, erroDia, erroValor, lerValor, LIMITES, temErro } from '../../lib/limites'
-import { DialogForm, Field, MenuCampo, Segmented, TextInput } from '../ui'
+import { DialogForm, Field, IntInput, MenuCampo, MoneyInput, Segmented, TextInput } from '../ui'
 import { TIPO_NOME } from './tipos'
 
 
@@ -198,18 +198,18 @@ export function AccountForm({
         hint={cartao ? 'Fatura em aberto antes de usar o Cofrinho.' : 'Saldo antes do primeiro lançamento (use − se negativo).'}
         error={erros.saldo}
       >
-        <TextInput inputMode="decimal" aria-invalid={!!erros.saldo} value={saldo} onChange={(e) => setSaldo(e.target.value)} placeholder="0,00" />
+        <MoneyInput aria-invalid={!!erros.saldo} placeholder="0,00" negativo value={saldo} onChange={setSaldo} />
       </Field>
       {cartao && (
         <div className="grid grid-cols-3 gap-3">
           <Field label="Limite" error={erros.limite}>
-            <TextInput required inputMode="decimal" aria-invalid={!!erros.limite} value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="5.000,00" />
+            <MoneyInput required aria-invalid={!!erros.limite} placeholder="5.000,00" value={limite} onChange={setLimite} />
           </Field>
           <Field label="Fecha dia" error={erros.fecha}>
-            <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.fecha} value={fecha} onChange={(e) => setFecha(e.target.value)} placeholder="3" />
+            <IntInput required aria-invalid={!!erros.fecha} placeholder="3" max={31} value={fecha} onChange={setFecha} />
           </Field>
           <Field label="Vence dia" error={erros.vence}>
-            <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.vence} value={vence} onChange={(e) => setVence(e.target.value)} placeholder="10" />
+            <IntInput required aria-invalid={!!erros.vence} placeholder="10" max={31} value={vence} onChange={setVence} />
           </Field>
         </div>
       )}
