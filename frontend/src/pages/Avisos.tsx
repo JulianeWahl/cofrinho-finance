@@ -8,7 +8,7 @@ function Aviso({ titulo, texto, acao }: { titulo: string; texto: string; acao: R
   return (
     <section className="flex flex-col items-center gap-3 px-4 py-16 text-center" aria-labelledby="aviso-titulo">
       <Mascote tamanho={144} className="size-36" />
-      <h1 id="aviso-titulo" className="mt-2 text-h1">
+      <h1 id="aviso-titulo" className="mt-2 text-h1 lg:text-display">
         {titulo}
       </h1>
       <p className="max-w-md text-body text-text-muted">{texto}</p>
@@ -21,7 +21,7 @@ export function PaginaNaoEncontrada() {
   return (
     <Aviso
       titulo="Página não encontrada"
-      texto="Este endereço não existe no cofrinho. Pode ser um link antigo ou digitado errado."
+      texto="Este endereço não existe no Cofrinho. Pode ser um link antigo ou digitado errado."
       acao={
         <ButtonLink variant="primary" href={href('/panorama')}>
           Voltar ao Panorama

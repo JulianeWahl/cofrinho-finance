@@ -77,7 +77,7 @@ function OfxImport() {
               : `${resultado.importadas} ${resultado.importadas === 1 ? 'lançamento importado' : 'lançamentos importados'}`}
           </h2>
           <p className="max-w-md text-body text-text-muted">
-            {resultado.jaExistiam > 0 && `${resultado.jaExistiam} já estavam no cofrinho e foram pulados. `}
+            {resultado.jaExistiam > 0 && `${resultado.jaExistiam} já estavam no Cofrinho e foram pulados. `}
             {resultado.assinaturasLigadas > 0 && `${resultado.assinaturasLigadas} cobranças foram ligadas às suas assinaturas.`}
           </p>
           <div className="flex flex-wrap justify-center gap-2">

@@ -185,7 +185,7 @@ export function ConnectAccountProvider({ children }: { children: ReactNode }) {
 
   const descricao =
     passo === 'escolher'
-      ? 'Como esse dinheiro chega no cofrinho?'
+      ? 'Como esse dinheiro chega no Cofrinho?'
       : passo === 'ligar'
         ? 'Escolha a conta do cofrinho que recebe os lançamentos de cada uma.'
         : undefined
