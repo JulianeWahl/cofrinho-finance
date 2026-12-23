@@ -4,7 +4,7 @@ import { useApiMutation, useMovimentosDoPote, usePotes } from '../api/hooks'
 import type { Moeda, MovimentoPote, Pote } from '../api/types'
 import { CategoryTile } from '../components/CategoryTile'
 import { chaveDoIcone, type CorTile } from '../components/categoryIcons'
-import { IconArrowIn, IconArrowOut, IconBot, IconCalendar, IconChevronDown, IconPencil, IconPlus, IconTrash } from '../components/icons'
+import { IconArrowIn, IconArrowOut, IconBot, IconCalendar, IconChevronDown, IconJar, IconPencil, IconPlus, IconTrash } from '../components/icons'
 import { MovimentoForm } from '../components/potes/MovimentoForm'
 import { PoteForm } from '../components/potes/PoteForm'
 import {
@@ -14,6 +14,7 @@ import {
   ConfirmDialog,
   Dialog,
   EmptyState,
+  Faixa,
   IconButton,
   Money,
   MoneyList,
@@ -21,6 +22,7 @@ import {
   Progress,
   QueryState,
   Skeleton,
+  Stat,
 } from '../components/ui'
 import { useScope } from '../app/scope'
 import { VoceTambemTem } from '../components/overview/VoceTambemTem'
@@ -188,25 +190,20 @@ function Resumo({ potes }: { potes: Pote[] }) {
     conv,
   )
   return (
-    <Card padding="sm">
-      <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-        <div>
-          <dt className="text-caption text-text-muted">Guardado nos potes</dt>
-          <dd className="text-h2 tabular-nums">
-            <MoneyList totais={guardado} />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-caption text-text-muted">Para guardar por mês, somando os potes</dt>
-          <dd className="text-h2 tabular-nums">
-            {porMes.length > 0 ? <MoneyList totais={porMes} /> : <span className="text-text-muted">nada com prazo</span>}
-          </dd>
-        </div>
-      </dl>
+    <div className="space-y-2">
+      <Faixa colunas={2} label="Resumo dos potes">
+        <Stat icon={IconJar} label="Guardado nos potes" value={<MoneyList totais={guardado} />} />
+        <Stat
+          icon={IconCalendar}
+          label="Guardar por mês"
+          value={porMes.length > 0 ? <MoneyList totais={porMes} /> : <span className="text-text-muted">nada com prazo</span>}
+          hint={porMes.length > 0 ? 'somando os potes com prazo' : undefined}
+        />
+      </Faixa>
       {display && potes.some((p) => p.moeda !== display) && (
-        <p className="mt-2 text-caption text-text-muted">Somas em {display}, convertidas pela cotação do app. Cada pote continua na sua moeda.</p>
+        <p className="text-caption text-text-muted">Somas em {display}, convertidas pela cotação do app. Cada pote continua na sua moeda.</p>
       )}
-    </Card>
+    </div>
   )
 }
 
