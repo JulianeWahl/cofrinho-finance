@@ -34,7 +34,8 @@ export function patrimonio(totais: [Moeda, number][], moeda: DisplayCurrency, ra
       semCotacao.push([m, v])
       continue
     }
-    total += convertido
+    // cada moeda convertida em centavos e só então somada (a mesma regra do servidor)
+    total += m === moeda ? convertido : Math.round(convertido * 100) / 100
     if (m !== moeda) inclui.push([m, v])
   }
   return { moeda, total, inclui, semCotacao }

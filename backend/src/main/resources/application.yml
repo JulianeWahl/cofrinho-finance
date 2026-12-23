@@ -37,7 +37,30 @@ spring:
       max-request-size: 6MB
 
 app:
+  # corpo das requisições que não são upload (413 acima disso; ver LimiteDoCorpo e docs/limites.md)
+  corpo-json:
+    max: 512KB
+    # confirmação de importação: até 5 mil lançamentos
+    importacao: 5MB
   timezone: ${TZ:America/Sao_Paulo}
+  # quem pode criar conta: ABERTO, CONVITE (só com link de um admin) ou FECHADO
+  cadastro: ${CADASTRO:ABERTO}
+  google:
+    # Entrar com Google: ID do cliente OAuth (Aplicativo da Web); vazio = sem o botão
+    client-id: ${GOOGLE_CLIENT_ID:}
+  # proxies na frente do backend (IPs ou faixas CIDR, separados por vírgula). Só deles o
+  # X-Forwarded-For é aceito para saber o IP de quem chamou; vazio = nunca confia no cabeçalho.
+  # Docker com Traefik: 172.16.0.0/12. Render: 10.0.0.0/8.
+  proxies-confiaveis: ${TRUSTED_PROXIES:}
+  # endereço do frontend, para os links de convite
+  url: ${APP_URL:http://localhost:5173}
+  mail:
+    # SMTP dos códigos por e-mail; vazio = os códigos só aparecem no log (desenvolvimento)
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}
   admin:
     name: ${ADMIN_NAME:}
     email: ${ADMIN_EMAIL:}

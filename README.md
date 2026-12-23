@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/marca/gatinho-3d.webp" width="160" height="160" alt="O gatinho do cofrinho, mascote do app">
+</p>
+
 # cofrinho
 
 **Suas finanças, sem drama.** Lance um gasto pelo Telegram em segundos e entenda para onde foi o seu dinheiro num app bonito, claro e escuro, no computador e no celular.
@@ -225,7 +229,6 @@ Componentes adaptados do [Uiverse.io](https://uiverse.io) (licença MIT):
 
 - Cartão que vira (cartões de crédito), de [Praashoo7](https://uiverse.io/Praashoo7/black-lizard-62)
 - Cartão de gráfico, de [Cobp](https://uiverse.io/Cobp/selfish-hound-50)
-- Botão de tema claro e escuro, de [RiccardoRapelli](https://uiverse.io/RiccardoRapelli/jolly-chicken-91)
 
 ## Licença
 

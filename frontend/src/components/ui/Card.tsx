@@ -23,7 +23,7 @@ export function Card({
   className?: string
 }) {
   return (
-    <section className={`rounded-card border border-border bg-surface shadow-raised ${paddings[padding]} ${className}`}>
+    <section className={`rounded-card border border-border fundo-card shadow-raised ${paddings[padding]} ${className}`}>
       {(title || action) && (
         <header className={`mb-4 flex flex-wrap items-start justify-between gap-2 ${padding === 'none' ? 'px-5 pt-5 sm:px-6 sm:pt-6' : ''}`}>
           <div className="min-w-0">
@@ -38,7 +38,7 @@ export function Card({
   )
 }
 
-/** Título da página (h1), com subtítulo e ações à direita. Use as="h2" dentro de uma página que já tem h1. */
+/** Cabeçalho da página: título (h1) e subtítulo à esquerda, a ação à direita, alinhada ao topo (no celular desce). Use as="h2" dentro de uma página que já tem h1. */
 export function PageHeader({
   title,
   subtitle,
@@ -51,9 +51,9 @@ export function PageHeader({
   as?: 'h1' | 'h2'
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <Heading className={Heading === 'h1' ? 'text-h1 sm:text-display' : 'text-h2'}>{title}</Heading>
+        <Heading className={Heading === 'h1' ? 'text-h1 lg:text-display' : 'text-h2'}>{title}</Heading>
         {subtitle && <p className="mt-1 text-body text-text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

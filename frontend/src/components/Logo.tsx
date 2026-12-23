@@ -19,10 +19,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <span className="flex items-center gap-2.5">
       <CatMark className="size-9 shrink-0" />
       {!compact && (
-        <span className="leading-tight">
-          <span className="block text-title font-extrabold tracking-tight">cofrinho</span>
-          <span className="block text-caption text-text-muted">suas finanças, sem drama</span>
-        </span>
+        <span className="text-title font-extrabold tracking-tight">Cofrinho</span>
       )}
     </span>
   )

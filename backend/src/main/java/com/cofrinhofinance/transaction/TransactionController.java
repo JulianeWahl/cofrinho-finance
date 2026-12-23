@@ -59,7 +59,7 @@ class TransactionController {
             @SortDefault.SortDefaults({
                     @SortDefault(sort = "data", direction = Sort.Direction.DESC),
                     @SortDefault(sort = "id", direction = Sort.Direction.DESC)}) Pageable pageable) {
-        TransactionFilter f = service.filter(accountId, moeda, categoryId, tipo, from, to, q, ocultas);
+        TransactionFilter f = service.filter(currentOwner.id(), accountId, moeda, categoryId, tipo, from, to, q, ocultas);
         return service.list(currentOwner.id(), f, pageable);
     }
 
@@ -74,7 +74,7 @@ class TransactionController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) @Size(max = 100) String q,
             @RequestParam(defaultValue = "false") boolean ocultas) {
-        TransactionFilter f = service.filter(accountId, moeda, categoryId, tipo, from, to, q, ocultas);
+        TransactionFilter f = service.filter(currentOwner.id(), accountId, moeda, categoryId, tipo, from, to, q, ocultas);
         return service.totals(currentOwner.id(), f);
     }
 

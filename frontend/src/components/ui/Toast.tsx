@@ -28,6 +28,12 @@ export function useToast() {
   return toast
 }
 
+/** Igual ao useToast, mas sem quebrar fora do <ToastProvider> (para hooks de dados). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useToastSeHouver() {
+  return useContext(ToastContext)
+}
+
 const tones: Record<ToastTone, { icon: typeof IconCheck; cls: string }> = {
   success: { icon: IconCheck, cls: 'bg-positive-soft text-positive' },
   error: { icon: IconAlert, cls: 'bg-negative-soft text-negative' },

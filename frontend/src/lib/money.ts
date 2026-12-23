@@ -1,14 +1,15 @@
 import type { DisplayCurrency, Moeda } from '../api/types'
 import { valuesHidden } from './privacy'
 
-/** Cotações com base EUR (formato do Frankfurter/BCE). rates.EUR é sempre 1. */
+/** A cotação do app: reais por unidade de cada moeda (BRL = 1), da PTAX ou, na falta dela, do BCE. */
 export interface Rates {
   date: string
-  rates: Record<DisplayCurrency, number>
+  fonte: 'PTAX' | 'BCE'
+  rates: Partial<Record<Moeda, number>>
 }
 
 /**
- * Converte um valor entre moedas usando cotações de base EUR.
+ * Converte um valor entre moedas passando pelo real.
  * Retorna null se a conversão for necessária mas não houver cotação.
  */
 export function convert(
@@ -22,7 +23,7 @@ export function convert(
   const rFrom = rates.rates[from]
   const rTo = rates.rates[to]
   if (!rFrom || !rTo) return null
-  return (amount / rFrom) * rTo
+  return (amount * rFrom) / rTo
 }
 
 const formatters = new Map<string, Intl.NumberFormat>()

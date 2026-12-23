@@ -55,7 +55,31 @@ class DailyNoticesTest {
                 "🎉 Hoje é a última parcela de Fone (R$ 120,00)");
     }
 
+    @Test
+    void investimentoVencendoEm30_7_1DiaOuHoje() {
+        List<String> linhas = DailyNotices.vencimentos(HOJE, List.of(
+                investimento("CDB A", HOJE.plusDays(30)),
+                investimento("LCI B", HOJE.plusDays(7)),
+                investimento("Tesouro C", HOJE.plusDays(1)),
+                investimento("CDB D", HOJE),
+                investimento("CDB E", HOJE.plusDays(8)),
+                investimento("Sem data", null)));
+
+        assertThat(linhas).containsExactly(
+                "📅 CDB A (R$ 1.000,00) vence em 30 dias (07/01)",
+                "📅 LCI B (R$ 1.000,00) vence em 7 dias (15/12)",
+                "📅 Tesouro C (R$ 1.000,00) vence amanhã",
+                "📅 CDB D (R$ 1.000,00) vence hoje");
+    }
+
     // ---------------------------------------------------------------- dados
+
+    private static com.cofrinhofinance.patrimonio.Investimento investimento(String nome, LocalDate vencimento) {
+        var i = com.cofrinhofinance.patrimonio.Investimento.manual(1L, java.time.Instant.now());
+        i.atualizar(nome, com.cofrinhofinance.patrimonio.TipoInvestimento.RENDA_FIXA, Moeda.BRL,
+                new BigDecimal("1000.00"), null, null, vencimento, null, java.time.Instant.now());
+        return i;
+    }
 
     private static InvoiceSummary fechada(String total, long dias) {
         LocalDate venc = HOJE.plusDays(dias);

@@ -18,7 +18,37 @@ public record AppProperties(
         @DefaultValue Jwt jwt,
         @DefaultValue Cors cors,
         @DefaultValue Telegram telegram,
-        @DefaultValue Pluggy pluggy) {
+        @DefaultValue Pluggy pluggy,
+        @DefaultValue Mail mail,
+        @DefaultValue("ABERTO") ModoCadastro cadastro,
+        @DefaultValue("http://localhost:5173") String url,
+        @DefaultValue Google google,
+        @DefaultValue List<String> proxiesConfiaveis) {
+
+    /**
+     * Entrar com Google: o ID do cliente OAuth (termina em .apps.googleusercontent.com).
+     * Vazio = o botão não aparece. O segredo do cliente não é usado.
+     */
+    public record Google(String clientId) {
+
+        public boolean configurado() {
+            return clientId != null && !clientId.isBlank();
+        }
+    }
+
+    /** Quem pode criar conta: qualquer pessoa, só quem tem convite, ou ninguém. */
+    public enum ModoCadastro { ABERTO, CONVITE, FECHADO }
+
+    /**
+     * SMTP para os códigos por e-mail (no Gmail: smtp.gmail.com, porta 587, senha de app).
+     * Sem host, os e-mails não saem e o código aparece no log (só para desenvolvimento).
+     */
+    public record Mail(String host, @DefaultValue("587") int port, String username, String password, String from) {
+
+        public boolean configurado() {
+            return host != null && !host.isBlank();
+        }
+    }
 
     /**
      * Open Finance pela Pluggy (opcional). Sem clientId/clientSecret, a conexão

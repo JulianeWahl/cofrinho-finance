@@ -15,8 +15,8 @@ export interface Section {
 /** As quatro seções do app (menu lateral e barra inferior do celular). */
 export const SECTIONS: Section[] = [
   { id: 'panorama', label: 'Panorama', route: '/panorama', icon: IconChart },
-  { id: 'patrimonio', label: 'Patrimônio', route: '/patrimonio', icon: IconCoins, soon: true },
-  { id: 'potes', label: 'Potes', route: '/potes', icon: IconJar, soon: true },
+  { id: 'patrimonio', label: 'Patrimônio', route: '/patrimonio', icon: IconCoins },
+  { id: 'potes', label: 'Potes', route: '/potes', icon: IconJar },
   { id: 'bot', label: 'Bot', route: '/bot', icon: IconBot },
 ]
 
@@ -35,7 +35,9 @@ export const PANORAMA_TABS: { id: PanoramaTab; label: string; route: Route }[] =
   { id: 'cartoes', label: 'Cartões', route: '/panorama/cartoes' },
 ]
 
-export function sectionOf(route: Route): Section | undefined {
+/** Seção do menu de uma rota; null (endereço que não existe) não marca nenhuma. */
+export function sectionOf(route: Route | null): Section | undefined {
+  if (!route) return undefined
   return SECTIONS.find((s) => route === s.route || route.startsWith(`${s.route}/`))
 }
 
@@ -44,5 +46,5 @@ export function routeTitle(route: Route): string {
   if (route === '/config') return 'Configurações'
   const tab = PANORAMA_TABS.find((t) => t.route === route)
   if (tab && route !== '/panorama') return tab.label
-  return sectionOf(route)?.label ?? 'cofrinho'
+  return sectionOf(route)?.label ?? 'Cofrinho'
 }

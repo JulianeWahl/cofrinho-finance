@@ -1,5 +1,7 @@
 package com.cofrinhofinance.importacao;
 
+import com.cofrinhofinance.common.validacao.Limites;
+
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -17,16 +19,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.cofrinhofinance.account.Account;
+import com.cofrinhofinance.account.AccountRequest;
 import com.cofrinhofinance.account.AccountService;
+import com.cofrinhofinance.account.TipoConta;
 import com.cofrinhofinance.category.Category;
 import com.cofrinhofinance.category.CategoryRepository;
 import com.cofrinhofinance.common.BusinessException;
+import com.cofrinhofinance.common.Moeda;
 import com.cofrinhofinance.common.Texto;
 import com.cofrinhofinance.common.Tipo;
 import com.cofrinhofinance.importacao.ImportDtos.Arquivo;
 import com.cofrinhofinance.importacao.ImportDtos.ConfirmarRequest;
 import com.cofrinhofinance.importacao.ImportDtos.ItemImportar;
 import com.cofrinhofinance.importacao.ImportDtos.ItemPrevia;
+import com.cofrinhofinance.importacao.ImportDtos.NovaConta;
 import com.cofrinhofinance.importacao.ImportDtos.Parecido;
 import com.cofrinhofinance.importacao.ImportDtos.Previa;
 import com.cofrinhofinance.importacao.ImportDtos.Resultado;
@@ -73,10 +79,14 @@ public class ImportService {
     public Previa previaOfx(Long ownerId, Long accountId, byte[] arquivo) {
         Account account = accounts.require(ownerId, accountId);
         OfxParser.OfxExtrato ofx = OfxParser.parse(arquivo);
-        Arquivo info = new Arquivo(ofx.banco(), ofx.conta(), ofx.moeda(), ofx.cartao(), ofx.inicio(), ofx.fim(),
-                ofx.saldo(), ofx.saldoEm());
+        Arquivo info = new Arquivo(ofx.banco(), ofx.conta(), ofx.chave(), ofx.moeda(), ofx.cartao(), ofx.inicio(),
+                ofx.fim(), ofx.saldo(), ofx.saldoEm());
 
         List<String> avisos = new ArrayList<>();
+        if (ofx.chave() != null && account.getOfxChave() != null && !ofx.chave().equals(account.getOfxChave())) {
+            avisos.add("Este extrato é de outra conta do banco (não da que já foi importada em \""
+                    + account.getNome() + "\"). Confira se escolheu a conta certa.");
+        }
         if (ofx.moeda() != null && !ofx.moeda().equalsIgnoreCase(account.getMoeda().name())) {
             avisos.add("O extrato está em " + ofx.moeda() + ", mas a conta \"" + account.getNome() + "\" é em "
                     + account.getMoeda() + ". Confira se escolheu a conta certa.");
@@ -92,12 +102,102 @@ public class ImportService {
         return previa(ownerId, account, ofx.linhas(), info, avisos);
     }
 
+    private static final java.util.Map<Moeda, String> NOME_MOEDA =
+            java.util.Map.of(Moeda.BRL, "real", Moeda.EUR, "euro", Moeda.USD, "dólar");
+
+    /**
+     * OFX sem conta escolhida. A conta é identificada pelo banco e número dela no arquivo
+     * (BANKID + ACCTID), nunca pelo nome: o mesmo banco pode se chamar "Nubank" num arquivo
+     * e "NU PAGAMENTOS" no outro. Achou: usa ela. Não achou: a prévia diz qual conta vai ser
+     * criada ao confirmar, na moeda do arquivo (CURDEF); o nome é só uma sugestão. Nada é gravado aqui.
+     */
+    @Transactional(readOnly = true)
+    public Previa previaOfxContaDoArquivo(Long ownerId, byte[] arquivo) {
+        OfxParser.OfxExtrato ofx = OfxParser.parse(arquivo);
+        Arquivo info = new Arquivo(ofx.banco(), ofx.conta(), ofx.chave(), ofx.moeda(), ofx.cartao(), ofx.inicio(),
+                ofx.fim(), ofx.saldo(), ofx.saldoEm());
+        List<String> avisos = new ArrayList<>();
+        if (ofx.linhas().isEmpty()) {
+            avisos.add("O arquivo não tem lançamentos no período.");
+        }
+        Moeda moedaDoArquivo = ofx.moeda() == null ? null : Moeda.de(ofx.moeda()).orElseThrow(() -> new BusinessException(
+                "O extrato está em " + ofx.moeda() + ". O cofrinho aceita BRL, EUR e USD."));
+
+        Account conhecida = accounts.porChaveOfx(ownerId, ofx.chave()).orElse(null);
+        if (conhecida != null) {
+            if (moedaDoArquivo != null && moedaDoArquivo != conhecida.getMoeda()) {
+                avisos.add("O extrato está em " + moedaDoArquivo + ", mas a conta \"" + conhecida.getNome() + "\" é em "
+                        + conhecida.getMoeda() + ". Confira o arquivo.");
+            }
+            return previa(ownerId, conhecida, ofx.linhas(), info, avisos);
+        }
+        if (ofx.cartao()) {
+            throw new BusinessException("Este é um extrato de cartão: escolha o cartão na lista "
+                    + "(cadastre antes, com o limite e as datas da fatura).");
+        }
+        Moeda moeda = moedaDoArquivo == null ? Moeda.BRL : moedaDoArquivo;
+        if (moedaDoArquivo == null) {
+            avisos.add("O arquivo não diz a moeda; considerei reais. Se não for, escolha a conta na lista.");
+        }
+        String instituicao = ofx.banco() != null && !ofx.banco().chars().allMatch(Character::isDigit)
+                ? limitar(ofx.banco(), 60) : null;
+        String nome = limitar("Conta em " + NOME_MOEDA.get(moeda) + (instituicao != null ? " " + instituicao : ""), 60);
+        if (accounts.porNome(ownerId, nome).isPresent()) {
+            nome = nomeLivre(ownerId, nome);
+        }
+        // saldo inicial: o que faz o saldo do cofrinho bater com o do banco na data do extrato
+        BigDecimal saldoInicial = BigDecimal.ZERO;
+        if (ofx.saldo() != null && ofx.saldoEm() != null) {
+            BigDecimal movimento = ofx.linhas().stream().filter(l -> !l.data().isAfter(ofx.saldoEm()))
+                    .map(ExtratoLinha::valor).reduce(BigDecimal.ZERO, BigDecimal::add);
+            saldoInicial = ofx.saldo().subtract(movimento);
+        }
+        NovaConta nova = new NovaConta(nome, moeda, saldoInicial, instituicao, ofx.chave());
+        Previa p = previaSemConta(ownerId, ofx.linhas());
+        return new Previa(null, nome, moeda, false, info, avisos, null, p.resumo(), p.itens(), nova);
+    }
+
+    private static String limitar(String s, int max) {
+        String t = s.strip();
+        return t.length() <= max ? t : t.substring(0, max).strip();
+    }
+
+    /** "Conta em euro" ocupado por outra moeda ou tipo: "Conta em euro 2", "3"... */
+    private String nomeLivre(Long ownerId, String base) {
+        for (int i = 2; ; i++) {
+            String nome = limitar(base, 57) + " " + i;
+            if (accounts.porNome(ownerId, nome).isEmpty()) {
+                return nome;
+            }
+        }
+    }
+
+    /** Prévia para uma conta que ainda não existe: tudo é novo, só a categoria é sugerida. */
+    private Previa previaSemConta(Long ownerId, List<ExtratoLinha> linhas) {
+        CategorySuggester sugestor = sugestor(ownerId);
+        Map<Long, String> icones = new java.util.HashMap<>();
+        categories.findByOwnerIdOrderByTipoAscNomeAsc(ownerId).forEach(c -> icones.put(c.getId(), c.getIcone()));
+        List<ItemPrevia> itens = new ArrayList<>();
+        for (ExtratoLinha l : linhas.stream().sorted(Comparator.comparing(ExtratoLinha::data).reversed()).toList()) {
+            Tipo tipo = l.valor().signum() < 0 ? Tipo.DESPESA : Tipo.RECEITA;
+            CategorySuggester.Sugestao s = sugestor.sugerir(l.descricao(), tipo);
+            boolean oculta = PAGAMENTO_FATURA.matcher(Texto.normalize(l.descricao())).find();
+            itens.add(new ItemPrevia(l.idExterno(), l.data(), l.valor().abs(), tipo, Limites.cortarDescricao(l.descricao()),
+                    s.categoria() == null ? null : s.categoria().id(),
+                    s.categoria() == null ? null : s.categoria().nome(),
+                    s.categoria() == null ? null : icones.get(s.categoria().id()),
+                    s.motivo(), Status.NOVO, null, oculta, original(l.descricao())));
+        }
+        Resumo resumo = new Resumo(itens.size(), 0, 0, soma(itens, Tipo.RECEITA), soma(itens, Tipo.DESPESA));
+        return new Previa(null, null, null, false, null, List.of(), null, resumo, itens, null);
+    }
+
     /** Prévia de linhas já lidas (OFX ou Open Finance). */
     @Transactional(readOnly = true)
     public Previa previa(Long ownerId, Account account, List<ExtratoLinha> linhas, Arquivo info, List<String> avisos) {
         CategorySuggester sugestor = sugestor(ownerId);
         Map<Long, String> icones = new java.util.HashMap<>();
-        categories.findAll().forEach(c -> icones.put(c.getId(), c.getIcone()));
+        categories.findByOwnerIdOrderByTipoAscNomeAsc(ownerId).forEach(c -> icones.put(c.getId(), c.getIcone()));
         Set<String> existentes = linhas.isEmpty() ? Set.of()
                 : new HashSet<>(transactions.idsExternosExistentes(account.getId(),
                         linhas.stream().map(ExtratoLinha::idExterno).toList()));
@@ -121,11 +221,11 @@ public class ImportService {
                 }
             }
             boolean oculta = PAGAMENTO_FATURA.matcher(Texto.normalize(l.descricao())).find();
-            itens.add(new ItemPrevia(l.idExterno(), l.data(), valor, tipo, l.descricao(),
+            itens.add(new ItemPrevia(l.idExterno(), l.data(), valor, tipo, Limites.cortarDescricao(l.descricao()),
                     s.categoria() == null ? null : s.categoria().id(),
                     s.categoria() == null ? null : s.categoria().nome(),
                     s.categoria() == null ? null : icones.get(s.categoria().id()),
-                    s.motivo(), status, parecido, oculta));
+                    s.motivo(), status, parecido, oculta, original(l.descricao())));
         }
 
         BigDecimal saldoCofrinho = null;
@@ -143,15 +243,32 @@ public class ImportService {
                 (int) itens.stream().filter(i -> i.status() == Status.PARECIDO).count(),
                 soma(itens, Tipo.RECEITA), soma(itens, Tipo.DESPESA));
         return new Previa(account.getId(), account.getNome(), account.getMoeda(), account.isCartao(), info, avisos,
-                saldoCofrinho, resumo, itens);
+                saldoCofrinho, resumo, itens, null);
     }
 
     @Transactional
     public Resultado confirmar(Long ownerId, ConfirmarRequest req, Origem origem) {
-        Account account = accounts.require(ownerId, req.accountId());
+        if ((req.accountId() == null) == (req.novaConta() == null)) {
+            throw new BusinessException("Escolha uma conta ou deixe o arquivo criar uma.");
+        }
+        Account account;
+        if (req.accountId() != null) {
+            account = accounts.require(ownerId, req.accountId());
+        } else {
+            NovaConta n = req.novaConta();
+            Long id = accounts.create(ownerId, new AccountRequest(n.nome(), n.moeda(), n.saldoInicial(),
+                    TipoConta.CORRENTE, n.instituicao(), null, null, null)).id();
+            account = accounts.require(ownerId, id);
+        }
+        // liga a conta à conta do banco do arquivo: da próxima vez, o OFX cai aqui sozinho
+        String chave = req.novaConta() != null ? req.novaConta().chaveOfx() : req.chaveOfx();
+        if (origem == Origem.OFX && chave != null && account.getOfxChave() == null
+                && accounts.porChaveOfx(ownerId, chave).isEmpty()) {
+            account.setOfxChave(chave);
+        }
         String prefixo = origem == Origem.OFX ? "ofx:" : "pluggy:";
-        Map<Long, Category> cats = categories.findAllById(
-                req.itens().stream().map(ItemImportar::categoryId).collect(Collectors.toSet()))
+        Map<Long, Category> cats = categories.findByIdInAndOwnerId(
+                req.itens().stream().map(ItemImportar::categoryId).collect(Collectors.toSet()), ownerId)
                 .stream().collect(Collectors.toMap(Category::getId, Function.identity()));
         Set<String> vistos = new HashSet<>();
         int importadas = 0;
@@ -168,8 +285,8 @@ public class ImportService {
             if (!vistos.add(i.idExterno())) {
                 continue;
             }
-            Transaction t = transactionService.importar(account, c, i.tipo(), i.valor(), i.descricao(), i.data(), origem,
-                    i.idExterno(), Boolean.TRUE.equals(i.oculta()));
+            Transaction t = transactionService.importar(account, c, i.tipo(), i.valor(), i.descricao(),
+                    i.descricaoOriginal(), i.data(), origem, i.idExterno(), Boolean.TRUE.equals(i.oculta()));
             if (t == null) {
                 jaExistiam++;
             } else {
@@ -193,23 +310,28 @@ public class ImportService {
     @Transactional
     public Automatica importarAutomatico(Long ownerId, Account account, List<ExtratoLinha> linhas, Origem origem) {
         Previa p = previa(ownerId, account, linhas, null, new ArrayList<>());
-        Map<Long, Category> cats = categories.findAllById(p.itens().stream().map(ItemPrevia::categoryId)
-                        .filter(java.util.Objects::nonNull).collect(Collectors.toSet()))
+        Map<Long, Category> cats = categories.findByIdInAndOwnerId(p.itens().stream().map(ItemPrevia::categoryId)
+                        .filter(java.util.Objects::nonNull).collect(Collectors.toSet()), ownerId)
                 .stream().collect(Collectors.toMap(Category::getId, Function.identity()));
         int importadas = 0;
         for (ItemPrevia i : p.itens()) {
             Category c = i.categoryId() == null ? null : cats.get(i.categoryId());
             if (i.status() == Status.NOVO && c != null
-                    && transactionService.importar(account, c, i.tipo(), i.valor(), i.descricao(), i.data(), origem,
-                            i.idExterno(), i.oculta()) != null) {
+                    && transactionService.importar(account, c, i.tipo(), i.valor(), i.descricao(),
+                            i.descricaoOriginal(), i.data(), origem, i.idExterno(), i.oculta()) != null) {
                 importadas++;
             }
         }
         return new Automatica(importadas, p.resumo().parecidos(), p.resumo().jaImportados());
     }
 
+    /** O texto inteiro só vai junto quando a descrição exibida foi cortada. */
+    private static String original(String descricao) {
+        return descricao != null && descricao.length() > Limites.DESCRICAO ? descricao : null;
+    }
+
     private CategorySuggester sugestor(Long ownerId) {
-        List<CategorySuggester.Cat> cats = categories.findAllByOrderByTipoAscNomeAsc().stream()
+        List<CategorySuggester.Cat> cats = categories.findByOwnerIdOrderByTipoAscNomeAsc(ownerId).stream()
                 .map(c -> new CategorySuggester.Cat(c.getId(), c.getNome(), c.getTipo())).toList();
         List<CategorySuggester.Historico> hist = transactions
                 .historicoDeCategorias(ownerId, LocalDate.now(clock).minusMonths(MESES_HISTORICO)).stream()

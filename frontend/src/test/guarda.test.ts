@@ -15,8 +15,6 @@ const codigo = Object.entries(fontes).map(([caminho, texto]) => ({ arquivo: cami
 
 /** Exceções conscientes, com o motivo (arquivo → trecho exato permitido). */
 const PERMITIDO: Record<string, string[]> = {
-  // brilho do botão do tema (Uiverse): um reflexo branco translúcido sobre a lua
-  'components/fancy/ThemeToggle.css': ['rgb(255 255 255 / 0.14)'],
 }
 
 type Achado = string
@@ -35,6 +33,8 @@ function procurar(re: RegExp, filtro: (arquivo: string) => boolean = () => true)
 }
 
 const foraDoTema = (a: string) => a !== 'index.css'
+
+const HTML_CRU = /dangerouslySetInnerHTML|\.(?:inner|outer)HTML\s*=|insertAdjacentHTML|document\.write/g
 
 describe('guarda do design system', () => {
   it('encontra o código (sanidade)', () => {
@@ -103,7 +103,16 @@ describe('guarda do design system', () => {
     expect(procurar(/['"`][^'"`]*?[a-zà-ú]\((?:s|es|ns|is)\)/g, (a) => a.endsWith('.ts') || a.endsWith('.tsx'))).toEqual([])
   })
 
+  it('texto de quem usa sempre vira texto: sem HTML cru (dangerouslySetInnerHTML, innerHTML…)', () => {
+    // descrições, nomes e o que vem do banco ou do OFX passam pelo React como texto; um <script>
+    // digitado aparece escrito na tela. HTML cru abriria espaço para XSS (docs/limites.md)
+    expect(procurar(HTML_CRU)).toEqual([])
+  })
+
   it('a própria guarda pega os casos ruins', () => {
+    expect('<p dangerouslySetInnerHTML={{ __html: d }} />'.match(HTML_CRU)).toEqual(['dangerouslySetInnerHTML'])
+    expect('el.innerHTML = d; el.insertAdjacentHTML("x", d)'.match(HTML_CRU)).toEqual(['.innerHTML =', 'insertAdjacentHTML'])
+    expect('el.textContent = d'.match(HTML_CRU)).toBeNull()
     const ruim = 'className="w-[13px] text-sm bg-[#fff] text-ink" style={{ color: "red" }}'
     expect(ruim.match(/(?<![\w$])[a-z][\w:-]*-\[[^\]\s]+\]/g)).toEqual(['w-[13px]', 'bg-[#fff]'])
     expect(ruim.match(/(?<![\w-])text-(?:xs|sm|base|lg|xl|[2-9]xl)\b/g)).toEqual(['text-sm'])

@@ -40,9 +40,10 @@ class AnalyticsController {
     SummaryResponse summary(
             @RequestParam(required = false) Long accountId,
             @RequestParam(required = false) Moeda moeda,
+            @RequestParam(required = false) Moeda exibir,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return service.summary(currentOwner.id(), accountId, moeda, from, to);
+        return service.summary(currentOwner.id(), accountId, moeda, from, to, exibir);
     }
 
     /** Total por categoria ou grupo (padrão: despesas do mês corrente, por categoria). */
@@ -50,11 +51,12 @@ class AnalyticsController {
     ByCategoryResponse byCategory(
             @RequestParam(required = false) Long accountId,
             @RequestParam(required = false) Moeda moeda,
+            @RequestParam(required = false) Moeda exibir,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) Tipo tipo,
             @RequestParam(required = false) Nivel nivel) {
-        return service.byCategory(currentOwner.id(), accountId, moeda, from, to, tipo, nivel);
+        return service.byCategory(currentOwner.id(), accountId, moeda, from, to, tipo, nivel, exibir);
     }
 
     /** Saldo ao fim de cada dia (padrão: últimos 30 dias). */
@@ -62,9 +64,10 @@ class AnalyticsController {
     DailyBalanceResponse dailyBalance(
             @RequestParam(required = false) Long accountId,
             @RequestParam(required = false) Moeda moeda,
+            @RequestParam(required = false) Moeda exibir,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return service.dailyBalance(currentOwner.id(), accountId, moeda, from, to);
+        return service.dailyBalance(currentOwner.id(), accountId, moeda, from, to, exibir);
     }
 
     /** Entradas vs. saídas por mês (padrão: últimos 12 meses). */
@@ -72,9 +75,10 @@ class AnalyticsController {
     MonthlyResponse monthly(
             @RequestParam(required = false) Long accountId,
             @RequestParam(required = false) Moeda moeda,
+            @RequestParam(required = false) Moeda exibir,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth from,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth to) {
-        return service.monthly(currentOwner.id(), accountId, moeda, from, to);
+        return service.monthly(currentOwner.id(), accountId, moeda, from, to, exibir);
     }
 
     /** Gasto acumulado do mês × mês anterior (padrão: mês corrente). */
@@ -82,8 +86,9 @@ class AnalyticsController {
     SpendingPaceResponse spendingPace(
             @RequestParam(required = false) Long accountId,
             @RequestParam(required = false) Moeda moeda,
+            @RequestParam(required = false) Moeda exibir,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth mes) {
-        return service.spendingPace(currentOwner.id(), accountId, moeda, mes);
+        return service.spendingPace(currentOwner.id(), accountId, moeda, mes, exibir);
     }
 
     /** Gastos por dia da semana e por dia (padrão: mês corrente). */
@@ -91,9 +96,10 @@ class AnalyticsController {
     HeatmapResponse heatmap(
             @RequestParam(required = false) Long accountId,
             @RequestParam(required = false) Moeda moeda,
+            @RequestParam(required = false) Moeda exibir,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return service.heatmap(currentOwner.id(), accountId, moeda, from, to);
+        return service.heatmap(currentOwner.id(), accountId, moeda, from, to, exibir);
     }
 
     /** Principais categorias do mês × mês anterior (padrão: mês corrente, despesas, top 5). */
@@ -101,10 +107,11 @@ class AnalyticsController {
     CategoryComparisonResponse categoryComparison(
             @RequestParam(required = false) Long accountId,
             @RequestParam(required = false) Moeda moeda,
+            @RequestParam(required = false) Moeda exibir,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth mes,
             @RequestParam(required = false) Tipo tipo,
             @RequestParam(required = false) Nivel nivel,
             @RequestParam(required = false) Integer limit) {
-        return service.categoryComparison(currentOwner.id(), accountId, moeda, mes, tipo, nivel, limit);
+        return service.categoryComparison(currentOwner.id(), accountId, moeda, mes, tipo, nivel, limit, exibir);
     }
 }

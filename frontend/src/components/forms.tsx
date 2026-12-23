@@ -1,11 +1,12 @@
 import { useRef } from 'react'
 import { CategoryTile } from './CategoryTile'
-import { CHAVES, CORES_TILE, ICONES, type CorTile, type IconeChave } from './categoryIcons'
+import { CHAVES, ICONES, type IconeChave } from './categoryIcons'
 import type { KeyboardEvent } from 'react'
 
 import type { Account, CategoryTreeNode, Tipo } from '../api/types'
 import { moverNaGrade } from '../lib/grade'
-import { Field, inputClass } from './ui'
+import { MenuCampo } from './ui'
+import type { OpcaoDoMenu } from './ui'
 
 /*
  * Campos do domínio do cofrinho (conta, categoria, ícone). Os genéricos (Dialog,
@@ -26,19 +27,13 @@ export function AccountSelect({
   label?: string
 }) {
   return (
-    <Field label={label}>
-      <select required value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${inputClass} w-full pr-8`}>
-        <option value="" disabled>
-          Escolha…
-        </option>
-        {accounts.map((a) => (
-          <option key={a.id} value={a.id}>
-            {a.nome} · {a.tipo === 'CARTAO' ? 'cartão · ' : ''}
-            {a.moeda}
-          </option>
-        ))}
-      </select>
-    </Field>
+    <MenuCampo
+      label={label}
+      required
+      value={value}
+      onChange={onChange}
+      options={accounts.map((a) => ({ value: a.id, label: `${a.nome} · ${a.tipo === 'CARTAO' ? 'cartão · ' : ''}${a.moeda}` }))}
+    />
   )
 }
 
@@ -54,33 +49,13 @@ export function CategoryPicker({
   value: number | ''
   onChange: (id: number) => void
 }) {
-  return (
-    <Field label="Categoria">
-      <select required value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${inputClass} w-full pr-8`}>
-        <option value="" disabled>
-          Escolha…
-        </option>
-        {tree
-          .filter((g) => g.tipo === tipo)
-          .map((g) =>
-            g.subcategorias.length === 0 ? (
-              <option key={g.id} value={g.id}>
-                {g.nome}
-              </option>
-            ) : (
-              <optgroup key={g.id} label={g.nome}>
-                <option value={g.id}>{g.nome} (geral)</option>
-                {g.subcategorias.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nome}
-                  </option>
-                ))}
-              </optgroup>
-            ),
-          )}
-      </select>
-    </Field>
-  )
+  const opcoes: OpcaoDoMenu<number>[] = tree
+    .filter((g) => g.tipo === tipo)
+    .flatMap((g) => [
+      { value: g.id, label: g.subcategorias.length ? `${g.nome} (geral)` : g.nome },
+      ...g.subcategorias.map((sub) => ({ value: sub.id, label: sub.nome, recuo: true })),
+    ])
+  return <MenuCampo label="Categoria" required value={value} onChange={onChange} options={opcoes} />
 }
 
 /** Grade de opções em que só o escolhido entra no Tab e as setas andam (e escolhem). */
@@ -103,10 +78,10 @@ const opcaoClass = (marcada: boolean) =>
   }`
 
 /**
- * Ícones das categorias numa grade (8 por linha), cada um no tile com a cor escolhida.
+ * Ilustrações das categorias numa grade (8 por linha), só os gatinhos 3D.
  * É um grupo de opções: o nome de cada ícone é lido pelo leitor de tela.
  */
-export function IconPicker({ value, cor, onChange }: { value: string; cor: string | null; onChange: (v: IconeChave) => void }) {
+export function IconPicker({ value, onChange }: { value: string; onChange: (v: IconeChave) => void }) {
   const { grade, foco, onKeyDown } = useGrade(CHAVES.length, 8, CHAVES.indexOf(value as IconeChave), (i) => onChange(CHAVES[i]))
   return (
     <div ref={grade} className="grid grid-cols-8 gap-1" role="radiogroup" aria-label="Ícone" onKeyDown={onKeyDown}>
@@ -122,38 +97,10 @@ export function IconPicker({ value, cor, onChange }: { value: string; cor: strin
           onClick={() => onChange(k)}
           className={opcaoClass(value === k)}
         >
-          <CategoryTile icone={k} cor={cor} size="sm" />
+          <CategoryTile icone={k} size="sm" />
         </button>
       ))}
     </div>
   )
 }
 
-/** Cor do tile: as 8 cores, cada uma mostrando o ícone escolhido. */
-export function TileColorPicker({ icone, value, onChange }: { icone: string; value: CorTile; onChange: (c: CorTile) => void }) {
-  const { grade, foco, onKeyDown } = useGrade(
-    CORES_TILE.length,
-    CORES_TILE.length,
-    CORES_TILE.findIndex((c) => c.cor === value),
-    (i) => onChange(CORES_TILE[i].cor),
-  )
-  return (
-    <div ref={grade} className="grid grid-cols-8 gap-1" role="radiogroup" aria-label="Cor" onKeyDown={onKeyDown}>
-      {CORES_TILE.map((c, i) => (
-        <button
-          key={c.cor}
-          type="button"
-          role="radio"
-          aria-checked={value === c.cor}
-          aria-label={c.rotulo}
-          title={c.rotulo}
-          tabIndex={i === foco ? 0 : -1}
-          onClick={() => onChange(c.cor)}
-          className={opcaoClass(value === c.cor)}
-        >
-          <CategoryTile icone={icone} cor={c.cor} size="sm" />
-        </button>
-      ))}
-    </div>
-  )
-}

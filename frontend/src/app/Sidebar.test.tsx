@@ -48,7 +48,7 @@ describe('menu lateral recolhível', () => {
     expect(alvo?.tagName).toBe('NAV')
     // aberto: ícone + nome
     expect(within(alvo!).getByRole('link', { name: /Panorama/ }).textContent).toContain('Panorama')
-    expect(within(alvo!).getByRole('link', { name: /Patrimônio/ }).textContent).toContain('em breve')
+    expect(within(alvo!).getByRole('link', { name: 'Potes' }).textContent).toContain('Potes')
   })
 
   it('recolhe no clique, lembra no localStorage e os ícones ganham nome acessível', () => {
@@ -57,7 +57,7 @@ describe('menu lateral recolhível', () => {
     const botao = within(menu()).getByRole('button', { name: 'Menu lateral' })
     expect(botao).toHaveProperty('ariaExpanded', 'false')
     expect(localStorage.getItem(SIDEBAR_KEY)).toBe('true')
-    const link = within(menu()).getByRole('link', { name: 'Potes (em breve)' })
+    const link = within(menu()).getByRole('link', { name: 'Potes' })
     expect(link.textContent).toBe('')
     expect(within(menu()).getByRole('link', { name: 'Panorama' }).getAttribute('aria-current')).toBe('page')
   })
@@ -94,5 +94,23 @@ describe('menu lateral recolhível', () => {
     expect(within(menu()).queryByRole('button', { name: 'Esconder valores' })).toBeNull()
     expect(within(menu()).queryByText(/Nenhum banco conectado|Soma das contas/)).toBeNull()
     expect(within(menu()).queryByText(/precisa reconectar/)).toBeNull()
+  })
+})
+
+describe('endereço que não existe', () => {
+  beforeEach(() => {
+    polyfillDom()
+    localStorage.clear()
+    window.location.hash = '#/endereco-que-nao-existe'
+  })
+  afterEach(() => {
+    cleanup()
+    window.location.hash = '#/panorama'
+  })
+
+  it('nada fica selecionado no menu, na barra de baixo nem nas abas', () => {
+    renderShell()
+    expect(document.querySelectorAll('[aria-current]')).toHaveLength(0)
+    expect(screen.queryByRole('tab', { selected: true })).toBeNull()
   })
 })

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { CategoryTile } from '../components/CategoryTile'
-import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { useApiMutation, useCards, useInvoice, useInvoiceHistory } from '../api/hooks'
@@ -8,8 +7,8 @@ import type { Account, CardInfo, InvoiceSummary, Moeda } from '../api/types'
 import { useScope } from '../app/scope'
 import { FlipCard } from '../components/fancy/FlipCard'
 import { AccountSelect, Dialog, DialogForm, Field, TextInput } from '../components/forms'
-import { IconArrowIn, IconCalendar, IconCard, IconChevronLeft, IconChevronRight, IconPlus, IconTag, IconTransfer, IconWallet } from '../components/icons'
-import { Badge, Button, Card, Empty, EmptyState, IconButton, inputClass, Money as MoneyValue, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
+import { IconCalendar, IconCard, IconChevronLeft, IconChevronRight, IconPlus, IconWallet } from '../components/icons'
+import { Badge, Button, Card, Faixa, Empty, EmptyState, IconButton, MenuCampo, Money as MoneyValue, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
 import { ChartTable, ChartTooltip, useChartAxes } from '../components/charts'
 import { useChartTheme } from '../lib/chartTheme'
 import { useMoney } from '../lib/fx'
@@ -17,7 +16,9 @@ import type { Money } from '../lib/fx'
 import { formatDate, formatDayMonth, formatMoney, formatMonth, parseMoney } from '../lib/money'
 import { monthLabel, todayIso } from '../lib/month'
 import { replaceQuery, useRouteQuery } from '../lib/router'
-import { CurrencyNote, NoAccounts, ScopeGate } from './common'
+import { NoAccounts, ScopeGate } from './common'
+import { erroDoCampo } from '../api/client'
+import { contagem, erroData, erroDia, erroValor, lerValor, LIMITES, limitesDeData, temErro } from '../lib/limites'
 
 export function CardsPage() {
   const [novo, setNovo] = useState(false)
@@ -41,10 +42,9 @@ export function CardsPage() {
 }
 
 function CardsContent({ onNovo }: { onNovo: () => void }) {
-  const { scope, moeda, display, accounts } = useScope()
+  const { contasDoEscopo, accounts, display, aba } = useScope()
   const cards = useCards()
   const q = useRouteQuery()
-  const money = useMoney(moeda, display)
 
   if (cards.data === undefined) {
     return (
@@ -66,18 +66,27 @@ function CardsContent({ onNovo }: { onNovo: () => void }) {
     )
   }
 
-  // escopo de uma conta: se for cartão, só ele; senão, os cartões da mesma moeda
-  const doEscopo =
-    scope.kind === 'account' && cards.data.some((c) => c.id === scope.id)
-      ? cards.data.filter((c) => c.id === scope.id)
-      : cards.data.filter((c) => c.moeda === moeda)
+  // uma moeda por vez: os cartões da aba (convertendo, todos); com um cartão escolhido no topo, ele abre primeiro
+  const doEscopo = display ? cards.data : cards.data.filter((c) => c.moeda === aba)
+  const doTopo = contasDoEscopo.length === 1 ? doEscopo.find((c) => c.id === contasDoEscopo[0].id) : undefined
+
+  if (doEscopo.length === 0 && cards.data.length > 0) {
+    return (
+      <Card>
+        <p className="text-body text-text-muted">Nenhum cartão nesta moeda.</p>
+        <Button className="mt-3" size="sm" icon={IconPlus} onClick={onNovo}>
+          Novo cartão
+        </Button>
+      </Card>
+    )
+  }
 
   if (doEscopo.length === 0) {
     return (
       <Card>
         <EmptyState
           cena="cartao"
-          title={`Nenhum cartão em ${moeda}`}
+          title="Nenhum cartão ainda"
           action={
             <Button variant="primary" icon={IconPlus} onClick={onNovo}>
               Novo cartão
@@ -91,12 +100,11 @@ function CardsContent({ onNovo }: { onNovo: () => void }) {
   }
 
   const pedido = Number(q.get('cartao'))
-  const card = doEscopo.find((c) => c.id === pedido) ?? doEscopo[0]
+  const card = doEscopo.find((c) => c.id === pedido) ?? doTopo ?? doEscopo[0]
   const origens = accounts.filter((a) => a.tipo !== 'CARTAO' && a.moeda === card.moeda)
 
   return (
     <>
-      <CurrencyNote money={money} source={moeda} />
       {doEscopo.length > 1 && (
         <Segmented
           label="Cartão"
@@ -105,9 +113,23 @@ function CardsContent({ onNovo }: { onNovo: () => void }) {
           onChange={(v) => replaceQuery({ cartao: v, fatura: undefined })}
         />
       )}
-      <CardOverview key={card.id} card={card} money={money} origens={origens} faturaPedida={q.get('fatura')} />
+      <CartaoNaMoeda key={card.id} card={card} origens={origens} faturaPedida={q.get('fatura')} />
     </>
   )
+}
+
+/** A fatura e os gráficos de um cartão sempre na moeda dele: é nela que o banco cobra. */
+function CartaoNaMoeda({
+  card,
+  origens,
+  faturaPedida,
+}: {
+  card: CardInfo
+  origens: Account[]
+  faturaPedida: string | null
+}) {
+  const money = useMoney(card.moeda, null)
+  return <CardOverview card={card} money={money} origens={origens} faturaPedida={faturaPedida} />
 }
 
 function CardOverview({
@@ -133,43 +155,48 @@ function CardOverview({
     <>
       <div className="flex flex-col gap-4 lg:flex-row">
         <CardVisual card={card} money={money} />
-        <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
-          <Stat
-            icon={IconCard}
-            label="Fatura aberta"
-            value={m(card.faturaAtual.total)}
-            hint={`fecha em ${formatDayMonth(card.faturaAtual.fechamento)} · ${card.faturaAtual.quantidade} compras`}
-          />
-          {fechada ? (
+        <div className="min-w-0 flex-1">
+          <Faixa colunas={2} label="Números do cartão" className="lg:h-full">
             <Stat
-              icon={IconCalendar}
-              label="Fatura fechada"
-              value={m(fechada.total)}
-              tone={fechada.diasAteVencer <= 3 ? 'warning' : 'default'}
-              hint={venceEm(fechada)}
+              icon={IconCard}
+              label="Fatura aberta"
+              value={m(card.faturaAtual.total)}
+              hint={`fecha em ${formatDayMonth(card.faturaAtual.fechamento)} · ${card.faturaAtual.quantidade} compras`}
             />
-          ) : (
+            {fechada ? (
+              <Stat
+                icon={IconCalendar}
+                label="Fatura fechada"
+                value={m(fechada.total)}
+                tone={fechada.diasAteVencer <= 3 ? 'warning' : 'default'}
+                hint={venceEm(fechada)}
+              />
+            ) : (
+              <Stat
+                icon={IconCalendar}
+                label="Próximo vencimento"
+                value={formatDate(card.faturaAtual.vencimento)}
+                hint={venceEm(card.faturaAtual)}
+              />
+            )}
             <Stat
-              icon={IconCalendar}
-              label="Próximo vencimento"
-              value={formatDate(card.faturaAtual.vencimento)}
-              hint={venceEm(card.faturaAtual)}
+              icon={IconWallet}
+              label="Limite disponível"
+              value={m(Math.max(0, card.disponivel))}
+              tone={pct >= 80 ? 'negative' : 'default'}
+              hint={<>de {m(card.limite)}</>}
             />
-          )}
-          <Stat
-            icon={IconWallet}
-            label="Limite disponível"
-            value={m(Math.max(0, card.disponivel))}
-            tone={pct >= 80 ? 'negative' : 'default'}
-            hint={<>de {m(card.limite)}</>}
-          />
-          <div className="flex min-w-0 flex-col justify-between gap-3 rounded-card border border-border bg-surface p-4 shadow-raised sm:p-5">
-            <p className="text-caption text-text-muted">Em dívida hoje</p>
-            <p className="truncate text-title sm:text-h2">{m(Math.max(0, -card.saldoAtual))}</p>
-            <Button variant="primary" onClick={() => setPagar(true)} disabled={origens.length === 0}>
-              Pagar fatura
-            </Button>
-          </div>
+            <div className="flex min-w-0 flex-col justify-between gap-3 fundo-card p-4 sm:p-5">
+              <p className="flex items-center gap-2 text-caption text-text-muted">
+                <IconWallet className="size-4 shrink-0" />
+                Em dívida hoje
+              </p>
+              <p className="truncate text-title tabular-nums">{m(Math.max(0, -card.saldoAtual))}</p>
+              <Button variant="primary" onClick={() => setPagar(true)} disabled={origens.length === 0}>
+                Pagar fatura
+              </Button>
+            </div>
+          </Faixa>
         </div>
       </div>
 
@@ -200,7 +227,7 @@ function venceEm(f: InvoiceSummary): string {
 function CardVisual({ card, money }: { card: CardInfo; money: Money }) {
   const pct = card.percentualUsado
   return (
-    <div className="flex flex-col items-center gap-5 rounded-card border border-border bg-surface p-5 shadow-raised sm:p-6 lg:w-88 lg:shrink-0">
+    <div className="flex flex-col items-center gap-5 rounded-card border border-border fundo-card p-5 shadow-raised sm:p-6 lg:w-88 lg:shrink-0">
       <FlipCard card={card} money={money} size={21} />
       <div className="w-full space-y-1.5">
         <div className="flex items-baseline justify-between gap-2 text-body">
@@ -306,6 +333,7 @@ function InvoiceChart({
             total: <MoneyValue value={p.exib} currency={cur} />,
           },
         }))}
+        total={{ total: <MoneyValue value={points.reduce((t, p) => t + p.exib, 0)} currency={cur} /> }}
       />
     </figure>
   )
@@ -329,7 +357,6 @@ function InvoiceDetailCard({
   money: Money
 }) {
   const fatura = useInvoice(card.id, mes)
-  const corDe = useCorDaCategoria()
   const i = faturas.findIndex((f) => f.mes === mes)
   const prev = i > 0 ? faturas[i - 1].mes : undefined
   const next = i >= 0 && i < faturas.length - 1 ? faturas[i + 1].mes : undefined
@@ -373,12 +400,14 @@ function InvoiceDetailCard({
             <ul className="-mx-5 divide-y divide-border sm:-mx-6">
               {dados.transacoes.map((t) => (
                 <li key={t.id} className="flex items-center gap-3 px-5 py-2.5 sm:px-6">
+                  {/* na fatura, uma transferência que entra no cartão é o pagamento dela */}
                   {!t.transferId && t.categoryId !== null ? (
-                    <CategoryTile icone={t.categoryIcone} cor={corDe(t.categoryId)} size="sm" />
+                    <CategoryTile icone={t.categoryIcone} size="sm" />
                   ) : (
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-fill text-text-muted" aria-hidden>
-                      {t.transferId ? <IconTransfer className="size-4" /> : t.tipo === 'RECEITA' ? <IconArrowIn className="size-4" /> : <IconTag className="size-4" />}
-                    </span>
+                    <CategoryTile
+                      size="sm"
+                      especial={t.transferId ? 'pagamento-fatura' : t.tipo === 'RECEITA' ? 'entrada' : 'saida'}
+                    />
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-semibold">{t.descricao || t.categoryNome || 'Sem descrição'}</p>
@@ -397,7 +426,7 @@ function InvoiceDetailCard({
                       value={t.tipo === 'RECEITA' ? money.value(t.valor) : -money.value(t.valor)}
                       currency={money.currency}
                       sign="always"
-                      tone={t.tipo === 'RECEITA'}
+                      tone
                     />
                   </span>
                 </li>
@@ -456,14 +485,18 @@ function PayInvoiceForm({
   const pagar = useApiMutation<object>('POST', () => '/transfers')
 
   const v = parseMoney(valor)
+  const erros = {
+    valor: erroValor(valor) ?? erroDoCampo(pagar.error, 'valor'),
+    data: erroData(data) ?? erroDoCampo(pagar.error, 'data'),
+  }
   return (
     <DialogForm
       submitLabel="Registrar pagamento"
       pending={pagar.isPending}
-      error={pagar.error ?? (valor && v === null ? new Error('Valor inválido.') : null)}
+      error={pagar.error}
       onCancel={onDone}
       onSubmit={() => {
-        if (v === null || de === '') return
+        if (temErro(erros) || v === null || de === '') return
         pagar.mutate(
           { deAccountId: de, paraAccountId: card.id, valor: v, descricao: 'Pagamento da fatura', data },
           { onSuccess: onDone },
@@ -475,11 +508,11 @@ function PayInvoiceForm({
       </p>
       <AccountSelect accounts={origens} value={de} onChange={setDe} label="Pagar com" />
       <div className="grid grid-cols-2 gap-3">
-        <Field label={`Valor (${card.moeda})`} hint={sugerido > 0 ? `Sugerido: ${money.format(sugerido)}` : undefined}>
-          <TextInput required inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" />
+        <Field label={`Valor (${card.moeda})`} error={erros.valor} hint={sugerido > 0 ? `Sugerido: ${money.format(sugerido)}` : undefined}>
+          <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" />
         </Field>
-        <Field label="Data">
-          <TextInput required type="date" value={data} onChange={(e) => setData(e.target.value)} />
+        <Field label="Data" error={erros.data}>
+          <TextInput required type="date" {...limitesDeData()} aria-invalid={!!erros.data} value={data} onChange={(e) => setData(e.target.value)} />
         </Field>
       </div>
     </DialogForm>
@@ -495,7 +528,7 @@ function NewCardDialog({ open, onClose }: { open: boolean; onClose: () => void }
 }
 
 function NewCardForm({ onDone }: { onDone: () => void }) {
-  const { moeda, moedas } = useScope()
+  const { moeda } = useScope()
   const [nome, setNome] = useState('')
   const [instituicao, setInstituicao] = useState('')
   const [m, setM] = useState<Moeda>(moeda ?? 'BRL')
@@ -505,20 +538,28 @@ function NewCardForm({ onDone }: { onDone: () => void }) {
   const [divida, setDivida] = useState('')
   const criar = useApiMutation<object>('POST', () => '/accounts')
 
-  const lim = parseMoney(limite)
-  const dev = divida ? parseMoney(divida) : 0
+  const lim = lerValor(limite)?.n ?? null
+  const dev = divida ? (lerValor(divida)?.n ?? null) : 0
   const dia = (s: string) => (/^\d{1,2}$/.test(s) && +s >= 1 && +s <= 31 ? +s : null)
-  const invalido =
-    (limite && lim === null) || (divida && dev === null) || (fecha && dia(fecha) === null) || (vence && dia(vence) === null)
+  const campo = (c: string) => erroDoCampo(criar.error, c)
+  const erros = {
+    nome: campo('nome'),
+    instituicao: campo('instituicao'),
+    limite: erroValor(limite, 'zero-ou-mais') ?? campo('limite'),
+    fecha: erroDia(fecha) ?? campo('diaFechamento'),
+    vence: erroDia(vence) ?? campo('diaVencimento'),
+    divida: erroValor(divida, 'zero-ou-mais') ?? campo('saldoInicial'),
+  }
+  const invalido = temErro(erros)
 
   return (
     <DialogForm
       submitLabel="Criar cartão"
       pending={criar.isPending}
-      error={criar.error ?? (invalido ? new Error('Confira os valores: limite e dívida > 0, dias entre 1 e 31.') : null)}
+      error={criar.error}
       onCancel={onDone}
       onSubmit={() => {
-        if (invalido || lim === null || dia(fecha) === null || dia(vence) === null) return
+        if (invalido || lim === null || dev === null || dia(fecha) === null || dia(vence) === null) return
         criar.mutate(
           {
             nome: nome.trim(),
@@ -535,31 +576,25 @@ function NewCardForm({ onDone }: { onDone: () => void }) {
       }}
     >
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Nome">
-          <TextInput required maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Roxinho" />
+        <Field label="Nome" error={erros.nome} hint={contagem(nome, LIMITES.nome)}>
+          <TextInput required maxLength={LIMITES.nome} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Roxinho" />
         </Field>
-        <Field label="Banco">
-          <TextInput maxLength={60} value={instituicao} onChange={(e) => setInstituicao(e.target.value)} placeholder="Nubank" />
+        <Field label="Banco" error={erros.instituicao} hint={contagem(instituicao, LIMITES.nome)}>
+          <TextInput maxLength={LIMITES.nome} value={instituicao} onChange={(e) => setInstituicao(e.target.value)} placeholder="Nubank" />
         </Field>
-        <Field label="Moeda">
-          <select value={m} onChange={(e) => setM(e.target.value as Moeda)} className={`${inputClass} h-10`}>
-            {[...new Set<Moeda>(['BRL', 'EUR', ...moedas])].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
+        <MenuCampo<Moeda> label="Moeda" value={m} onChange={setM} options={(['BRL', 'EUR', 'USD'] as Moeda[]).map((x) => ({ value: x, label: x }))} />
+        <Field label="Limite" error={erros.limite}>
+          <TextInput required inputMode="decimal" aria-invalid={!!erros.limite} value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="5.000,00" />
         </Field>
-        <Field label="Limite">
-          <TextInput required inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="5.000,00" />
+        <Field label="Dia do fechamento" error={erros.fecha}>
+          <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.fecha} value={fecha} onChange={(e) => setFecha(e.target.value)} placeholder="3" />
         </Field>
-        <Field label="Dia do fechamento">
-          <TextInput required inputMode="numeric" value={fecha} onChange={(e) => setFecha(e.target.value)} placeholder="3" />
-        </Field>
-        <Field label="Dia do vencimento">
-          <TextInput required inputMode="numeric" value={vence} onChange={(e) => setVence(e.target.value)} placeholder="10" />
+        <Field label="Dia do vencimento" error={erros.vence}>
+          <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.vence} value={vence} onChange={(e) => setVence(e.target.value)} placeholder="10" />
         </Field>
       </div>
-      <Field label="Quanto já deve hoje (opcional)" hint="Fatura em aberto antes de começar a usar o cofrinho.">
-        <TextInput inputMode="decimal" value={divida} onChange={(e) => setDivida(e.target.value)} placeholder="0,00" />
+      <Field label="Quanto já deve hoje (opcional)" error={erros.divida} hint="Fatura em aberto antes de começar a usar o Cofrinho.">
+        <TextInput inputMode="decimal" aria-invalid={!!erros.divida} value={divida} onChange={(e) => setDivida(e.target.value)} placeholder="0,00" />
       </Field>
     </DialogForm>
   )

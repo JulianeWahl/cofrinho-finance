@@ -128,6 +128,11 @@ class AuthIntegrationTest {
         mvc.perform(get("/api/accounts").header(HttpHeaders.AUTHORIZATION, "Bearer " + outroEmissor))
                 .andExpect(status().isUnauthorized());
 
+        // assinatura e emissor certos, mas sem sessão (ou com uma sessão que não existe)
+        String semSessao = token("cofrinho-finance", Instant.now(), Instant.now().plusSeconds(600));
+        mvc.perform(get("/api/accounts").header(HttpHeaders.AUTHORIZATION, "Bearer " + semSessao))
+                .andExpect(status().isUnauthorized());
+
         // assinado com outra chave
         String forjado = "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJtb25leS1mbG93Iiwic3ViIjoiMSIsImV4cCI6NDEwMjQ0NDgwMH0."
                 + "c2lnbmF0dXJhLWZhbHNhLWNvbS1jaGF2ZS1lcnJhZGEtMTIzNDU2";

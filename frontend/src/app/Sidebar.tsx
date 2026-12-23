@@ -1,6 +1,7 @@
 import { useMe } from '../api/hooks'
 import { useAuth } from '../auth/AuthContext'
-import { ThemeToggle } from '../components/fancy/ThemeToggle'
+import { Avatar } from '../components/Avatar'
+import { ThemeSwitch } from '../components/ThemeSwitch'
 import { IconAlert, IconLogout, IconPanel, IconSettings } from '../components/icons'
 import { CatMark, Logo } from '../components/Logo'
 import { Badge, Tooltip } from '../components/ui'
@@ -15,7 +16,7 @@ const navItem =
   'flex h-11 items-center gap-3 rounded-control px-3 text-body font-semibold transition-colors duration-fast pointer-fine:h-10'
 
 /** Menu lateral (computador): aberto com nomes ou recolhido numa faixa de ícones. */
-export function Sidebar({ route, fechado, onToggle }: { route: Route; fechado: boolean; onToggle: () => void }) {
+export function Sidebar({ route, fechado, onToggle }: { route: Route | null; fechado: boolean; onToggle: () => void }) {
   const atual = sectionOf(route)
   const dica = `${fechado ? 'Abrir' : 'Recolher'} menu (Ctrl+B)`
 
@@ -42,7 +43,7 @@ export function Sidebar({ route, fechado, onToggle }: { route: Route; fechado: b
             </button>
           </Tooltip>
         ) : (
-          <a href={href('/panorama')} aria-label="cofrinho: ir para o Panorama" className="rounded-control">
+          <a href={href('/panorama')} aria-label="Cofrinho: ir para o Panorama" className="rounded-control">
             <Logo />
           </a>
         )}
@@ -92,7 +93,7 @@ export function Sidebar({ route, fechado, onToggle }: { route: Route; fechado: b
   )
 }
 
-function SidebarFooter({ route, fechado }: { route: Route; fechado: boolean }) {
+function SidebarFooter({ route, fechado }: { route: Route | null; fechado: boolean }) {
   const me = useMe(true)
   const { logout } = useAuth()
   const nome = me.data?.nome
@@ -103,7 +104,7 @@ function SidebarFooter({ route, fechado }: { route: Route; fechado: boolean }) {
       {!fechado && (
         <div className="flex items-center justify-between px-3">
           <span className="text-caption font-semibold text-text-muted">Tema</span>
-          <ThemeToggle />
+          <ThemeSwitch />
         </div>
       )}
 
@@ -115,7 +116,7 @@ function SidebarFooter({ route, fechado }: { route: Route; fechado: boolean }) {
           className={`flex min-w-0 items-center gap-2.5 rounded-control p-1 transition-colors duration-fast hover:bg-fill ${fechado ? '' : 'flex-1'}`}
           aria-label={fechado ? 'Perfil' : undefined}
         >
-          <Avatar nome={nome} />
+          <Avatar nome={nome} avatar={me.data?.avatar} />
           {!fechado && (
             <span className="min-w-0">
               <span className="block truncate text-body font-semibold">{nome ?? '…'}</span>
@@ -150,16 +151,6 @@ function SidebarFooter({ route, fechado }: { route: Route; fechado: boolean }) {
   )
 }
 
-export function Avatar({ nome, className = 'size-9 text-body' }: { nome?: string; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={`flex shrink-0 items-center justify-center rounded-full bg-brand-soft font-bold text-brand-text ${className}`}
-    >
-      {(nome ?? '?').slice(0, 1).toUpperCase()}
-    </span>
-  )
-}
 
 /**
  * Conexão com banco só aparece aqui quando pede ação (entrar de novo no banco).

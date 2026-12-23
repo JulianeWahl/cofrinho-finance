@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { resolveRedirect } from './router'
+import { naoEncontrada, resolveRedirect } from './router'
 
 describe('rotas antigas → novas', () => {
   it('leva os endereços antigos para o Panorama, mantendo os parâmetros', () => {
@@ -19,10 +19,14 @@ describe('rotas antigas → novas', () => {
     expect(resolveRedirect('/importar')).toBe('/config?secao=importar')
   })
 
-  it('rotas válidas não redirecionam; desconhecidas vão para o Panorama', () => {
+  it('rotas válidas não redirecionam; desconhecidas viram "Página não encontrada"', () => {
     expect(resolveRedirect('/panorama/extrato?cat=1')).toBeNull()
     expect(resolveRedirect('/config?secao=contas&nova=1')).toBeNull()
     expect(resolveRedirect('/bot')).toBeNull()
-    expect(resolveRedirect('/nao-existe')).toBe('/panorama')
+    expect(resolveRedirect('/nao-existe')).toBeNull()
+    expect(naoEncontrada('/nao-existe?x=1')).toBe(true)
+    expect(naoEncontrada('/bot')).toBe(false)
+    expect(naoEncontrada('')).toBe(false)
+    expect(naoEncontrada('/transacoes')).toBe(false)
   })
 })

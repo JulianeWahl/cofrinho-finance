@@ -5,6 +5,7 @@ import { formatMoney, formatMoneyCompact } from '../lib/money'
 export function fakeMoney(currency = 'BRL'): Money {
   return {
     currency,
+    source: currency,
     converted: false,
     unavailable: false,
     value: (v) => v,

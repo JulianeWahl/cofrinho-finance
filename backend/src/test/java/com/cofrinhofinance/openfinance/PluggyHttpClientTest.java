@@ -38,7 +38,7 @@ class PluggyHttpClientTest {
         server.start();
         String base = "http://127.0.0.1:" + server.getAddress().getPort();
         AppProperties props = new AppProperties(ZoneId.of("America/Sao_Paulo"), null, null, null, null,
-                new AppProperties.Pluggy("client-id", "client-secret", base, true));
+                new AppProperties.Pluggy("client-id", "client-secret", base, true), null, null, null, null, null);
         client = new PluggyHttpClient(props);
     }
 
@@ -93,6 +93,21 @@ class PluggyHttpClientTest {
                              "next":"?accountId=a1&after=cur%3D2"}""");
                 }
             }
+            case "/investments" -> {
+                if (query.contains("page=2")) {
+                    enviar(ex, 200, """
+                            {"total":2,"totalPages":2,"page":2,"results":[
+                              {"id":"i2","name":"Previdência VGBL","type":"SECURITY","subtype":"RETIREMENT","balance":800,
+                               "currencyCode":"BRL","status":"ACTIVE"}]}""");
+                } else {
+                    enviar(ex, 200, """
+                            {"total":2,"totalPages":2,"page":1,"results":[
+                              {"id":"i1","name":"CDB Banco X","type":"FIXED_INCOME","subtype":"CDB","balance":10500.5,
+                               "amount":10500.5,"amountOriginal":10000,"currencyCode":"BRL","purchaseDate":"2025-12-18T00:00:00.000Z",
+                               "dueDate":"2027-12-18T00:00:00.000Z","rate":110,"rateType":"CDI","fixedAnnualRate":null,
+                               "status":"ACTIVE"}]}""");
+                }
+            }
             default -> enviar(ex, 500, "{}");
         }
     }
@@ -124,6 +139,29 @@ class PluggyHttpClientTest {
     }
 
     @Test
+    void investimentosDeTodasAsPaginas() {
+        List<PluggyApi.Investment> inv = client.investments("item-1");
+        assertThat(inv).extracting(PluggyApi.Investment::id).containsExactly("i1", "i2");
+        PluggyApi.Investment cdb = inv.get(0);
+        assertThat(cdb.saldo()).isEqualByComparingTo("10500.5");
+        assertThat(cdb.aplicado()).isEqualByComparingTo("10000");
+        assertThat(cdb.dataAplicacao()).isEqualTo(LocalDate.of(2025, 12, 18));
+        assertThat(cdb.vencimento()).isEqualTo(LocalDate.of(2027, 12, 18));
+        assertThat(cdb.taxa()).isEqualTo("110% do CDI");
+        assertThat(inv.get(1).aplicado()).isNull();
+        assertThat(chamadas).contains("GET /investments?itemId=item-1&page=1&pageSize=500",
+                "GET /investments?itemId=item-1&page=2&pageSize=500");
+    }
+
+    @Test
+    void taxaComoOBancoMostra() {
+        assertThat(PluggyHttpClient.taxa(new java.math.BigDecimal("100"), "CDI", null)).isEqualTo("100% do CDI");
+        assertThat(PluggyHttpClient.taxa(null, "IPCA", new java.math.BigDecimal("6.5"))).isEqualTo("IPCA + 6,5%");
+        assertThat(PluggyHttpClient.taxa(null, "PRE_FIXADO", new java.math.BigDecimal("12.5"))).isEqualTo("12,5% ao ano");
+        assertThat(PluggyHttpClient.taxa(null, null, null)).isNull();
+    }
+
+    @Test
     void transacoesSeguemOCursorSemRecodificar() {
         List<PluggyApi.Transaction> t = client.transactions("a1", LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
         assertThat(t).extracting(PluggyApi.Transaction::id).containsExactly("t1", "t2", "t3");
@@ -147,14 +185,14 @@ class PluggyHttpClientTest {
     void errosViramMensagensSemVazarCredenciais() {
         assertThatThrownBy(() -> client.item("sumiu")).isInstanceOf(NotFoundException.class);
         AppProperties errado = new AppProperties(ZoneId.of("UTC"), null, null, null, null,
-                new AppProperties.Pluggy("client-id", "senha-errada", "http://127.0.0.1:" + server.getAddress().getPort(), true));
+                new AppProperties.Pluggy("client-id", "senha-errada", "http://127.0.0.1:" + server.getAddress().getPort(), true), null, null, null, null, null);
         assertThatThrownBy(() -> new PluggyHttpClient(errado).connectToken(null))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage(PluggyHttpClient.INDISPONIVEL)
                 .hasMessageNotContaining("senha-errada")
                 .hasMessageNotContaining("PLUGGY_");
         AppProperties semConfig = new AppProperties(ZoneId.of("UTC"), null, null, null, null,
-                new AppProperties.Pluggy(null, null, "http://127.0.0.1:1", true));
+                new AppProperties.Pluggy(null, null, "http://127.0.0.1:1", true), null, null, null, null, null);
         assertThatThrownBy(() -> new PluggyHttpClient(semConfig).connectToken(null))
                 .isInstanceOf(BusinessException.class).hasMessage(PluggyHttpClient.INDISPONIVEL);
     }
@@ -162,7 +200,7 @@ class PluggyHttpClientTest {
     @Test
     void foraDoAr() {
         AppProperties fora = new AppProperties(ZoneId.of("UTC"), null, null, null, null,
-                new AppProperties.Pluggy("a", "b", "http://127.0.0.1:1", true));
+                new AppProperties.Pluggy("a", "b", "http://127.0.0.1:1", true), null, null, null, null, null);
         assertThatThrownBy(() -> new PluggyHttpClient(fora).connectToken(null))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("Não consegui falar com a Pluggy");
     }

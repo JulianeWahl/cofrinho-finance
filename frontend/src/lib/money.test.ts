@@ -15,7 +15,7 @@ import {
 } from './money'
 import type { Rates } from './money'
 
-const rates: Rates = { date: '2026-12-04', rates: { EUR: 1, BRL: 6.0, USD: 1.2 } }
+const rates: Rates = { date: '2026-12-04', fonte: 'PTAX', rates: { BRL: 1, EUR: 6.0, USD: 5.0 } }
 
 // Intl usa espaço não separável entre símbolo e número
 const norm = (s: string) => s.replace(/ /g, ' ')
@@ -24,10 +24,11 @@ describe('convert', () => {
   it('mesma moeda não precisa de cotação', () => {
     expect(convert(10, 'BRL', 'BRL', null)).toBe(10)
   })
-  it('converte via base EUR', () => {
+  it('converte passando pelo real', () => {
     expect(convert(60, 'BRL', 'EUR', rates)).toBeCloseTo(10)
     expect(convert(10, 'EUR', 'BRL', rates)).toBeCloseTo(60)
     expect(convert(60, 'BRL', 'USD', rates)).toBeCloseTo(12)
+    expect(convert(10, 'EUR', 'USD', rates)).toBeCloseTo(12)
   })
   it('sem cotação retorna null', () => {
     expect(convert(10, 'BRL', 'EUR', null)).toBeNull()

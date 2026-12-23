@@ -44,9 +44,15 @@ function juntar(destino: string, params: URLSearchParams): string {
   return s ? `${path}?${s}` : path
 }
 
+/** Endereço que não é rota nem endereço antigo: mostra "Página não encontrada". */
+export function naoEncontrada(hashSemCerquilha: string): boolean {
+  const path = hashSemCerquilha.split('?')[0]
+  return !(ROUTES as readonly string[]).includes(path) && !(path in ANTIGAS)
+}
+
 /**
- * Para onde um hash antigo (ou desconhecido) deve ir; null se já é uma rota válida.
- * Ex.: "/transacoes?cat=3" → "/panorama/extrato?cat=3".
+ * Para onde um hash antigo deve ir; null se já é uma rota válida ou se é desconhecido
+ * (esse vira "Página não encontrada"). Ex.: "/transacoes?cat=3" → "/panorama/extrato?cat=3".
  */
 export function resolveRedirect(hashSemCerquilha: string): string | null {
   const [path, q = ''] = hashSemCerquilha.split('?')
@@ -60,7 +66,7 @@ export function resolveRedirect(hashSemCerquilha: string): string | null {
   }
   if ((ROUTES as readonly string[]).includes(path)) return null
   if (path in ANTIGAS) return juntar(ANTIGAS[path], params)
-  return '/panorama'
+  return null
 }
 
 function hash(): string {

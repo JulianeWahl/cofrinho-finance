@@ -1,19 +1,19 @@
 import { useState } from 'react'
 
 import { CategoryTile } from '../components/CategoryTile'
-import { useCorDaCategoria } from '../lib/corDaCategoria'
 import { useApiMutation, useCategoryTree, useInstallments } from '../api/hooks'
 import type { Installment } from '../api/types'
 import { useScope } from '../app/scope'
 import { AccountSelect, CategoryPicker, ConfirmDialog, Dialog, DialogForm, Field, TextInput } from '../components/forms'
 import { IconCalendar, IconCheck, IconInstallments, IconPlus, IconTrash, IconWallet } from '../components/icons'
-import { Badge, Button, Card, Empty, EmptyState, IconButton, Money, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
-import { useMoney } from '../lib/fx'
-import type { Money as MoneyFx } from '../lib/fx'
+import { Badge, Button, Card, Faixa, Empty, EmptyState, IconButton, Money, MoneyList, PageHeader, Progress, QueryState, Segmented, Skeleton, Stat } from '../components/ui'
+import { somaPorMoeda, useConversor, useMoney } from '../lib/fx'
+import { erroDoCampo } from '../api/client'
+import { contagem, erroData, erroParcelas, erroValor, LIMITES, limitesDeData, temErro } from '../lib/limites'
 import { formatDate, formatMoney, parseMoney } from '../lib/money'
 import { monthLabel, todayIso } from '../lib/month'
 import { usePersistentState } from '../lib/usePersistentState'
-import { CurrencyNote, NoAccounts, ScopeGate, useScopeMatch } from './common'
+import { ConvertedNote, NoAccounts, ScopeGate, useScopeMatch } from './common'
 
 type Aba = 'ATIVO' | 'FINALIZADO'
 
@@ -22,7 +22,7 @@ export function InstallmentsPage() {
   return (
     <>
       <PageHeader
-        title="Parcelamentos"
+        title="Parcelas"
         subtitle="Compras parceladas e quanto ainda falta."
         actions={
           <Button variant="primary" icon={IconPlus} onClick={() => setNovo(true)}>
@@ -41,10 +41,9 @@ export function InstallmentsPage() {
 }
 
 function InstallmentsContent({ onNovo }: { onNovo: () => void }) {
-  const { moeda, display } = useScope()
+  const { display, moedasDoEscopo } = useScope()
   const list = useInstallments()
   const match = useScopeMatch()
-  const money = useMoney(moeda, display)
   const [aba, setAba] = usePersistentState<Aba>('cf.parcelas.aba', 'ATIVO')
   const [apagar, setApagar] = useState<Installment | null>(null)
   const excluir = useApiMutation<{ id: number }>('DELETE', (b) => `/installments/${b.id}`)
@@ -57,12 +56,11 @@ function InstallmentsContent({ onNovo }: { onNovo: () => void }) {
           return (
             <Conteudo
               itens={itens}
-              money={money}
               aba={aba}
               setAba={setAba}
               onNovo={onNovo}
               onDelete={setApagar}
-              moedaNota={<CurrencyNote money={money} source={moeda} />}
+              moedaNota={display ? <ConvertedNote moedas={moedasDoEscopo} para={display} /> : null}
             />
           )
         }}
@@ -92,11 +90,11 @@ function InstallmentsContent({ onNovo }: { onNovo: () => void }) {
 function CarregandoParcelas() {
   return (
     <div className="space-y-5" aria-busy>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Faixa>
         {[0, 1, 2, 3].map((i) => (
           <Stat key={i} label="" value="" loading />
         ))}
-      </div>
+      </Faixa>
       <Skeleton className="h-64 w-full rounded-card" />
     </div>
   )
@@ -104,7 +102,6 @@ function CarregandoParcelas() {
 
 function Conteudo({
   itens,
-  money,
   aba,
   setAba,
   onNovo,
@@ -112,34 +109,40 @@ function Conteudo({
   moedaNota,
 }: {
   itens: Installment[]
-  money: MoneyFx
   aba: Aba
   setAba: (a: Aba) => void
   onNovo: () => void
   onDelete: (i: Installment) => void
   moedaNota: React.ReactNode
 }) {
-  const m = (v: number) => <Money value={money.value(v)} currency={money.currency} />
+  const { display } = useScope()
+  const conv = useConversor(display)
+  const emReais = useConversor('BRL')
+  const soma = (campo: (i: Installment) => number) => somaPorMoeda(ativos.map((i) => ({ valor: campo(i), moeda: i.moeda })), conv)
   const ativos = itens.filter((i) => i.status === 'ATIVO')
   const mostrados = itens.filter((i) => i.status === aba)
 
-  const restante = ativos.reduce((s, i) => s + i.valorRestante, 0)
-  const porMes = ativos.reduce((s, i) => s + i.valorParcela, 0)
-  const total = ativos.reduce((s, i) => s + i.valorTotal, 0)
-  const pago = ativos.reduce((s, i) => s + i.valorPago, 0)
+  // cada moeda no seu total (ou tudo convertido, com "Tudo em")
+  const restante = soma((i) => i.valorRestante)
+  const porMes = soma((i) => i.valorParcela)
+  const totalPorMoeda = soma((i) => i.valorTotal)
+  const pagoPorMoeda = soma((i) => i.valorPago)
+  // a porcentagem é uma proporção: pode passar tudo para reais só para calcular
+  const total = ativos.reduce((s, i) => s + emReais(i.valorTotal, i.moeda).value, 0)
+  const pago = ativos.reduce((s, i) => s + emReais(i.valorPago, i.moeda).value, 0)
   const fim = ativos.reduce<string | null>((m, i) => (!m || i.ultimaParcela > m ? i.ultimaParcela : m), null)
 
   return (
     <>
       {moedaNota}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={IconWallet} label="Ainda falta pagar" value={m(restante)} hint={`${ativos.length} em andamento`} />
-        <Stat icon={IconInstallments} label="Por mês" value={m(porMes)} hint="soma das parcelas ativas" />
+      <Faixa>
+        <Stat icon={IconWallet} label="Ainda falta pagar" value={<MoneyList totais={restante} />} hint={`${ativos.length} em andamento`} />
+        <Stat icon={IconInstallments} label="Por mês" value={<MoneyList totais={porMes} />} hint="soma das parcelas ativas" />
         <Stat
           icon={IconCheck}
           label="Já pago"
           value={total > 0 ? `${Math.round((pago / total) * 100)}%` : <span className="text-text-muted">Nada a pagar</span>}
-          hint={total > 0 ? <>{m(pago)} de {m(total)}</> : 'nada em andamento'}
+          hint={total > 0 ? <><MoneyList totais={pagoPorMoeda} /> de <MoneyList totais={totalPorMoeda} /></> : 'nada em andamento'}
           progress={total > 0 ? (pago / total) * 100 : undefined}
           progressLabel="Parte já paga das compras em andamento"
         />
@@ -149,7 +152,7 @@ function Conteudo({
           value={fim ? <span className="first-letter:uppercase">{monthLabel(fim.slice(0, 7))}</span> : <span className="text-text-muted">Já está livre</span>}
           hint={fim ? 'última parcela' : 'sem parcelas'}
         />
-      </div>
+      </Faixa>
 
       <Card
         title="Suas compras"
@@ -182,7 +185,7 @@ function Conteudo({
         ) : (
           <ul className="grid gap-3 md:grid-cols-2">
             {mostrados.map((i) => (
-              <InstallmentCard key={i.id} item={i} money={money} onDelete={() => onDelete(i)} />
+              <InstallmentCard key={i.id} item={i} onDelete={() => onDelete(i)} />
             ))}
           </ul>
         )}
@@ -192,15 +195,17 @@ function Conteudo({
 }
 
 
-function InstallmentCard({ item: i, money, onDelete }: { item: Installment; money: MoneyFx; onDelete: () => void }) {
-  const m = (v: number) => <Money value={money.value(v)} currency={money.currency} />
+function InstallmentCard({ item: i, onDelete }: { item: Installment; onDelete: () => void }) {
+  const { display } = useScope()
+  // cada compra na moeda da sua conta (ou convertida, com "Tudo em")
+  const money = useMoney(i.moeda, display)
+  const m = (v: number) => <Money value={money.value(v)} currency={money.currency} original={money.converted ? { value: v, currency: i.moeda } : undefined} />
   const pct = (i.parcelasPagas / i.totalParcelas) * 100
   const ativo = i.status === 'ATIVO'
-  const corDe = useCorDaCategoria()
   return (
     <li className="flex min-w-0 flex-col gap-3 rounded-card border border-border bg-surface-sunken p-4">
       <div className="flex items-start gap-3">
-        <CategoryTile icone={i.categoryIcone} cor={corDe(i.categoryId)} />
+        <CategoryTile icone={i.categoryIcone} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{i.descricao}</p>
           <p className="truncate text-caption text-text-muted">
@@ -262,7 +267,13 @@ function NewInstallmentForm({ onDone }: { onDone: () => void }) {
 
   const total = parseMoney(valor)
   const n = Number(parcelas)
-  const nOk = Number.isInteger(n) && n >= 2 && n <= 120
+  const erros = {
+    descricao: erroDoCampo(criar.error, 'descricao'),
+    valor: erroValor(valor) ?? erroDoCampo(criar.error, 'valorTotal'),
+    parcelas: erroParcelas(parcelas) ?? erroDoCampo(criar.error, 'parcelas'),
+    data: erroData(data) ?? erroDoCampo(criar.error, 'dataCompra'),
+  }
+  const nOk = parcelas !== '' && !erros.parcelas
   const contaMoeda = accounts.find((a) => a.id === conta)?.moeda ?? moeda ?? 'BRL'
   const preview = total !== null && nOk ? `${n}× de ${formatMoney(Math.floor((total / n) * 100) / 100, contaMoeda)}` : null
 
@@ -270,25 +281,25 @@ function NewInstallmentForm({ onDone }: { onDone: () => void }) {
     <DialogForm
       submitLabel="Lançar parcelas"
       pending={criar.isPending}
-      error={criar.error ?? ((valor && total === null) || (parcelas && !nOk) ? new Error('Valor > 0 e de 2 a 120 parcelas.') : null)}
+      error={criar.error}
       onCancel={onDone}
       onSubmit={() => {
-        if (total === null || !nOk || conta === '' || categoria === '') return
+        if (temErro(erros) || total === null || !nOk || conta === '' || categoria === '') return
         criar.mutate(
           { accountId: conta, categoryId: categoria, descricao: descricao.trim(), valorTotal: total, parcelas: n, dataCompra: data },
           { onSuccess: onDone },
         )
       }}
     >
-      <Field label="O que comprou">
-        <TextInput required maxLength={255} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Geladeira" />
+      <Field label="O que comprou" error={erros.descricao} hint={contagem(descricao, LIMITES.descricao)}>
+        <TextInput required maxLength={LIMITES.descricao} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Geladeira" />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Valor total">
-          <TextInput required inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="3.600,00" />
+        <Field label="Valor total" error={erros.valor}>
+          <TextInput required inputMode="decimal" aria-invalid={!!erros.valor} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="3.600,00" />
         </Field>
-        <Field label="Parcelas">
-          <TextInput required inputMode="numeric" value={parcelas} onChange={(e) => setParcelas(e.target.value)} />
+        <Field label="Parcelas" error={erros.parcelas}>
+          <TextInput required inputMode="numeric" maxLength={2} aria-invalid={!!erros.parcelas} value={parcelas} onChange={(e) => setParcelas(e.target.value)} />
         </Field>
       </div>
       {preview && (
@@ -299,8 +310,8 @@ function NewInstallmentForm({ onDone }: { onDone: () => void }) {
       )}
       <AccountSelect accounts={contas.length ? contas : accounts} value={conta} onChange={setConta} label="Cartão ou conta" />
       {tree.data && <CategoryPicker tree={tree.data} tipo="DESPESA" value={categoria} onChange={setCategoria} />}
-      <Field label="Data da compra" hint="A 1ª parcela cai nesta data; as outras, no mesmo dia dos meses seguintes.">
-        <TextInput required type="date" value={data} onChange={(e) => setData(e.target.value)} />
+      <Field label="Data da compra" error={erros.data} hint="A 1ª parcela cai nesta data; as outras, no mesmo dia dos meses seguintes.">
+        <TextInput required type="date" {...limitesDeData()} aria-invalid={!!erros.data} value={data} onChange={(e) => setData(e.target.value)} />
       </Field>
     </DialogForm>
   )

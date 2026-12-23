@@ -55,6 +55,8 @@ class OpenFinanceIntegrationTest {
         final List<Transaction> corrente = new ArrayList<>();
         final List<Transaction> cartao = new ArrayList<>();
         final List<String> apagados = new ArrayList<>();
+        final List<Investment> investimentos = new ArrayList<>();
+        boolean investimentosFalham;
         String status = "UPDATED";
 
         @Override
@@ -86,6 +88,14 @@ class OpenFinanceIntegrationTest {
         }
 
         @Override
+        public List<Investment> investments(String itemId) {
+            if (investimentosFalham) {
+                throw new com.cofrinhofinance.common.BusinessException("A Pluggy respondeu com erro 500.");
+            }
+            return List.copyOf(investimentos);
+        }
+
+        @Override
         public void refresh(String itemId) {
         }
 
@@ -109,6 +119,8 @@ class OpenFinanceIntegrationTest {
         hoje = LocalDate.now(clock);
         fake.corrente.clear();
         fake.cartao.clear();
+        fake.investimentos.clear();
+        fake.investimentosFalham = false;
         fake.status = "UPDATED";
     }
 
@@ -118,7 +130,7 @@ class OpenFinanceIntegrationTest {
                 {"nome": "Itaú", "moeda": "BRL", "saldoInicial": 0}""");
         long cartao = conta("""
                 {"nome": "Black", "moeda": "BRL", "tipo": "CARTAO", "limite": 5000, "diaFechamento": 3, "diaVencimento": 10}""");
-        long mercado = categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc("Mercado", Tipo.DESPESA).orElseThrow().getId();
+        long mercado = categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), "Mercado", Tipo.DESPESA).orElseThrow().getId();
 
         mvc.perform(get("/api/open-finance"))
                 .andExpect(jsonPath("$.configurado").value(true))
@@ -162,10 +174,15 @@ class OpenFinanceIntegrationTest {
         fake.cartao.add(tx("c1", "Carrefour", "187.43", hoje.minusDays(4), "DEBIT", "POSTED"));
         fake.cartao.add(tx("c2", "Netflix.com", "55.90", hoje.minusDays(2), "DEBIT", "POSTED"));
         fake.cartao.add(tx("c3", "Pagamento recebido", "2206.38", hoje.minusDays(1), "CREDIT", "POSTED"));
+        // compra em dólar num cartão em reais: não entra convertida por conta própria
+        fake.cartao.add(new PluggyApi.Transaction("c4", "AMAZON US", new BigDecimal("30.00"), hoje.minusDays(1),
+                "DEBIT", "POSTED", "USD"));
 
         postJson("/api/open-finance/conexoes/" + conexaoId + "/sincronizar", "")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.importadas").value(4))
+                .andExpect(jsonPath("$.avisos[?(@ =~ /1 lançamento de .Mastercard Black. veio em outra moeda.*/)]")
+                        .isNotEmpty())
                 .andExpect(jsonPath("$.contas[?(@.nome == 'Mastercard Black')].parecidas").value(1));
 
         mvc.perform(get("/api/transactions").param("accountId", String.valueOf(cartao)).param("ocultas", "true"))
@@ -188,6 +205,67 @@ class OpenFinanceIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(fake.apagados).containsExactly("item-abc-123");
         // os lançamentos importados continuam
         mvc.perform(get("/api/accounts/" + corrente)).andExpect(jsonPath("$.saldoAtual").value(6430.6));
+    }
+
+    @Test
+    void trazOsInvestimentosDoBancoSemPerderAReserva() throws Exception {
+        String conexao = postJson("/api/open-finance/conexoes", """
+                {"itemId": "item-inv-1"}""").andReturn().getResponse().getContentAsString();
+        long conexaoId = ((Number) JsonPath.read(conexao, "$.id")).longValue();
+        fake.investimentos.add(new PluggyApi.Investment("inv-cdb", "CDB Pluggy", "FIXED_INCOME", "CDB", "BRL",
+                new BigDecimal("10500.50"), new BigDecimal("10000"), hoje.minusYears(1), hoje.plusDays(30),
+                "110% do CDI", "ACTIVE"));
+        fake.investimentos.add(new PluggyApi.Investment("inv-tesouro", "Tesouro Selic 2029", "FIXED_INCOME", "TREASURY",
+                "BRL", new BigDecimal("2000"), null, null, null, null, "ACTIVE"));
+        fake.investimentos.add(new PluggyApi.Investment("inv-resgatado", "LCI antiga", "FIXED_INCOME", "LCI", "BRL",
+                new BigDecimal("0"), null, null, null, null, "TOTAL_WITHDRAWAL"));
+
+        postJson("/api/open-finance/conexoes/" + conexaoId + "/sincronizar", "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.investimentos").value(2));
+        String lista = mvc.perform(get("/api/investimentos"))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].nome").value("CDB Pluggy"))
+                .andExpect(jsonPath("$[0].origem").value("PLUGGY"))
+                .andExpect(jsonPath("$[0].tipo").value("RENDA_FIXA"))
+                .andExpect(jsonPath("$[0].banco").value("Pluggy Bank"))
+                .andExpect(jsonPath("$[0].taxa").value("110% do CDI"))
+                .andExpect(jsonPath("$[1].tipo").value("TESOURO"))
+                .andReturn().getResponse().getContentAsString();
+        long cdb = ((Number) JsonPath.read(lista, "$[0].id")).longValue();
+
+        // o que vem do banco não se edita pelo app
+        putJson("/api/investimentos/" + cdb, """
+                {"nome": "x", "tipo": "OUTRO", "moeda": "BRL", "valor": 1}""")
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(delete("/api/investimentos/" + cdb)).andExpect(status().isUnprocessableContent());
+
+        putJson("/api/patrimonio/reserva", """
+                {"metaMeses": 6, "contaIds": [], "investimentoIds": [%d]}""".formatted(cdb)).andExpect(status().isOk());
+
+        // próxima sincronização: o CDB rendeu, o Tesouro foi resgatado (sumiu); a reserva continua marcada
+        fake.investimentos.clear();
+        fake.investimentos.add(new PluggyApi.Investment("inv-cdb", "CDB Pluggy", "FIXED_INCOME", "CDB", "BRL",
+                new BigDecimal("10600"), new BigDecimal("10000"), hoje.minusYears(1), hoje.plusDays(30),
+                "110% do CDI", "ACTIVE"));
+        postJson("/api/open-finance/conexoes/" + conexaoId + "/sincronizar", "")
+                .andExpect(jsonPath("$.investimentos").value(1));
+        mvc.perform(get("/api/investimentos"))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].valor").value(10600.0))
+                .andExpect(jsonPath("$[0].reserva").value(true));
+
+        // se a Pluggy falha nos investimentos, os lançamentos seguem e os investimentos ficam como estavam
+        fake.investimentosFalham = true;
+        postJson("/api/open-finance/conexoes/" + conexaoId + "/sincronizar", "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.investimentos").doesNotExist())
+                .andExpect(jsonPath("$.avisos[?(@ =~ /.*investimentos.*/)]").isNotEmpty());
+        mvc.perform(get("/api/investimentos")).andExpect(jsonPath("$", hasSize(1)));
+
+        // desconectar o banco leva junto os investimentos que vieram dele
+        mvc.perform(delete("/api/open-finance/conexoes/" + conexaoId)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/investimentos")).andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test

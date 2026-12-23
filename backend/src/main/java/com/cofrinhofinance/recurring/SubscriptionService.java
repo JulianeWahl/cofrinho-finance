@@ -1,5 +1,7 @@
 package com.cofrinhofinance.recurring;
 
+import com.cofrinhofinance.common.validacao.Limites;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -198,7 +200,7 @@ public class SubscriptionService {
 
     private Resolved resolve(Long ownerId, SubscriptionRequest req) {
         Account account = accounts.require(ownerId, req.accountId());
-        Category category = categories.require(req.categoryId());
+        Category category = categories.require(ownerId, req.categoryId());
         if (category.getTipo() != Tipo.DESPESA) {
             throw new BusinessException("Assinatura é uma despesa: escolha uma categoria de DESPESA.");
         }
@@ -241,7 +243,7 @@ public class SubscriptionService {
     }
 
     private static String truncate(String s) {
-        return s.length() <= 255 ? s : s.substring(0, 255);
+        return Limites.cortarDescricao(s);
     }
 
     private record Resolved(Account account, Category category) {

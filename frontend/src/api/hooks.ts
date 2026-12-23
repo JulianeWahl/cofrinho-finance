@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useToastSeHouver } from '../components/ui/Toast'
 import { api } from './client'
 import type {
   BotInfo,
@@ -8,17 +9,24 @@ import type {
   Category,
   CategoryComparison,
   CategoryTreeNode,
+  Convite,
+  EvolucaoPatrimonio,
   Heatmap,
   Insights,
   InstallmentList,
+  Investimento,
   InvoiceDetail,
   InvoiceSummary,
   Monthly,
+  MovimentoPote,
   Nivel,
   OpenFinanceStatus,
   Owner,
   Page,
+  PatrimonioResumo,
+  Pote,
   PreviaImportacao,
+  RendimentoPatrimonio,
   ScopeParams,
   Sincronizacao,
   SpendingPace,
@@ -31,6 +39,25 @@ import type {
 
 export function useMe(enabled: boolean) {
   return useQuery({ queryKey: ['me'], queryFn: () => api<Owner>('/auth/me'), enabled, retry: false })
+}
+
+/** Troca o gatinho do avatar: aparece na hora (otimista) e volta se o servidor recusar. */
+export function useTrocarAvatar() {
+  const qc = useQueryClient()
+  const toast = useToastSeHouver()
+  return useMutation({
+    mutationFn: (avatar: number) => api<Owner>('/auth/me/avatar', { method: 'PUT', body: { avatar } }),
+    onMutate: (avatar) => {
+      const antes = qc.getQueryData<Owner>(['me'])
+      qc.setQueryData<Owner>(['me'], (o) => (o ? { ...o, avatar } : o))
+      return { antes }
+    },
+    onError: (_e, _a, ctx) => qc.setQueryData(['me'], ctx?.antes),
+    onSuccess: (o) => {
+      qc.setQueryData(['me'], o)
+      toast?.({ title: 'Salvo', tone: 'success' })
+    },
+  })
 }
 
 export function useAccounts() {
@@ -208,12 +235,27 @@ export function useSubscriptions() {
  * Mutação genérica: qualquer escrita (cartão, parcela, assinatura, categoria,
  * transferência) mexe em saldos, relatórios e insights, então tudo é recarregado.
  */
-export function useApiMutation<TBody, TResult = unknown>(method: string, path: (body: TBody) => string) {
+/**
+ * Grava no backend e, ao dar certo, recarrega tudo o que está na tela (invalida as queries).
+ * Com `salvo`, mostra o aviso "Salvo" (com a descrição dada) quando a gravação termina.
+ */
+export function useApiMutation<TBody, TResult = unknown>(
+  method: string,
+  path: (body: TBody) => string,
+  opcoes: { salvo?: string | ((r: TResult, body: TBody) => string) } = {},
+) {
   const qc = useQueryClient()
+  const toast = useToastSeHouver()
   return useMutation({
     mutationFn: (body: TBody) =>
       api<TResult>(path(body), { method, body: method === 'DELETE' ? undefined : stripRouting(body) }),
-    onSuccess: () => qc.invalidateQueries(),
+    onSuccess: async (r, body) => {
+      await qc.invalidateQueries()
+      const { salvo } = opcoes
+      if (salvo !== undefined && toast) {
+        toast({ title: 'Salvo', description: typeof salvo === 'function' ? salvo(r, body) : salvo || undefined, tone: 'success' })
+      }
+    },
   })
 }
 
@@ -229,8 +271,47 @@ function stripRouting<T>(body: T): unknown {
 
 // ------------------------------------------------------------- importação
 
-export function useBotInfo() {
-  return useQuery({ queryKey: ['bot-info'], queryFn: () => api<BotInfo>('/bot'), staleTime: Infinity })
+/** Com `esperandoVinculo`, confere a cada 3 s se o chat já foi ligado pelo /vincular. */
+export function useBotInfo(esperandoVinculo = false) {
+  return useQuery({
+    queryKey: ['bot-info'],
+    queryFn: () => api<BotInfo>('/bot'),
+    staleTime: esperandoVinculo ? 0 : Infinity,
+    refetchInterval: esperandoVinculo ? 3000 : false,
+  })
+}
+
+/** Convites de cadastro (só admin). */
+export function useConvites(enabled: boolean) {
+  return useQuery({ queryKey: ['convites'], queryFn: () => api<Convite[]>('/admin/convites'), enabled })
+}
+
+// ------------------------------------------------------------- patrimônio
+
+export function usePatrimonio() {
+  return useQuery({ queryKey: ['patrimonio'], queryFn: () => api<PatrimonioResumo>('/patrimonio') })
+}
+
+export function useEvolucaoPatrimonio() {
+  return useQuery({ queryKey: ['patrimonio', 'evolucao'], queryFn: () => api<EvolucaoPatrimonio>('/patrimonio/evolucao') })
+}
+
+export function useRendimento() {
+  return useQuery({ queryKey: ['patrimonio', 'rendimento'], queryFn: () => api<RendimentoPatrimonio>('/patrimonio/rendimento') })
+}
+
+export function useInvestimentos() {
+  return useQuery({ queryKey: ['investimentos'], queryFn: () => api<Investimento[]>('/investimentos') })
+}
+
+// ------------------------------------------------------------------- potes
+
+export function usePotes() {
+  return useQuery({ queryKey: ['potes'], queryFn: () => api<Pote[]>('/potes') })
+}
+
+export function useMovimentosDoPote(id: number, enabled: boolean) {
+  return useQuery({ queryKey: ['potes', id, 'movimentos'], queryFn: () => api<MovimentoPote[]>(`/potes/${id}/movimentos`), enabled })
 }
 
 export function useOpenFinance() {
@@ -254,10 +335,15 @@ export function useSyncConnection() {
 /** Envia o .ofx e recebe a prévia (nada é gravado). */
 export function useOfxPreview() {
   return useMutation({
-    mutationFn: ({ accountId, arquivo }: { accountId: number; arquivo: File }) => {
+    /** accountId null: a conta sai do arquivo (moeda do CURDEF), uma igual que já existe ou uma nova */
+    mutationFn: ({ accountId, arquivo }: { accountId: number | null; arquivo: File }) => {
       const form = new FormData()
       form.append('arquivo', arquivo)
-      return api<PreviaImportacao>('/imports/ofx/preview', { method: 'POST', body: form, params: { accountId } })
+      return api<PreviaImportacao>('/imports/ofx/preview', {
+        method: 'POST',
+        body: form,
+        params: accountId === null ? undefined : { accountId },
+      })
     },
   })
 }

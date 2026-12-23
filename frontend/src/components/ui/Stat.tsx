@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import type { ComponentType, ReactNode, SVGProps } from 'react'
 
 import { Skeleton } from './Feedback'
@@ -29,6 +30,35 @@ export function Progress({ value, tone = 'brand', label }: { value: number; tone
         style={{ width: `${Math.max(pct, pct > 0 ? 2 : 0)}%` }}
       />
     </span>
+  )
+}
+
+const NaFaixa = createContext(false)
+
+/**
+ * Faixa de números: um card só, com os quadros (Stat) separados por divisórias finas.
+ * 2×2 no celular e 4 lado a lado no computador (ou 3; com colunas={2}, sempre 2×2).
+ * As divisórias são o fundo aparecendo entre as células (gap de 1px), em qualquer arranjo.
+ */
+export function Faixa({
+  children,
+  colunas = 4,
+  label,
+  className = '',
+}: {
+  children: ReactNode
+  colunas?: 2 | 3 | 4
+  label?: string
+  /** ex.: h-full, para ficar da altura do bloco ao lado */
+  className?: string
+}) {
+  return (
+    <section
+      aria-label={label}
+      className={`grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border shadow-raised ${colunas === 2 ? '' : colunas === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} ${className}`}
+    >
+      <NaFaixa.Provider value>{children}</NaFaixa.Provider>
+    </section>
   )
 }
 
@@ -68,17 +98,19 @@ export function Stat({
   loading?: boolean
   className?: string
 }) {
+  const naFaixa = useContext(NaFaixa)
   const corpo = (
     <>
       <p className="flex items-center gap-2 text-caption text-text-muted">
-        {Icon && (
+        {Icon && naFaixa && <Icon className="size-4 shrink-0" />}
+        {Icon && !naFaixa && (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-fill text-brand">
             <Icon className="size-4" />
           </span>
         )}
         {label}
       </p>
-      <p className={`mt-2 truncate text-title tabular-nums sm:text-h1 ${valueTones[tone]}`}>
+      <p className={`mt-2 truncate text-title tabular-nums ${naFaixa ? '' : 'sm:text-h1'} ${valueTones[tone]}`}>
         {loading ? <Skeleton className="h-7 w-28" /> : value}
       </p>
       {progress !== undefined && !loading && (
@@ -89,9 +121,11 @@ export function Stat({
       {hint && <p className="mt-1 text-caption text-text-subtle">{hint}</p>}
     </>
   )
-  const base = `block min-w-0 rounded-card border border-border bg-surface p-4 shadow-raised sm:p-5 ${className}`
+  const base = naFaixa
+    ? `block min-w-0 fundo-card p-4 sm:p-5 ${className}`
+    : `block min-w-0 rounded-card border border-border fundo-card p-4 shadow-raised sm:p-5 ${className}`
   return href ? (
-    <a href={href} className={`${base} transition-colors duration-fast hover:border-border-strong`}>
+    <a href={href} className={`${base} transition-colors duration-fast ${naFaixa ? 'hover:bg-none hover:bg-fill' : 'hover:border-border-strong'}`}>
       {corpo}
     </a>
   ) : (

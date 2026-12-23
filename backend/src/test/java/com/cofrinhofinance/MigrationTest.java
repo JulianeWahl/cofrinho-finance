@@ -72,11 +72,17 @@ class MigrationTest {
                 FROM transactions t JOIN category c ON c.id = t.category_id JOIN category g ON g.id = c.parent_id
                 """)).containsExactly("Mercado>Alimentação 42.00 MANUAL false");
         assertThat(query(db, "SELECT tipo FROM account")).containsExactly("CORRENTE");
-        assertThat(query(db, "SELECT count(*)::text FROM category WHERE LOWER(nome) = 'compras'")).containsExactly("1");
+        assertThat(query(db, "SELECT count(*)::text FROM category WHERE LOWER(nome) = 'compras' AND owner_id = 1")).containsExactly("1");
         // V6: o emoji vira a chave do ícone, e o emoji de antes fica guardado
-        assertThat(query(db, "SELECT icone || ' ' || icone_antigo FROM category WHERE nome = 'Mercado'"))
+        assertThat(query(db, "SELECT icone || ' ' || icone_antigo FROM category WHERE nome = 'Mercado' AND owner_id = 1"))
                 .containsExactly("carrinho 🛒");
-        assertThat(query(db, "SELECT icone FROM category WHERE nome = 'Restaurante'")).containsExactly("prato");
+        assertThat(query(db, "SELECT icone FROM category WHERE nome = 'Restaurante' AND owner_id = 1")).containsExactly("prato");
+        // V7: tudo do único usuário, e o modelo das categorias padrão existe à parte
+        assertThat(query(db, "SELECT count(*)::text FROM category WHERE owner_id IS NULL")).containsExactly("17");
+        assertThat(query(db, "SELECT DISTINCT owner_id::text FROM transactions")).containsExactly("1");
+        assertThat(query(db, "SELECT DISTINCT owner_id::text FROM recurring_payment")).containsExactly("1");
+        // V8: o usuário que já existia vira admin, com o e-mail dado como confirmado
+        assertThat(query(db, "SELECT admin || ' ' || (email_confirmado_em IS NOT NULL) FROM owner")).containsExactly("true true");
 
         // Próxima cobrança calculada a partir do dia âncora.
         LocalDate proxima = LocalDate.parse(query(db, "SELECT proxima_cobranca::text FROM recurring_payment").getFirst());
@@ -95,6 +101,8 @@ class MigrationTest {
                 FROM category c JOIN category g ON g.id = c.parent_id
                 GROUP BY g.nome ORDER BY g.nome
                 """)).containsExactly("Alimentação:Mercado,Restaurante", "Casa:Contas,Moradia");
+        // sem usuários ainda: as categorias semeadas são o modelo (sem dono)
+        assertThat(query(db, "SELECT count(*)::text || ' ' || count(owner_id)::text FROM category")).containsExactly("17 0");
         assertThat(query(db, "SELECT count(*)::text FROM category WHERE icone IS NULL")).containsExactly("0");
         // toda categoria semeada ganha um ícone conhecido (nenhuma cai na etiqueta)
         assertThat(query(db, "SELECT count(*)::text FROM category WHERE icone = 'etiqueta'")).containsExactly("0");
@@ -119,12 +127,15 @@ class MigrationTest {
         flyway(db).migrate();
         exec(db, """
                 INSERT INTO owner (nome, email, senha_hash) VALUES ('J', 'j@x.com', 'h');
+                INSERT INTO category (owner_id, nome, tipo) VALUES (1, 'Mercado', 'DESPESA');
+                INSERT INTO category (owner_id, nome, tipo) VALUES (1, 'Casa', 'DESPESA');
                 INSERT INTO account (owner_id, nome, moeda) VALUES (1, 'Conta', 'BRL');
                 INSERT INTO account (owner_id, nome, moeda, tipo, limite, dia_fechamento, dia_vencimento)
                 VALUES (1, 'Cartão', 'BRL', 'CARTAO', 2000, 20, 28);
-                INSERT INTO installment_plan (account_id, descricao, valor_total, total_parcelas, data_compra)
-                VALUES (2, 'TV', 300, 3, DATE '2026-12-01');
+                INSERT INTO installment_plan (owner_id, account_id, descricao, valor_total, total_parcelas, data_compra)
+                VALUES (1, 2, 'TV', 300, 3, DATE '2026-12-01');
                 """);
+        String mercado = "(SELECT id FROM category WHERE owner_id = 1 AND nome = 'Mercado')";
 
         // Cartão sem limite / conta comum com dados de cartão.
         assertRecusa(db, "INSERT INTO account (owner_id, nome, moeda, tipo) VALUES (1, 'C2', 'BRL', 'CARTAO')");
@@ -133,29 +144,90 @@ class MigrationTest {
                 + " VALUES (1, 'C4', 'BRL', 'CARTAO', 100, 32, 5)");
 
         // Sem categoria só se for transferência.
-        assertRecusa(db, "INSERT INTO transactions (account_id, tipo, valor) VALUES (1, 'DESPESA', 10)");
-        exec(db, "INSERT INTO transactions (account_id, tipo, valor, transfer_id) VALUES (1, 'DESPESA', 10, '"
+        assertRecusa(db, "INSERT INTO transactions (owner_id, account_id, tipo, valor) VALUES (1, 1, 'DESPESA', 10)");
+        exec(db, "INSERT INTO transactions (owner_id, account_id, tipo, valor, transfer_id) VALUES (1, 1, 'DESPESA', 10, '"
                 + UUID.randomUUID() + "')");
 
         // Parcela: número e plano andam juntos, e não se repetem.
-        assertRecusa(db, "INSERT INTO transactions (account_id, category_id, tipo, valor, parcela_numero)"
-                + " VALUES (2, 1, 'DESPESA', 100, 1)");
-        exec(db, "INSERT INTO transactions (account_id, category_id, tipo, valor, installment_plan_id, parcela_numero)"
-                + " VALUES (2, 1, 'DESPESA', 100, 1, 1)");
-        assertRecusa(db, "INSERT INTO transactions (account_id, category_id, tipo, valor, installment_plan_id, parcela_numero)"
-                + " VALUES (2, 1, 'DESPESA', 100, 1, 1)");
+        assertRecusa(db, "INSERT INTO transactions (owner_id, account_id, category_id, tipo, valor, parcela_numero)"
+                + " VALUES (1, 2, " + mercado + ", 'DESPESA', 100, 1)");
+        exec(db, "INSERT INTO transactions (owner_id, account_id, category_id, tipo, valor, installment_plan_id, parcela_numero)"
+                + " VALUES (1, 2, " + mercado + ", 'DESPESA', 100, 1, 1)");
+        assertRecusa(db, "INSERT INTO transactions (owner_id, account_id, category_id, tipo, valor, installment_plan_id, parcela_numero)"
+                + " VALUES (1, 2, " + mercado + ", 'DESPESA', 100, 1, 1)");
 
         // Mesmo id externo na mesma conta = importação duplicada.
-        exec(db, "INSERT INTO transactions (account_id, category_id, tipo, valor, origem, id_externo)"
-                + " VALUES (1, 1, 'DESPESA', 5, 'OFX', 'FITID-1')");
-        assertRecusa(db, "INSERT INTO transactions (account_id, category_id, tipo, valor, origem, id_externo)"
-                + " VALUES (1, 1, 'DESPESA', 5, 'OFX', 'FITID-1')");
-        assertRecusa(db, "INSERT INTO transactions (account_id, category_id, tipo, valor, origem)"
-                + " VALUES (1, 1, 'DESPESA', 5, 'BANCO')");
+        exec(db, "INSERT INTO transactions (owner_id, account_id, category_id, tipo, valor, origem, id_externo)"
+                + " VALUES (1, 1, " + mercado + ", 'DESPESA', 5, 'OFX', 'FITID-1')");
+        assertRecusa(db, "INSERT INTO transactions (owner_id, account_id, category_id, tipo, valor, origem, id_externo)"
+                + " VALUES (1, 1, " + mercado + ", 'DESPESA', 5, 'OFX', 'FITID-1')");
+        assertRecusa(db, "INSERT INTO transactions (owner_id, account_id, category_id, tipo, valor, origem)"
+                + " VALUES (1, 1, " + mercado + ", 'DESPESA', 5, 'BANCO')");
 
         // Subcategoria com o mesmo nome em grupos diferentes é permitida; no mesmo grupo, não.
-        exec(db, "INSERT INTO category (nome, tipo, parent_id) SELECT 'Outros', 'DESPESA', id FROM category WHERE nome = 'Casa'");
-        assertRecusa(db, "INSERT INTO category (nome, tipo, parent_id) SELECT 'outros', 'DESPESA', id FROM category WHERE nome = 'Casa'");
+        exec(db, "INSERT INTO category (owner_id, nome, tipo, parent_id)"
+                + " SELECT 1, 'Outros', 'DESPESA', id FROM category WHERE owner_id = 1 AND nome = 'Casa'");
+        assertRecusa(db, "INSERT INTO category (owner_id, nome, tipo, parent_id)"
+                + " SELECT 1, 'outros', 'DESPESA', id FROM category WHERE owner_id = 1 AND nome = 'Casa'");
+    }
+
+    @Test
+    void oBancoNaoDeixaMisturarDadosDeDoisUsuarios() throws Exception {
+        String db = novoBanco();
+        flyway(db).migrate();
+        exec(db, """
+                INSERT INTO owner (nome, email, senha_hash) VALUES ('A', 'a@x.com', 'h'), ('B', 'b@x.com', 'h');
+                INSERT INTO category (owner_id, nome, tipo) VALUES (1, 'Mercado', 'DESPESA'), (2, 'Mercado', 'DESPESA');
+                INSERT INTO account (owner_id, nome, moeda) VALUES (1, 'Conta A', 'BRL'), (2, 'Conta B', 'BRL');
+                """);
+        String deA = "(SELECT id FROM category WHERE owner_id = 1)";
+        String deB = "(SELECT id FROM category WHERE owner_id = 2)";
+        // mesmo nome de categoria em usuários diferentes: pode
+        assertThat(query(db, "SELECT count(*)::text FROM category WHERE owner_id IS NOT NULL AND nome = 'Mercado'")).containsExactly("2");
+
+        // B não lança na conta de A, não usa a categoria de A, nem cria subcategoria no grupo de A
+        assertRecusa(db, "INSERT INTO transactions (owner_id, account_id, category_id, tipo, valor) VALUES (2, 1, " + deB + ", 'DESPESA', 10)");
+        assertRecusa(db, "INSERT INTO transactions (owner_id, account_id, category_id, tipo, valor) VALUES (2, 2, " + deA + ", 'DESPESA', 10)");
+        assertRecusa(db, "INSERT INTO recurring_payment (owner_id, account_id, category_id, descricao, valor, dia_do_mes, proxima_cobranca)"
+                + " VALUES (2, 2, " + deA + ", 'X', 10, 5, DATE '2026-12-05')");
+        assertRecusa(db, "INSERT INTO category (owner_id, nome, tipo, parent_id) VALUES (2, 'Feira', 'DESPESA', " + deA + ")");
+        assertRecusa(db, "INSERT INTO installment_plan (owner_id, account_id, descricao, valor_total, total_parcelas, data_compra)"
+                + " VALUES (2, 1, 'TV', 300, 3, DATE '2026-12-01')");
+        exec(db, "INSERT INTO transactions (owner_id, account_id, category_id, tipo, valor) VALUES (2, 2, " + deB + ", 'DESPESA', 10)");
+    }
+
+    @Test
+    void doisUsuariosAntesDaV7GanhamCategoriasProprias() throws Exception {
+        String db = novoBanco();
+        flyway(db, "6").migrate();
+        exec(db, """
+                INSERT INTO owner (nome, email, senha_hash) VALUES ('A', 'a@x.com', 'h'), ('B', 'b@x.com', 'h');
+                INSERT INTO account (owner_id, nome, moeda) VALUES (1, 'Conta A', 'BRL'), (2, 'Conta B', 'BRL');
+                INSERT INTO transactions (account_id, category_id, tipo, valor)
+                SELECT a.id, c.id, 'DESPESA', 10 FROM account a, category c WHERE c.nome = 'Mercado';
+                INSERT INTO recurring_payment (account_id, category_id, descricao, valor, dia_do_mes, proxima_cobranca)
+                SELECT 2, id, 'Streaming', 39.90, 5, DATE '2026-12-05' FROM category WHERE nome = 'Assinaturas';
+                """);
+        flyway(db).migrate();
+
+        // cada um com as suas 17 categorias (a mesma árvore), mais o modelo
+        assertThat(query(db, "SELECT COALESCE(owner_id::text, 'modelo') || ':' || count(*) FROM category"
+                + " GROUP BY owner_id ORDER BY owner_id NULLS LAST")).containsExactly("1:17", "2:17", "modelo:17");
+        assertThat(query(db, """
+                SELECT COALESCE(c.owner_id::text, 'modelo') || ' ' || c.nome || '>' || g.nome
+                FROM category c JOIN category g ON g.id = c.parent_id
+                WHERE c.nome = 'Mercado' ORDER BY c.owner_id NULLS LAST
+                """)).containsExactly("1 Mercado>Alimentação", "2 Mercado>Alimentação", "modelo Mercado>Alimentação");
+        // os lançamentos e a assinatura de B apontam para as categorias de B
+        assertThat(query(db, """
+                SELECT a.nome || ' ' || t.owner_id || ' ' || c.owner_id FROM transactions t
+                JOIN account a ON a.id = t.account_id JOIN category c ON c.id = t.category_id ORDER BY a.nome
+                """)).containsExactly("Conta A 1 1", "Conta B 2 2");
+        assertThat(query(db, "SELECT r.owner_id || ' ' || c.owner_id || ' ' || c.nome"
+                + " FROM recurring_payment r JOIN category c ON c.id = r.category_id")).containsExactly("2 2 Assinaturas");
+        // V8: só o primeiro vira admin; os dois continuam entrando (e-mail confirmado)
+        assertThat(query(db, "SELECT email || ' ' || admin || ' ' || (email_confirmado_em IS NOT NULL) FROM owner ORDER BY id"))
+                .containsExactly("a@x.com true true", "b@x.com false true");
     }
 
     // ------------------------------------------------------------------ apoio

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { useBotInfo } from '../api/hooks'
-import { IconBot, IconCheck, IconCopy, IconSend } from '../components/icons'
-import { ButtonLink, Card, PageHeader, Skeleton } from '../components/ui'
+import { useApiMutation, useBotInfo } from '../api/hooks'
+import type { VinculoBot } from '../api/types'
+import { IconBot, IconCheck, IconCopy, IconLink, IconSend } from '../components/icons'
+import { Button, ButtonLink, Card, ConfirmDialog, ErrorState, PageHeader, Skeleton, useToastSeHouver } from '../components/ui'
 
 const COMANDOS: [string, string][] = [
   ['/gasto 25,90 Mercado feira', 'registra uma despesa (use @conta para outra conta)'],
@@ -21,7 +22,8 @@ const COMANDOS: [string, string][] = [
 
 /** O bot do Telegram: lançar pelo celular sem abrir o app. */
 export function BotPage() {
-  const bot = useBotInfo()
+  const [codigo, setCodigo] = useState<VinculoBot | null>(null)
+  const bot = useBotInfo(codigo !== null)
   const link = bot.data?.link
 
   useEffect(() => {
@@ -33,13 +35,13 @@ export function BotPage() {
   return (
     <>
       <PageHeader
-        title="Bot do Telegram"
-        subtitle="Lance gastos pelo celular sem abrir o app. É só mandar a mensagem."
+        title="Bot"
+        subtitle="Lance gastos pelo Telegram sem abrir o app. É só mandar a mensagem."
         actions={
           bot.isPending ? (
             <Skeleton className="h-11 w-48 rounded-full" />
           ) : link ? (
-            <ButtonLink variant="primary" icon={IconSend} href={link} target="_blank" rel="noopener noreferrer">
+            <ButtonLink variant={bot.data?.vinculado ? 'primary' : 'secondary'} icon={IconSend} href={link} target="_blank" rel="noopener noreferrer">
               Abrir no Telegram
               <span className="sr-only"> (abre em outra janela)</span>
             </ButtonLink>
@@ -51,10 +53,11 @@ export function BotPage() {
           O bot ainda não está ligado neste servidor. Os comandos abaixo valem assim que ele estiver.
         </p>
       )}
+      {bot.data && <Vinculo vinculado={bot.data.vinculado} codigo={codigo} setCodigo={setCodigo} />}
       <Card
         title={
           <span className="flex items-center gap-2">
-            <IconBot className="size-5 text-brand-text" /> Comandos
+            <IconBot className="size-5 text-text-muted" /> Comandos
           </span>
         }
       >
@@ -62,7 +65,7 @@ export function BotPage() {
           {COMANDOS.map(([cmd, desc]) => (
             <li key={cmd} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-4">
-                <code className="shrink-0 text-body font-semibold text-brand-text sm:w-72">{cmd}</code>
+                <code className="shrink-0 text-body font-semibold text-text sm:w-72">{cmd}</code>
                 <span className="text-body text-text-muted">{desc}</span>
               </div>
               <CopyButton texto={cmd} />
@@ -71,6 +74,114 @@ export function BotPage() {
         </ul>
       </Card>
     </>
+  )
+}
+
+/**
+ * Liga o chat do Telegram a esta conta: o app mostra um código de 6 dígitos e a pessoa
+ * manda "/vincular 123456" ao bot (ou abre o link, que já leva o código). Enquanto o
+ * código está na tela, a página confere a cada 3 s se o vínculo aconteceu.
+ */
+function Vinculo({
+  vinculado,
+  codigo,
+  setCodigo,
+}: {
+  vinculado: boolean
+  codigo: VinculoBot | null
+  setCodigo: (c: VinculoBot | null) => void
+}) {
+  const toast = useToastSeHouver()
+  const [confirmando, setConfirmando] = useState(false)
+  const gerar = useApiMutation<void, VinculoBot>('POST', () => '/bot/vinculo')
+  const desvincular = useApiMutation<void>('DELETE', () => '/bot/vinculo', {
+    salvo: 'Este app não está mais ligado ao Telegram.',
+  })
+
+  // o /vincular chegou: some o código e avisa
+  useEffect(() => {
+    if (vinculado && codigo) {
+      setCodigo(null)
+      toast?.({ title: 'Telegram vinculado', description: 'Pode mandar os comandos pelo bot.', tone: 'success' })
+    }
+  }, [vinculado, codigo, setCodigo, toast])
+
+  // o código vence em 10 minutos
+  useEffect(() => {
+    if (!codigo) return
+    const ms = Date.parse(codigo.expiraEm) - Date.now()
+    const id = window.setTimeout(() => setCodigo(null), Math.max(0, ms))
+    return () => window.clearTimeout(id)
+  }, [codigo, setCodigo])
+
+  if (vinculado) {
+    return (
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="flex items-center gap-2 text-body font-semibold">
+            <IconCheck className="size-5 text-positive" /> O seu Telegram está ligado a esta conta.
+          </p>
+          <Button variant="danger-quiet" onClick={() => setConfirmando(true)}>
+            Desvincular
+          </Button>
+        </div>
+        <ConfirmDialog
+          open={confirmando}
+          title="Desvincular o Telegram?"
+          confirmLabel="Desvincular"
+          pending={desvincular.isPending}
+          error={desvincular.error}
+          onClose={() => {
+            setConfirmando(false)
+            desvincular.reset()
+          }}
+          onConfirm={() => desvincular.mutate(undefined, { onSuccess: () => setConfirmando(false) })}
+        >
+          O bot para de responder com os seus dados. Dá para vincular de novo quando quiser.
+        </ConfirmDialog>
+      </Card>
+    )
+  }
+
+  const comando = codigo ? `/vincular ${codigo.codigo}` : ''
+  const vence = codigo ? new Date(codigo.expiraEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''
+  return (
+    <Card
+      title={
+        <span className="flex items-center gap-2">
+          <IconLink className="size-5 text-text-muted" /> Vincular ao Telegram
+        </span>
+      }
+      subtitle="Para o bot saber que é você, ligue o seu chat a esta conta. Leva um minuto."
+    >
+      {!codigo ? (
+        <div className="space-y-3">
+          {gerar.error ? <ErrorState error={gerar.error} /> : null}
+          <Button variant="primary" loading={gerar.isPending} onClick={() => gerar.mutate(undefined, { onSuccess: setCodigo })}>
+            Vincular
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <p className="text-body text-text-muted">Mande esta mensagem ao bot:</p>
+          <div className="flex items-center gap-3 rounded-control bg-fill px-4 py-3">
+            <code className="min-w-0 flex-1 text-h2 font-semibold tracking-wide text-brand-text tabular-nums">{comando}</code>
+            <CopyButton texto={comando} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {codigo.link && (
+              <ButtonLink variant="primary" icon={IconSend} href={codigo.link} target="_blank" rel="noopener noreferrer">
+                Abrir no Telegram e vincular
+                <span className="sr-only"> (abre em outra janela)</span>
+              </ButtonLink>
+            )}
+            <p className="text-caption text-text-muted" role="status">
+              Vale até {vence}. Esperando a mensagem chegar…
+            </p>
+          </div>
+        </div>
+      )}
+    </Card>
   )
 }
 

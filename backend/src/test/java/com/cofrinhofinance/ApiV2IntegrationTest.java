@@ -67,7 +67,7 @@ class ApiV2IntegrationTest {
     }
 
     private long cat(String nome, Tipo tipo) {
-        return categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc(nome, tipo).orElseThrow().getId();
+        return categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), nome, tipo).orElseThrow().getId();
     }
 
     // ----------------------------------------------------------- transferências

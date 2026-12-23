@@ -1,5 +1,8 @@
 package com.cofrinhofinance.importacao;
 
+import com.cofrinhofinance.common.validacao.Limites;
+import com.cofrinhofinance.common.validacao.TextoLimpo;
+
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -53,6 +56,8 @@ public final class OfxParser {
             String moeda,
             String banco,
             String conta,
+            /** identifica a conta no banco: BANKID:ACCTID (cartão: CC:ACCTID); null sem ACCTID */
+            String chave,
             boolean cartao,
             LocalDate inicio,
             LocalDate fim,
@@ -98,12 +103,24 @@ public final class OfxParser {
                 vazioNulo(topo.get("CURDEF")),
                 vazioNulo(topo.getOrDefault("ORG", topo.get("BANKID"))),
                 vazioNulo(topo.get("ACCTID")),
+                chave(topo.get("BANKID"), topo.get("ACCTID"), cartao),
                 cartao,
                 data(lista.get("DTSTART")),
                 data(lista.get("DTEND")),
                 valor(saldo.get("BALAMT")),
                 data(saldo.get("DTASOF")),
                 linhas);
+    }
+
+    /** "0260" + "12345-6" → "0260:12345-6"; sem espaços, maiúsculas, até 80 caracteres. */
+    static String chave(String bankId, String acctId, boolean cartao) {
+        String conta = vazioNulo(acctId);
+        if (conta == null) {
+            return null;
+        }
+        String banco = cartao ? "CC" : java.util.Objects.requireNonNullElse(vazioNulo(bankId), "?");
+        String c = (banco + ":" + conta).replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+        return c.length() <= 80 ? c : c.substring(0, 80);
     }
 
     private static ExtratoLinha transacao(Map<String, String> f, Map<String, Integer> repetidas) {
@@ -116,11 +133,12 @@ public final class OfxParser {
         String fitid = vazioNulo(f.get("FITID"));
         String base = fitid != null
                 ? fitid
-                // sem FITID: identificador estável a partir do conteúdo (+ ordem, para compras iguais no mesmo dia)
+                // sem FITID: identificador estável a partir do conteúdo (+ ordem, para compras iguais no mesmo dia).
+                // O hash usa a descrição inteira, nunca a cortada: reimportar não duplica.
                 : "h" + hash(data + "|" + valor.toPlainString() + "|" + descricao);
         int n = repetidas.merge(base, 1, Integer::sum);
         String id = n == 1 ? base : base + "#" + n;
-        return new ExtratoLinha(idExterno(id), data, valor, descricao);
+        return new ExtratoLinha(idExterno(id), data, valor, Limites.limitar(descricao, Limites.DESCRICAO_ORIGINAL));
     }
 
     /** Até 120 caracteres (coluna id_externo), prefixado com a origem. */
@@ -129,7 +147,10 @@ public final class OfxParser {
         return s.length() <= 120 ? s : "ofx:h" + hash(id);
     }
 
-    /** NAME e MEMO: cada banco usa um (ou os dois, com informações diferentes). */
+    /**
+     * NAME e MEMO: cada banco usa um (ou os dois, com informações diferentes). Sem corte:
+     * a tela mostra até 140 caracteres e o texto original fica guardado (até 500).
+     */
     static String descricao(String name, String memo) {
         String n = limpar(name);
         String m = limpar(memo);
@@ -143,7 +164,7 @@ public final class OfxParser {
         } else {
             d = n + " · " + m;
         }
-        return d.length() <= 255 ? d : d.substring(0, 255);
+        return d;
     }
 
     private static String limpar(String s) {
@@ -152,7 +173,7 @@ public final class OfxParser {
         }
         return s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
                 .replace("&quot;", "\"").replace("&apos;", "'")
-                .replaceAll("\\s+", " ").strip();
+                .replaceAll("\\s+", " ").transform(TextoLimpo::limpar);
     }
 
     /** "20261205", "20261205120000[-3:BRT]", "20261205120000.000" → 2026-12-05. */

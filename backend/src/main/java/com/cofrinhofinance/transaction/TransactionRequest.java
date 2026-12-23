@@ -1,12 +1,13 @@
 package com.cofrinhofinance.transaction;
 
+import com.cofrinhofinance.common.validacao.Limites;
+import com.cofrinhofinance.common.validacao.Valor;
+import com.cofrinhofinance.common.validacao.DataDeLancamento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.cofrinhofinance.common.Tipo;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -19,8 +20,7 @@ public record TransactionRequest(
         @NotNull Long accountId,
         @NotNull Long categoryId,
         Tipo tipo,
-        @NotNull @DecimalMin(value = "0.01", message = "deve ser maior que zero")
-        @Digits(integer = 13, fraction = 2, message = "deve ter no máximo 2 casas decimais") BigDecimal valor,
-        @Size(max = 255) String descricao,
-        LocalDate data) {
+        @NotNull @Valor BigDecimal valor,
+        @Size(max = Limites.DESCRICAO, message = Limites.MSG_DESCRICAO) String descricao,
+        @DataDeLancamento LocalDate data) {
 }

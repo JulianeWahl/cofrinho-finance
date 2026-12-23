@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { IconAlert } from '../icons'
-import { CatMark } from '../Logo'
+import { Mascote } from '../Mascote'
 import { Ilustracao, type Cena } from '../Ilustracao'
 import { Button } from './Button'
 
@@ -81,7 +81,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-      {cena ? <Ilustracao cena={cena} className="h-20 w-26" /> : <CatMark className="size-14" />}
+      {cena ? <Ilustracao cena={cena} className="h-20 w-26" /> : <Mascote tamanho={96} className="size-24" />}
       <h2 className="text-title">{title}</h2>
       {children && <div className="max-w-md text-body text-text-muted">{children}</div>}
       {action}

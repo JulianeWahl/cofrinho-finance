@@ -2,16 +2,16 @@ import { useMemo, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 
 import { useApiMutation, useCategoryTree, useOfxPreview } from '../api/hooks'
-import type { CategoryTreeNode, ItemPrevia, PreviaImportacao, ResultadoImportacao, Tipo } from '../api/types'
+import type { CategoryTreeNode, ItemPrevia, Moeda, NovaContaImportacao, PreviaImportacao, ResultadoImportacao, Tipo } from '../api/types'
 import { useScope } from '../app/scope'
-import { AccountSelect } from '../components/forms'
 import { IconAlert, IconBank, IconCheck, IconEye, IconEyeOff, IconFile, IconInfo, IconUpload } from '../components/icons'
-import { Badge, Button, ButtonLink, Card, ErrorState, inputClass, Money, PageHeader, Segmented, Skeleton } from '../components/ui'
+import { Badge, Button, ButtonLink, Card, Checkbox, ErrorState, MenuCampo, Money, PageHeader, Segmented, Skeleton } from '../components/ui'
 import { estadoDaLinha } from '../lib/importacao'
 import { formatDate, formatMoney } from '../lib/money'
 import { href, replaceQuery, useRouteQuery } from '../lib/router'
 import { NoAccounts, ScopeGate } from './common'
 import { OpenFinancePanel } from './OpenFinancePanel'
+import { erroArquivoOfx } from '../lib/limites'
 
 type Aba = 'ofx' | 'banco'
 
@@ -52,17 +52,26 @@ export function ImportPage() {
 // ------------------------------------------------------------------- OFX
 
 function OfxImport() {
-  const { accounts, scope, moeda } = useScope()
-  const inicial = scope.kind === 'account' ? scope.id : accounts.find((a) => a.moeda === moeda)?.id
-  const [conta, setConta] = useState<number | ''>(inicial ?? '')
+  const { accounts, scope } = useScope()
+  // padrão: a conta sai do próprio arquivo (moeda e banco); com uma conta escolhida no topo, ela
+  const [conta, setConta] = useState<number | 'auto'>(scope.kind === 'account' ? scope.id : 'auto')
   const [arquivo, setArquivo] = useState<File | null>(null)
   const previa = useOfxPreview()
   const [resultado, setResultado] = useState<ResultadoImportacao | null>(null)
 
+  // extensão e tamanho conferidos aqui, antes de subir (o conteúdo o servidor confere)
+  const [erroArquivo, setErroArquivo] = useState<string | null>(null)
+
   const enviar = (f: File, accountId = conta) => {
     setArquivo(f)
     setResultado(null)
-    if (accountId !== '') previa.mutate({ accountId, arquivo: f })
+    const erro = erroArquivoOfx(f)
+    setErroArquivo(erro)
+    if (erro) {
+      previa.reset()
+      return
+    }
+    previa.mutate({ accountId: accountId === 'auto' ? null : accountId, arquivo: f })
   }
 
   if (resultado) {
@@ -78,7 +87,7 @@ function OfxImport() {
               : `${resultado.importadas} ${resultado.importadas === 1 ? 'lançamento importado' : 'lançamentos importados'}`}
           </h2>
           <p className="max-w-md text-body text-text-muted">
-            {resultado.jaExistiam > 0 && `${resultado.jaExistiam} já estavam no cofrinho e foram pulados. `}
+            {resultado.jaExistiam > 0 && `${resultado.jaExistiam} já estavam no Cofrinho e foram pulados. `}
             {resultado.assinaturasLigadas > 0 && `${resultado.assinaturasLigadas} cobranças foram ligadas às suas assinaturas.`}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
@@ -105,17 +114,21 @@ function OfxImport() {
       <Card title="1. Escolha a conta e o arquivo">
         <div className="flex flex-col gap-4 md:flex-row">
           <div className="md:w-72 md:shrink-0">
-            <AccountSelect
-              accounts={accounts}
-              value={conta}
+            <MenuCampo<'auto' | number>
               label="Importar para"
-              onChange={(id) => {
-                setConta(id)
-                if (arquivo) enviar(arquivo, id)
+              hint={conta === 'auto' ? 'A moeda vem do arquivo. Se a conta não existir, é criada.' : undefined}
+              value={conta}
+              onChange={(v) => {
+                setConta(v)
+                if (arquivo) enviar(arquivo, v)
               }}
+              options={[
+                { value: 'auto', label: 'Pelo arquivo (moeda e banco)' },
+                ...accounts.map((a) => ({ value: a.id, label: `${a.nome} · ${a.tipo === 'CARTAO' ? 'cartão · ' : ''}${a.moeda}` })),
+              ]}
             />
           </div>
-          <DropZone arquivo={arquivo} onFile={(f) => enviar(f)} disabled={conta === ''} />
+          <DropZone arquivo={arquivo} onFile={(f) => enviar(f)} disabled={false} />
         </div>
         <details className="mt-4 text-caption text-text-muted">
           <summary className="summary-plain inline-flex min-h-11 items-center gap-1 font-semibold underline-offset-2 hover:underline pointer-fine:min-h-0">
@@ -135,11 +148,51 @@ function OfxImport() {
           <Skeleton className="h-48 w-full rounded-card" />
         </div>
       )}
-      {previa.error ? (
-        <ErrorState error={previa.error} onRetry={arquivo && conta !== '' ? () => enviar(arquivo) : undefined} retrying={previa.isPending} />
+      {erroArquivo ? (
+        <ErrorState error={new Error(erroArquivo)} />
+      ) : previa.error ? (
+        <ErrorState error={previa.error} onRetry={arquivo ? () => enviar(arquivo) : undefined} retrying={previa.isPending} />
       ) : null}
-      {previa.data && <PreviewCard key={previa.data.itens.length + arquivo!.name} previa={previa.data} onDone={setResultado} />}
+      {previa.data && (
+        <PreviewCard
+          key={`${previa.data.accountId ?? 'nova'}-${previa.data.itens.length}-${arquivo!.name}`}
+          previa={previa.data}
+          onDone={setResultado}
+          onUsarConta={(id) => {
+            setConta(id)
+            if (arquivo) enviar(arquivo, id)
+          }}
+        />
+      )}
     </>
+  )
+}
+
+const NOME_MOEDA: Record<Moeda, string> = { BRL: 'reais', EUR: 'euros', USD: 'dólares' }
+
+/** A conta que vai ser criada, ou "usar uma conta existente" (só as da mesma moeda). */
+function ContaNova({ nova, onUsarConta }: { nova: NovaContaImportacao; onUsarConta: (id: number) => void }) {
+  const { accounts } = useScope()
+  const mesmaMoeda = accounts.filter((a) => a.moeda === nova.moeda && a.tipo !== 'CARTAO')
+  return (
+    <div className="flex flex-col gap-3 rounded-control bg-info-soft px-3 py-3 sm:flex-row sm:items-end sm:justify-between">
+      <p className="flex items-start gap-2 text-body text-info">
+        <IconInfo className="mt-0.5 size-4 shrink-0" />
+        <span>
+          Conta nova em {NOME_MOEDA[nova.moeda]}: <strong>{nova.nome}</strong>, criada ao importar.
+        </span>
+      </p>
+      {mesmaMoeda.length > 0 && (
+        <div className="sm:w-64">
+          <MenuCampo<number>
+            label="ou usar uma conta existente"
+            value=""
+            onChange={onUsarConta}
+            options={mesmaMoeda.map((a) => ({ value: a.id, label: a.nome }))}
+          />
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -210,7 +263,15 @@ const MOTIVO: Record<ItemPrevia['motivo'], string> = {
   PADRAO: 'sem pista: revise',
 }
 
-function PreviewCard({ previa, onDone }: { previa: PreviaImportacao; onDone: (r: ResultadoImportacao) => void }) {
+function PreviewCard({
+  previa,
+  onDone,
+  onUsarConta,
+}: {
+  previa: PreviaImportacao
+  onDone: (r: ResultadoImportacao) => void
+  onUsarConta: (id: number) => void
+}) {
   const tree = useCategoryTree()
   const confirmar = useApiMutation<object, ResultadoImportacao>('POST', () => '/imports/ofx/confirm')
   const [escolhas, setEscolhas] = useState<Record<string, Escolha>>(() =>
@@ -237,6 +298,7 @@ function PreviewCard({ previa, onDone }: { previa: PreviaImportacao; onDone: (r:
       }
     >
       <div className="space-y-4">
+        {previa.novaConta && <ContaNova nova={previa.novaConta} onUsarConta={onUsarConta} />}
         {previa.avisos.map((m) => (
           <p key={m} role="alert" className="flex items-start gap-2 rounded-control bg-warning-soft px-3 py-2 text-body text-warning">
             <IconAlert className="mt-0.5 size-4 shrink-0" />
@@ -274,12 +336,7 @@ function PreviewCard({ previa, onDone }: { previa: PreviaImportacao; onDone: (r:
         {previa.itens.length > 0 && (
           <>
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-caption font-semibold text-text-muted pointer-fine:min-h-0">
-              <input
-                type="checkbox"
-                checked={todos}
-                onChange={(e) => importaveis.forEach((i) => set(i.idExterno, { importar: e.target.checked }))}
-                className="size-4 accent-brand"
-              />
+              <Checkbox checked={todos} onChange={(e) => importaveis.forEach((i) => set(i.idExterno, { importar: e.target.checked }))} />
               Selecionar todos
             </label>
             <ul className="-mx-5 divide-y divide-border border-y border-border sm:-mx-6">
@@ -309,12 +366,16 @@ function PreviewCard({ previa, onDone }: { previa: PreviaImportacao; onDone: (r:
               confirmar.mutate(
                 {
                   accountId: previa.accountId,
+                  novaConta: previa.novaConta,
+                  // conta existente escolhida: fica ligada à conta do banco do arquivo
+                  chaveOfx: previa.accountId !== null ? (previa.arquivo?.chave ?? null) : null,
                   itens: selecionados.map((i) => ({
                     idExterno: i.idExterno,
                     data: i.data,
                     valor: i.valor,
                     tipo: i.tipo,
                     descricao: i.descricao,
+                    descricaoOriginal: i.descricaoOriginal,
                     categoryId: escolhas[i.idExterno].categoryId,
                     oculta: escolhas[i.idExterno].oculta,
                   })),
@@ -351,13 +412,11 @@ function PreviewRow({
   const estado = estadoDaLinha(i)
   return (
     <li className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:px-6 ${ja ? 'opacity-60' : ''}`}>
-      <input
-        type="checkbox"
+      <Checkbox
         checked={escolha.importar}
         disabled={ja}
         onChange={(e) => onChange({ importar: e.target.checked })}
         aria-label={`Importar ${i.descricao}`}
-        className="size-5 shrink-0 accent-brand"
       />
       <div className="min-w-0 flex-1 basis-48">
         <p className="truncate text-body font-semibold" title={i.descricao}>
@@ -421,35 +480,27 @@ function CategoryInline({
   disabled?: boolean
   title?: string
 }) {
-  const grupos = useMemo(() => tree.filter((g) => g.tipo === tipo), [tree, tipo])
+  const opcoes = useMemo(
+    () =>
+      tree
+        .filter((g) => g.tipo === tipo)
+        .flatMap((g) => [
+          { value: g.id, label: g.subcategorias.length ? `${g.nome} (geral)` : g.nome },
+          ...g.subcategorias.map((sub) => ({ value: sub.id, label: sub.nome, recuo: true })),
+        ]),
+    [tree, tipo],
+  )
   return (
-    <select
+    <MenuCampo<number>
+      label="Categoria"
+      rotuloOculto
+      placeholder="Categoria…"
       value={value ?? ''}
+      onChange={onChange}
       disabled={disabled}
       title={title}
-      aria-label="Categoria"
-      onChange={(e) => onChange(Number(e.target.value))}
-      className={`${inputClass} min-w-0 flex-1 sm:w-48 sm:flex-none`}
-    >
-      <option value="" disabled>
-        Categoria…
-      </option>
-      {grupos.map((g) =>
-        g.subcategorias.length === 0 ? (
-          <option key={g.id} value={g.id}>
-            {g.nome}
-          </option>
-        ) : (
-          <optgroup key={g.id} label={g.nome}>
-            <option value={g.id}>{g.nome} (geral)</option>
-            {g.subcategorias.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nome}
-              </option>
-            ))}
-          </optgroup>
-        ),
-      )}
-    </select>
+      options={opcoes}
+      className="min-w-0 flex-1 sm:w-48 sm:flex-none"
+    />
   )
 }

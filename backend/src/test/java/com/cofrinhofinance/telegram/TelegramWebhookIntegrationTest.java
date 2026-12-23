@@ -84,11 +84,11 @@ class TelegramWebhookIntegrationTest {
     }
 
     @Test
-    void ignoraChatNaoAutorizadoSemResponder() throws Exception {
+    void chatSemVinculoSoRecebeComoVincular() throws Exception {
         criarConta("Nubank", Moeda.BRL);
         send(9999, "/gasto 10 Mercado")
                 .andExpect(status().isOk())
-                .andExpect(content().string(""));
+                .andExpect(jsonPath("$.text").value(VinculoService.COMO_VINCULAR));
         assertThat(transacoes()).isEmpty();
     }
 
@@ -160,6 +160,31 @@ class TelegramWebhookIntegrationTest {
     }
 
     @Test
+    void mesmosLimitesDaTela() throws Exception {
+        criarConta("Nubank", Moeda.BRL);
+        send(CHAT, "/gasto 1.000.000.000,00 Mercado").andExpect(jsonPath("$.text").value(
+                "❌ O valor máximo é 999.999.999,99."));
+        send(CHAT, "/gasto 0 Mercado").andExpect(jsonPath("$.text").value(
+                "❌ Digite um valor maior que zero."));
+        send(CHAT, "/parcelado 4900 49x Mercado").andExpect(jsonPath("$.text").value(
+                "❌ O número de parcelas vai de 2x a 48x."));
+        assertThat(transacoes()).isEmpty();
+
+        send(CHAT, "/gasto 10 Mercado " + "palavra ".repeat(30)).andExpect(jsonPath("$.text").value(
+                org.hamcrest.Matchers.startsWith("✅")));
+        assertThat(transacoes().getFirst().getDescricao()).hasSize(140).endsWith("…");
+    }
+
+    @Test
+    void muitasMensagensSeguidasEsperam() throws Exception {
+        for (int i = 0; i < TelegramWebhookController.MAX_POR_MINUTO; i++) {
+            send(CHAT + 7, "oi").andExpect(status().isOk());
+        }
+        send(CHAT + 7, "oi").andExpect(jsonPath("$.text").value(
+                org.hamcrest.Matchers.startsWith("⏳ Muitas mensagens seguidas")));
+    }
+
+    @Test
     void updateRepetidoNaoDuplicaLancamento() throws Exception {
         criarConta("Nubank", Moeda.BRL);
         long id = UPDATE_IDS.incrementAndGet();
@@ -177,8 +202,9 @@ class TelegramWebhookIntegrationTest {
         send(CHAT, "/add_conta Wise EUR").andExpect(jsonPath("$.text").value("✅ Conta Wise (EUR) criada"));
         send(CHAT, "/add_conta Wise EUR").andExpect(jsonPath("$.text").value(
                 org.hamcrest.Matchers.startsWith("❌ Já existe")));
-        send(CHAT, "/add_conta Poupança USD").andExpect(jsonPath("$.text").value(
-                "❌ Moeda \"USD\" inválida. Use BRL ou EUR."));
+        send(CHAT, "/add_conta Nomad usd").andExpect(jsonPath("$.text").value("✅ Conta Nomad (USD) criada"));
+        send(CHAT, "/add_conta Poupança GBP").andExpect(jsonPath("$.text").value(
+                "❌ Moeda \"GBP\" inválida. Use BRL, EUR ou USD."));
 
         send(CHAT, "/entrada 100 Salário @Conta_Conjunta");
         send(CHAT, "/gasto 30,50 Mercado @Conta_Conjunta");
@@ -186,7 +212,8 @@ class TelegramWebhookIntegrationTest {
         send(CHAT, "/contas").andExpect(jsonPath("$.text").value("""
                 💳 Suas contas:
                 • Conta Conjunta (BRL): R$ 69,50 ⭐ padrão
-                • Wise (EUR): € 0,00"""));
+                • Wise (EUR): € 0,00
+                • Nomad (USD): US$ 0,00"""));
     }
 
     @Test
@@ -237,7 +264,7 @@ class TelegramWebhookIntegrationTest {
         assertThat(transacoes()).isEmpty();
 
         send(CHAT, "/parcelado 100 1x compras").andExpect(jsonPath("$.text").value(
-                "❌ O número de parcelas vai de 2x a 120x."));
+                "❌ O número de parcelas vai de 2x a 48x."));
         send(CHAT, "/parcelado 100 dez compras").andExpect(jsonPath("$.text").value(
                 org.hamcrest.Matchers.startsWith("❌ Informe o número de parcelas")));
     }
@@ -278,7 +305,7 @@ class TelegramWebhookIntegrationTest {
         criarConta("Nubank", Moeda.BRL);
         Account conta = accounts.findByOwnerIdOrderByIdAsc(admin.getId()).getFirst();
         subscriptions.create(admin.getId(), new SubscriptionRequest(conta.getId(),
-                categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc("Assinaturas", Tipo.DESPESA).orElseThrow().getId(),
+                categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), "Assinaturas", Tipo.DESPESA).orElseThrow().getId(),
                 "Streaming", new BigDecimal("39.90"), Periodicidade.MENSAL, LocalDate.now(clock).plusDays(1), true));
 
         send(CHAT, "/assinaturas").andExpect(jsonPath("$.text").value("""

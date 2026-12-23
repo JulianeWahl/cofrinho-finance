@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 import com.cofrinhofinance.account.Account;
+import com.cofrinhofinance.owner.Dono;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -33,6 +34,10 @@ public class InstallmentPlan {
     @JoinColumn(name = "account_id", nullable = false)
     private Account account;
 
+    /** Dono (vem da conta e nunca muda; ver {@link Dono}). */
+    @Column(name = "owner_id", nullable = false, updatable = false)
+    private Long ownerId;
+
     @Column(nullable = false)
     private String descricao;
 
@@ -54,6 +59,7 @@ public class InstallmentPlan {
     public InstallmentPlan(Account account, String descricao, BigDecimal valorTotal, short totalParcelas,
                            LocalDate dataCompra) {
         this.account = account;
+        this.ownerId = Dono.id(account.getOwner());
         this.descricao = descricao;
         this.valorTotal = valorTotal;
         this.totalParcelas = totalParcelas;
@@ -69,6 +75,7 @@ public class InstallmentPlan {
 
     public Long getId() { return id; }
     public Account getAccount() { return account; }
+    public Long getOwnerId() { return ownerId; }
     public String getDescricao() { return descricao; }
     public BigDecimal getValorTotal() { return valorTotal; }
     public Short getTotalParcelas() { return totalParcelas; }

@@ -1,13 +1,65 @@
 // Tipos espelhando os DTOs do backend.
 
-export type Moeda = 'BRL' | 'EUR'
-export type DisplayCurrency = 'BRL' | 'EUR' | 'USD'
+export type Moeda = 'BRL' | 'EUR' | 'USD'
+/** Moeda para onde um valor é convertido na tela (só exibição). */
+export type DisplayCurrency = Moeda
+
+/** A cotação do app inteiro (GET /api/cotacoes): PTAX do Banco Central, ou o BCE como reserva. */
+export interface Cotacoes {
+  fonte: 'PTAX' | 'BCE'
+  data: string
+  /** reais por unidade de cada moeda (BRL = 1); moeda sem cotação fica de fora */
+  reaisPor: Partial<Record<Moeda, number>>
+}
 export type Tipo = 'DESPESA' | 'RECEITA'
 
 export interface Owner {
   id: number
   nome: string
   email: string
+  /** pode gerar convites de cadastro */
+  admin: boolean
+  /** false: conta só do Google (cria uma senha pelo "Esqueci a senha") */
+  temSenha: boolean
+  /** ligada a uma conta Google */
+  google: boolean
+  /** já viu (ou pulou) o tour de boas-vindas */
+  tourVisto: boolean
+  /** o gatinho do avatar (1 a 10) */
+  avatar: number
+}
+
+export type ModoCadastro = 'ABERTO' | 'CONVITE' | 'FECHADO'
+
+/** Resposta das rotas que mandam código por e-mail (igual exista o e-mail ou não). */
+export interface Mensagem {
+  mensagem: string
+}
+
+export type SituacaoConvite = 'PENDENTE' | 'USADO' | 'VENCIDO'
+
+export interface Convite {
+  id: number
+  email: string | null
+  situacao: SituacaoConvite
+  criadoEm: string
+  expiraEm: string
+  usadoEm: string | null
+  usadoPor: string | null
+}
+
+export interface ConviteCriado {
+  id: number
+  email: string | null
+  link: string
+  expiraEm: string
+}
+
+export interface VinculoBot {
+  codigo: string
+  expiraEm: string
+  /** t.me/bot?start=codigo, ou null sem TELEGRAM_BOT_USERNAME */
+  link: string | null
 }
 
 export interface LoginResponse {
@@ -48,6 +100,8 @@ export interface Category {
 export interface ScopeParams {
   accountId?: number
   moeda?: Moeda
+  /** converte tudo para esta moeda no servidor (pela cotação do app) antes de somar */
+  exibir?: Moeda
 }
 
 export type Origem = 'MANUAL' | 'TELEGRAM' | 'OFX' | 'PLUGGY'
@@ -380,16 +434,32 @@ export interface ItemPrevia {
   status: StatusImportacao
   parecido: { id: number; descricao: string | null; data: string; origem: Origem } | null
   oculta: boolean
+  /** texto inteiro do banco quando a descrição veio cortada em 140 (não é exibido; volta na confirmação) */
+  descricaoOriginal: string | null
+}
+
+/** Conta que a importação cria sozinha, na moeda do arquivo (OFX sem conta escolhida). */
+export interface NovaContaImportacao {
+  nome: string
+  moeda: Moeda
+  saldoInicial: number
+  instituicao: string | null
+  /** a conta no banco (BANKID:ACCTID); a conta nova fica ligada a ela */
+  chaveOfx: string | null
 }
 
 export interface PreviaImportacao {
-  accountId: number
+  /** null: a conta ainda não existe e vai ser criada ao confirmar ({@link novaConta}) */
+  accountId: number | null
   accountNome: string
+  novaConta: NovaContaImportacao | null
   moeda: Moeda
   cartao: boolean
   arquivo: {
     banco: string | null
     conta: string | null
+    /** a conta no banco segundo o arquivo (BANKID:ACCTID) */
+    chave: string | null
     moeda: string | null
     cartao: boolean
     inicio: string | null
@@ -450,4 +520,160 @@ export interface Sincronizacao {
 export interface BotInfo {
   usuario: string | null
   link: string | null
+  /** o chat do Telegram desta conta já está ligado */
+  vinculado: boolean
+}
+
+// ------------------------------------------------------------- patrimônio
+
+export type TipoInvestimento =
+  | 'RENDA_FIXA'
+  | 'TESOURO'
+  | 'FUNDO'
+  | 'ACOES'
+  | 'PREVIDENCIA'
+  | 'CRIPTO'
+  | 'CONTA_REMUNERADA'
+  | 'OUTRO'
+
+export interface Investimento {
+  id: number
+  origem: 'MANUAL' | 'PLUGGY'
+  nome: string
+  tipo: TipoInvestimento
+  tipoRotulo: string
+  moeda: Moeda
+  valor: number
+  valorAplicado: number | null
+  dataAplicacao: string | null
+  vencimento: string | null
+  taxa: string | null
+  reserva: boolean
+  /** banco de onde veio (só os da Pluggy) */
+  banco: string | null
+  atualizadoEm: string
+}
+
+export interface InvestimentoRequest {
+  nome: string
+  tipo: TipoInvestimento
+  moeda: Moeda
+  valor: number
+  valorAplicado: number | null
+  dataAplicacao: string | null
+  vencimento: string | null
+  taxa: string | null
+}
+
+
+export interface PatrimonioPorMoeda {
+  moeda: Moeda
+  contas: number
+  investido: number
+  total: number
+  /** o total desta moeda em reais (null sem cotação) */
+  emBrl: number | null
+  /** quanto esta moeda mudou no mês, na própria moeda (null sem histórico) */
+  variacaoMes: number | null
+}
+
+export interface PatrimonioResumo {
+  /** tudo em reais pela cotação do app (moeda sem cotação fica de fora) */
+  totalBrl: number
+  /** cada moeda separada, sem conversão (só as moedas que você tem) */
+  porMoeda: PatrimonioPorMoeda[]
+  cotacoes: Cotacoes
+  variacaoMes: number | null
+  contas: { id: number; nome: string; moeda: Moeda; saldo: number; reserva: boolean }[]
+  porTipo: { tipo: TipoInvestimento; rotulo: string; moeda: Moeda; valor: number; emBrl: number | null; quantidade: number }[]
+  reserva: {
+    valorBrl: number
+    gastoMensal: number | null
+    mesesDeGasto: number
+    meses: number | null
+    metaMeses: number
+    itens: number
+  }
+  vencimentos: { id: number; nome: string; data: string; dias: number; moeda: Moeda; valor: number }[]
+}
+
+export interface PontoEvolucao {
+  mes: string
+  contas: Partial<Record<Moeda, number>>
+  /** null antes de haver fotografia dos investimentos */
+  investido: Partial<Record<Moeda, number>> | null
+  /** reais por unidade de cada moeda no fim do mês (PTAX) */
+  cotacoes: Partial<Record<Moeda, number>>
+  contasEmBrl: number
+  investidoEmBrl: number | null
+  totalBrl: number
+}
+
+export interface EvolucaoPatrimonio {
+  meses: PontoEvolucao[]
+  investimentosDesde: string | null
+}
+
+export interface RendimentoPatrimonio {
+  aplicado: number
+  valor: number
+  carteira: number | null
+  cdi: number | null
+  ipca: number | null
+  seFosseCdi: number | null
+  ipcaAte: string | null
+  itens: {
+    id: number
+    nome: string
+    tipoRotulo: string
+    desde: string
+    aplicado: number
+    valor: number
+    rendeu: number
+    cdi: number
+    ipca: number
+  }[]
+  semDados: number
+  /** aplicado em investimentos fora do real (não entra na comparação com CDI/IPCA) */
+  emOutraMoeda: number
+  indices: { mes: string; cdi: number; ipca: number | null }[]
+}
+
+// ------------------------------------------------------------------- potes
+
+export type SituacaoPote = 'COMPLETO' | 'GUARDAR' | 'ATRASADO' | 'SEM_PRAZO' | 'SEM_META'
+
+export interface Pote {
+  id: number
+  /** RESERVA acompanha a reserva de emergência do Patrimônio (sem aportes à mão) */
+  tipo: 'COMUM' | 'RESERVA'
+  nome: string
+  icone: string
+  cor: string | null
+  moeda: Moeda
+  meta: number | null
+  guardado: number
+  percentual: number | null
+  falta: number | null
+  /** "2027-07" */
+  prazo: string | null
+  meses: number | null
+  porMes: number | null
+  situacao: SituacaoPote
+  concluidoEm: string | null
+}
+
+export interface MovimentoPote {
+  id: number
+  valor: number
+  origem: 'APP' | 'TELEGRAM'
+  descricao: string | null
+  data: string
+  criadoEm: string
+}
+
+export interface PoteMovimentado {
+  pote: Pote
+  movimento: MovimentoPote
+  chegouNaMeta: boolean
 }

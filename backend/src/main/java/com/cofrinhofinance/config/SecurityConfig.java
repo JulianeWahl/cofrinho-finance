@@ -25,6 +25,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.cofrinhofinance.auth.SessaoJwtValidator;
+
 /**
  * API stateless: sem sessão e sem cookies, autenticação só por "Authorization: Bearer <jwt>".
  * Por isso CSRF fica desligado (não há credencial enviada automaticamente pelo navegador).
@@ -45,7 +47,10 @@ public class SecurityConfig {
                 .formLogin(f -> f.disable())
                 .logout(l -> l.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/cadastro",
+                                "/api/auth/confirmar-email", "/api/auth/reenviar-codigo",
+                                "/api/auth/esqueci-senha", "/api/auth/redefinir-senha", "/api/auth/google").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/cadastro", "/api/convites/*").permitAll()
                         // protegido pelo header secreto do Telegram (validado no controller, etapa 6)
                         .requestMatchers(HttpMethod.POST, "/api/integration/telegram-webhook").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
@@ -72,12 +77,12 @@ public class SecurityConfig {
         return NimbusJwtEncoder.withSecretKey(jwtKey).algorithm(ALGORITHM).build();
     }
 
-    /** Valida assinatura, expiração e emissor. */
+    /** Valida assinatura, expiração, emissor e se a sessão do token continua aberta. */
     @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtKey, AppProperties props) {
+    JwtDecoder jwtDecoder(SecretKey jwtKey, AppProperties props, SessaoJwtValidator sessaoAberta) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(ALGORITHM).build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                JwtValidators.createDefaultWithIssuer(props.jwt().issuer())));
+                JwtValidators.createDefaultWithIssuer(props.jwt().issuer()), sessaoAberta));
         return decoder;
     }
 

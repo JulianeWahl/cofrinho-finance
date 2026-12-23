@@ -138,6 +138,31 @@ class AnalyticsIntegrationTest {
     }
 
     @Test
+    void exibirConverteCadaMoedaPelaCotacaoDoAppAntesDeSomar() throws Exception {
+        // euro a R$ 6,00 (PTAX dos testes): os € 999 da conta B viram R$ 5.994,00
+        mvc.perform(get("/api/analytics/summary").param("exibir", "BRL")
+                        .param("from", "2026-11-01").param("to", "2026-11-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.moeda").value("BRL"))
+                .andExpect(jsonPath("$.saldoAnterior").value(1200.00))
+                .andExpect(jsonPath("$.totalSaidas").value(6174.50))
+                .andExpect(jsonPath("$.saldo").value(-1974.50));
+        mvc.perform(get("/api/analytics/by-category").param("exibir", "BRL")
+                        .param("from", "2026-11-01").param("to", "2026-11-30"))
+                .andExpect(jsonPath("$.categorias[0].nome").value("Mercado"))
+                .andExpect(jsonPath("$.categorias[0].total").value(6124.50));
+        // uma conta em reais vista em euros
+        mvc.perform(get("/api/analytics/summary").param("accountId", "" + contaA.getId()).param("exibir", "EUR")
+                        .param("from", "2026-11-01").param("to", "2026-11-30"))
+                .andExpect(jsonPath("$.moeda").value("EUR"))
+                .andExpect(jsonPath("$.saldoAnterior").value(200.00));
+        // na própria moeda: nada muda
+        mvc.perform(get("/api/analytics/summary").param("accountId", "" + contaA.getId()).param("exibir", "BRL")
+                        .param("from", "2026-11-01").param("to", "2026-11-30"))
+                .andExpect(jsonPath("$.saldo").value(4019.50));
+    }
+
+    @Test
     void semAccountIdSomaContasDaMesmaMoeda() throws Exception {
         transactions.deleteAll(transactions.findAll().stream()
                 .filter(t -> t.getAccount().getId().equals(contaB.getId())).toList());
@@ -178,7 +203,7 @@ class AnalyticsIntegrationTest {
 
     private void tx(Account account, String categoria, Tipo tipo, String valor, String data) {
         transactions.save(new Transaction(account,
-                categories.findFirstByNomeIgnoreCaseAndTipoOrderByIdAsc(categoria, tipo).orElseThrow(),
+                categories.findFirstByOwnerIdAndNomeIgnoreCaseAndTipoOrderByIdAsc(TestAuth.adminId(context), categoria, tipo).orElseThrow(),
                 tipo, new BigDecimal(valor), null, LocalDate.parse(data)));
     }
 }

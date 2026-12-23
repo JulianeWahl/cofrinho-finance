@@ -1,5 +1,7 @@
 package com.cofrinhofinance.telegram;
 
+import com.cofrinhofinance.common.validacao.Limites;
+
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -35,6 +37,8 @@ import com.cofrinhofinance.installment.InstallmentDtos.InstallmentResponse;
 import com.cofrinhofinance.installment.InstallmentPlan;
 import com.cofrinhofinance.installment.InstallmentService;
 import com.cofrinhofinance.openfinance.OpenFinanceService;
+import com.cofrinhofinance.pote.PoteMovimento;
+import com.cofrinhofinance.pote.PoteService;
 import com.cofrinhofinance.telegram.CommandParser.Command;
 import com.cofrinhofinance.transaction.Origem;
 import com.cofrinhofinance.transaction.Transaction;
@@ -51,8 +55,7 @@ class BotService {
 
     private static final Logger log = LoggerFactory.getLogger(BotService.class);
     private static final int MAX_CATEGORY_WORDS = 3;
-    private static final int MAX_DESCRICAO = 255;
-    private static final int MAX_PARCELAS = 120;
+    private static final int MAX_PARCELAS = Limites.PARCELAS_MAXIMAS;
     private static final Pattern PARCELAS = Pattern.compile("(\\d{1,3})[xX]");
     private static final Duration JANELA_DESFAZER = Duration.ofHours(24);
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -68,18 +71,21 @@ class BotService {
             /parcelado <valor total> <N>x <categoria> [descrição]
               ex.: /parcelado 1200 10x Eletrônicos fone novo
               (vai para o primeiro cartão; use @conta para outro)
-            /desfazer: apaga o último lançamento feito pelo bot
+            /desfazer: apaga o último lançamento (ou aporte em pote) feito pelo bot
 
             /resumo [mês]: entradas, saídas e destaque do mês
               ex.: /resumo ou /resumo novembro
             /fatura [@cartão]: faturas dos cartões
             /assinaturas: assinaturas ativas e próximas cobranças
+            /patrimonio: total em reais e euros, reserva e vencimentos
+            /pote [nome valor]: lista os potes ou guarda/retira
+              ex.: /pote viagem 200 ou /pote viagem -50
             /sincronizar: busca os lançamentos dos bancos conectados
 
             /categorias: lista as categorias
             /add_categoria <nome> <despesa|receita>
             /contas: contas e saldo atual
-            /add_conta <nome> <BRL|EUR>
+            /add_conta <nome> <BRL|EUR|USD>
             /help: esta ajuda""";
 
     private final AccountService accountService;
@@ -90,11 +96,15 @@ class BotService {
     private final InstallmentService installments;
     private final OpenFinanceService openFinance;
     private final BotReports reports;
+    private final BotPatrimonio patrimonio;
+    private final BotPotes potes;
+    private final PoteService poteService;
     private final Clock clock;
 
     BotService(AccountService accountService, AccountRepository accounts, CategoryService categories,
                TransactionService transactions, TransactionRepository transactionRepo,
-               InstallmentService installments, OpenFinanceService openFinance, BotReports reports, Clock clock) {
+               InstallmentService installments, OpenFinanceService openFinance, BotReports reports,
+               BotPatrimonio patrimonio, BotPotes potes, PoteService poteService, Clock clock) {
         this.accountService = accountService;
         this.accounts = accounts;
         this.categories = categories;
@@ -103,6 +113,9 @@ class BotService {
         this.installments = installments;
         this.openFinance = openFinance;
         this.reports = reports;
+        this.patrimonio = patrimonio;
+        this.potes = potes;
+        this.poteService = poteService;
         this.clock = clock;
     }
 
@@ -116,8 +129,8 @@ class BotService {
             return switch (cmd.name()) {
                 case "gasto", "despesa" -> register(ownerId, cmd, Tipo.DESPESA);
                 case "entrada", "receita" -> register(ownerId, cmd, Tipo.RECEITA);
-                case "categorias" -> listCategories();
-                case "add-categoria" -> addCategory(cmd);
+                case "categorias" -> listCategories(ownerId);
+                case "add-categoria" -> addCategory(ownerId, cmd);
                 case "contas" -> listAccounts(ownerId);
                 case "add-conta" -> addAccount(ownerId, cmd);
                 case "parcelado", "parcela", "parcelar" -> installment(ownerId, cmd);
@@ -125,6 +138,8 @@ class BotService {
                 case "resumo" -> reports.resumo(ownerId, cmd.args());
                 case "fatura", "faturas" -> reports.fatura(ownerId, cmd.account());
                 case "assinaturas" -> reports.assinaturas(ownerId);
+                case "patrimonio", "patrimônio" -> patrimonio.patrimonio(ownerId);
+                case "pote", "potes" -> potes.handle(ownerId, cmd.args());
                 case "sincronizar", "sync" -> sync(ownerId);
                 case "help", "start", "ajuda" -> HELP;
                 default -> "Comando /" + cmd.name() + " não existe. Use /help para ver os comandos.";
@@ -146,7 +161,7 @@ class BotService {
         List<String> rest = cmd.args().subList(1, cmd.args().size());
 
         Account account = resolveAccount(ownerId, cmd.account());
-        CategoryMatch match = matchCategory(rest, tipo);
+        CategoryMatch match = matchCategory(ownerId, rest, tipo);
         String descricao = match.descricao() == null ? null : truncate(match.descricao());
 
         transactions.create(ownerId,
@@ -179,7 +194,7 @@ class BotService {
             throw new IllegalArgumentException("Valor pequeno demais para " + n + " parcelas.");
         }
         Account account = cmd.account() != null ? resolveAccount(ownerId, cmd.account()) : defaultCard(ownerId);
-        CategoryMatch match = matchCategory(cmd.args().subList(2, cmd.args().size()), Tipo.DESPESA);
+        CategoryMatch match = matchCategory(ownerId, cmd.args().subList(2, cmd.args().size()), Tipo.DESPESA);
         String descricao = truncate(match.descricao() != null ? match.descricao() : match.category().nome());
 
         InstallmentResponse r = installments.create(ownerId,
@@ -199,8 +214,19 @@ class BotService {
 
     /** Apaga o último lançamento feito pelo bot (o parcelamento inteiro, se for parcela), até 24h depois. */
     private String undo(Long ownerId) {
-        Optional<Transaction> last = transactionRepo.findFirstByAccountOwnerIdAndOrigemOrderByIdDesc(ownerId, Origem.TELEGRAM);
-        if (last.isEmpty() || last.get().getCriadoEm().isBefore(Instant.now(clock).minus(JANELA_DESFAZER))) {
+        Instant limite = Instant.now(clock).minus(JANELA_DESFAZER);
+        Optional<Transaction> last = transactionRepo.findFirstByAccountOwnerIdAndOrigemOrderByIdDesc(ownerId, Origem.TELEGRAM)
+                .filter(t -> !t.getCriadoEm().isBefore(limite));
+        Optional<PoteMovimento> aporte = poteService.ultimoDoBot(ownerId).filter(m -> !m.getCriadoEm().isBefore(limite));
+        // o mais recente dos dois
+        if (aporte.isPresent() && (last.isEmpty() || aporte.get().getCriadoEm().isAfter(last.get().getCriadoEm()))) {
+            PoteMovimento m = aporte.get();
+            var pote = poteService.pote(ownerId, m.getPoteId());
+            poteService.desfazer(ownerId, m.getPoteId(), m.getId());
+            return "↩️ Desfeito: " + (m.getValor().signum() > 0 ? "guardado " : "retirado ")
+                    + MoneyFormat.format(m.getValor().abs(), pote.getMoeda()) + " no pote " + pote.getNome();
+        }
+        if (last.isEmpty()) {
             return "Nada para desfazer: nenhum lançamento feito pelo bot nas últimas 24 horas.";
         }
         Transaction t = last.get();
@@ -265,8 +291,8 @@ class BotService {
     }
 
     /** Casa o maior prefixo (até 3 palavras) com uma categoria do tipo; o resto é a descrição. */
-    private CategoryMatch matchCategory(List<String> words, Tipo tipo) {
-        List<CategoryResponse> options = categories.list(tipo);
+    private CategoryMatch matchCategory(Long ownerId, List<String> words, Tipo tipo) {
+        List<CategoryResponse> options = categories.list(ownerId, tipo);
         for (int n = Math.min(MAX_CATEGORY_WORDS, words.size()); n >= 1; n--) {
             String candidate = CommandParser.normalize(String.join(" ", words.subList(0, n)));
             for (CategoryResponse c : options) {
@@ -285,8 +311,8 @@ class BotService {
 
     // ------------------------------------------------------------- categorias
 
-    private String listCategories() {
-        List<CategoryResponse> all = categories.list(null);
+    private String listCategories(Long ownerId) {
+        List<CategoryResponse> all = categories.list(ownerId, null);
         return "📂 Despesas: " + names(all, Tipo.DESPESA) + "\n💵 Receitas: " + names(all, Tipo.RECEITA);
     }
 
@@ -297,7 +323,7 @@ class BotService {
         return s.isEmpty() ? "(nenhuma)" : s;
     }
 
-    private String addCategory(Command cmd) {
+    private String addCategory(Long ownerId, Command cmd) {
         if (cmd.args().size() < 2) {
             return "Uso: /add_categoria <nome> <despesa|receita>\nex.: /add_categoria Pet despesa";
         }
@@ -309,7 +335,7 @@ class BotService {
                     "Tipo \"" + cmd.args().getLast() + "\" inválido. Use despesa ou receita.");
         };
         String nome = String.join(" ", cmd.args().subList(0, cmd.args().size() - 1));
-        CategoryResponse c = categories.create(nome, tipo);
+        CategoryResponse c = categories.create(ownerId, nome, tipo);
         return "✅ Categoria " + c.nome() + " (" + tipo.name().toLowerCase(Locale.ROOT) + ") criada";
     }
 
@@ -334,15 +360,11 @@ class BotService {
 
     private String addAccount(Long ownerId, Command cmd) {
         if (cmd.args().size() < 2) {
-            return "Uso: /add_conta <nome> <BRL|EUR>\nex.: /add_conta Nubank BRL";
+            return "Uso: /add_conta <nome> <BRL|EUR|USD>\nex.: /add_conta Nubank BRL ou /add_conta Wise USD";
         }
         String moedaArg = cmd.args().getLast().toUpperCase(Locale.ROOT);
-        Moeda moeda;
-        try {
-            moeda = Moeda.valueOf(moedaArg);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Moeda \"" + cmd.args().getLast() + "\" inválida. Use BRL ou EUR.");
-        }
+        Moeda moeda = Moeda.de(moedaArg).orElseThrow(() -> new IllegalArgumentException(
+                "Moeda \"" + cmd.args().getLast() + "\" inválida. Use BRL, EUR ou USD."));
         String nome = String.join(" ", cmd.args().subList(0, cmd.args().size() - 1));
         if (nome.length() > 60) {
             throw new IllegalArgumentException("Nome da conta muito longo (máximo 60 caracteres).");
@@ -352,7 +374,8 @@ class BotService {
         return "✅ Conta " + a.nome() + " (" + a.moeda() + ") criada";
     }
 
+    /** Descrição longa: cortada em 140 com "…", como nas importações. */
     private static String truncate(String s) {
-        return s.length() <= MAX_DESCRICAO ? s : s.substring(0, MAX_DESCRICAO);
+        return Limites.cortarDescricao(s);
     }
 }

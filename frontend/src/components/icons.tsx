@@ -400,3 +400,19 @@ export const IconSend = (p: P) => (
     <path d="m21 3-6.5 18-4.5-7-7-4.5z" />
   </Icon>
 )
+
+/** Três pontinhos: "Mais" (as outras seções, na barra de baixo do celular). */
+export const IconMore = (p: P) => (
+  <Icon {...p}>
+    <circle cx="5.5" cy="12" r="1.2" />
+    <circle cx="12" cy="12" r="1.2" />
+    <circle cx="18.5" cy="12" r="1.2" />
+  </Icon>
+)
+
+/** Funil de filtros (botão "Filtros" do celular). */
+export const IconFilter = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 6h16M7 12h10M10 18h4" />
+  </Icon>
+)

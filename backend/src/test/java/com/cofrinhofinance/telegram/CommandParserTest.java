@@ -104,8 +104,8 @@ class CommandParserTest {
     @Test
     void zeroEValorGrandeDemais() {
         assertThatThrownBy(() -> CommandParser.parseAmount("0,00")).hasMessageContaining("maior que zero");
-        assertThatThrownBy(() -> CommandParser.parseAmount("99999999999999")).hasMessageContaining("grande demais");
-        assertThat(CommandParser.parseAmount("9999999999999,99")).isEqualByComparingTo("9999999999999.99");
+        assertThatThrownBy(() -> CommandParser.parseAmount("1000000000")).hasMessage("O valor máximo é 999.999.999,99.");
+        assertThat(CommandParser.parseAmount("999.999.999,99")).isEqualByComparingTo("999999999.99");
     }
 
     // ------------------------------------------------------------- normalização

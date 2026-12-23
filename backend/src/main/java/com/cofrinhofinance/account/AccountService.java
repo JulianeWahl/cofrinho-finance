@@ -123,6 +123,18 @@ public class AccountService {
         accounts.apagar(a.getId());
     }
 
+    /** Conta do owner com este nome (sem diferenciar maiúsculas), se houver. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Account> porNome(Long ownerId, String nome) {
+        return accounts.findByOwnerIdAndNomeIgnoreCase(ownerId, nome);
+    }
+
+    /** Conta do owner ligada a esta conta de banco do OFX (BANKID:ACCTID), se houver. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Account> porChaveOfx(Long ownerId, String chave) {
+        return chave == null ? java.util.Optional.empty() : accounts.findByOwnerIdAndOfxChave(ownerId, chave);
+    }
+
     /** Busca uma conta garantindo que pertence ao owner (senão, 404). */
     @Transactional(readOnly = true)
     public Account require(Long ownerId, Long accountId) {

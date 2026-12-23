@@ -6,7 +6,7 @@ import { useConnectAccount } from '../app/connect/ConnectAccount'
 import { useScope } from '../app/scope'
 import { ConfirmDialog } from '../components/forms'
 import { IconAlert, IconBank, IconCard, IconLink, IconLock, IconPlus, IconSync, IconTrash } from '../components/icons'
-import { Badge, Button, Card, EmptyState, ErrorState, inputClass, QueryState, Skeleton } from '../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorState, MenuCampo, QueryState, Skeleton } from '../components/ui'
 import { formatMoney } from '../lib/money'
 
 const STATUS: Record<string, { label: string; tone: 'positive' | 'warning' | 'negative' | 'info' | 'neutral' }> = {
@@ -212,22 +212,14 @@ function ContaRow({
           {conta.saldo !== null && conta.moeda ? ` · saldo no banco ${formatMoney(conta.saldo, conta.moeda)}` : ''}
         </p>
       </div>
-      <label className="flex w-full items-center gap-2 text-caption font-semibold text-text-muted sm:w-auto">
-        <span className="shrink-0">Enviar para</span>
-        <select
-          value={conta.accountId ?? ''}
-          disabled={busy}
-          onChange={(e) => onLigar(e.target.value === '' ? null : Number(e.target.value))}
-          className={`${inputClass} min-w-0 flex-1 sm:w-52 sm:flex-none`}
-        >
-          <option value="">Não importar</option>
-          {opcoes.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nome} · {a.moeda}
-            </option>
-          ))}
-        </select>
-      </label>
+      <MenuCampo<number>
+        label="Enviar para"
+        value={conta.accountId ?? 0}
+        disabled={busy}
+        onChange={(v) => onLigar(v === 0 ? null : v)}
+        options={[{ value: 0, label: 'Não importar' }, ...opcoes.map((a) => ({ value: a.id, label: `${a.nome} · ${a.moeda}` }))]}
+        className="w-full sm:w-52"
+      />
     </li>
   )
 }

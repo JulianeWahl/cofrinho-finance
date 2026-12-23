@@ -99,12 +99,6 @@
   --color-cat-7-dark: #9887ef;
 
   /* brilho colorido da saudação */
-  --color-glow-pink: #ff6fa3;
-  --color-glow-violet: #8b5cf6;
-  --color-glow-amber: #ffb347;
-  --color-glow-pink-dark: #ff3d7f;
-  --color-glow-violet-dark: #7c3aed;
-  --color-glow-amber-dark: #f97316;
 }
 
 /* ------------------------------------------------------------ 2. semânticos */
@@ -178,28 +172,19 @@
   --color-on-heat-3: var(--color-brand-ink);
   --color-on-heat-4: var(--color-white);
 
-  --color-glow-1: var(--color-glow-pink);
-  --color-glow-2: var(--color-glow-violet);
-  --color-glow-3: var(--color-glow-amber);
-  --color-glass: color-mix(in oklab, var(--color-white) 72%, transparent);
 
-  /* tiles das categorias: fundo claro da cor e ícone na mesma cor, mais forte (contraste ≥ 3:1) */
-  --color-tile-azul: color-mix(in oklab, var(--color-cat-1-light) 14%, var(--color-white));
-  --color-on-tile-azul: color-mix(in oklab, var(--color-cat-1-light) 62%, var(--color-black));
-  --color-tile-laranja: color-mix(in oklab, var(--color-cat-2-light) 14%, var(--color-white));
-  --color-on-tile-laranja: color-mix(in oklab, var(--color-cat-2-light) 62%, var(--color-black));
-  --color-tile-turquesa: color-mix(in oklab, var(--color-cat-3-light) 14%, var(--color-white));
-  --color-on-tile-turquesa: color-mix(in oklab, var(--color-cat-3-light) 62%, var(--color-black));
-  --color-tile-amarelo: color-mix(in oklab, var(--color-cat-4-light) 14%, var(--color-white));
-  --color-on-tile-amarelo: color-mix(in oklab, var(--color-cat-4-light) 62%, var(--color-black));
-  --color-tile-rosa: color-mix(in oklab, var(--color-cat-5-light) 14%, var(--color-white));
-  --color-on-tile-rosa: color-mix(in oklab, var(--color-cat-5-light) 62%, var(--color-black));
-  --color-tile-verde: color-mix(in oklab, var(--color-cat-6-light) 14%, var(--color-white));
-  --color-on-tile-verde: color-mix(in oklab, var(--color-cat-6-light) 62%, var(--color-black));
-  --color-tile-roxo: color-mix(in oklab, var(--color-cat-7-light) 14%, var(--color-white));
-  --color-on-tile-roxo: color-mix(in oklab, var(--color-cat-7-light) 62%, var(--color-black));
-  --color-tile-cinza: var(--color-gray-100);
-  --color-on-tile-cinza: var(--color-gray-600);
+  /* fundinho claro atrás das ilustrações 3D das categorias (claro nos dois temas) */
+  --color-fundo-ilustracao: var(--color-gray-100);
+
+  /* fundo mesclado: manchas de cor muito leves nos cantos da página e degradê dos cards */
+  --color-mescla-rosa: color-mix(in oklab, var(--color-brand-500) 9%, transparent);
+  --color-mescla-roxo: color-mix(in oklab, var(--color-cat-7-light) 7%, transparent);
+  --color-card-topo: var(--color-white);
+  --color-card-base: color-mix(in oklab, var(--color-white) 70%, var(--color-gray-50));
+  --color-heroi-topo: color-mix(in oklab, var(--color-brand-500) 7%, var(--color-white));
+  --color-heroi-base: var(--color-white);
+  --color-heroi-borda: color-mix(in oklab, var(--color-brand-500) 35%, var(--color-gray-200));
+  --color-heroi-brilho: color-mix(in oklab, var(--color-brand-500) 16%, transparent);
 
   /* tipografia: Inter, escala 1,25 a partir de 14px */
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -223,7 +208,7 @@
   --text-display--line-height: 2.5rem;
   --text-display--font-weight: 700;
   --text-display--letter-spacing: -0.025em;
-  --text-hero: 2.6875rem;
+  --text-hero: 3.5rem;
   --text-hero--line-height: 1.1;
   --text-hero--font-weight: 700;
   --text-hero--letter-spacing: -0.03em;
@@ -244,7 +229,14 @@
 
   /* gatinho-cofrinho: moeda e bochechas (iguais nos dois temas) */
   --color-mascot-coin: var(--color-amber-400);
-  --color-mascot-blush: var(--color-brand-400);
+  /* céu do botão de tema (o mesmo nos dois temas: segue o interruptor, não a página) */
+  --color-ceu-dia-a: color-mix(in oklab, var(--color-brand-100) 70%, var(--color-white));
+  --color-ceu-dia-b: color-mix(in oklab, var(--color-amber-50) 80%, var(--color-amber-400));
+  --color-ceu-noite-a: color-mix(in oklab, var(--color-cat-7-dark) 28%, var(--color-gray-950));
+  --color-ceu-noite-b: color-mix(in oklab, var(--color-brand-950) 60%, var(--color-gray-950));
+  --color-estrela: var(--color-amber-50);
+  --color-nuvem: var(--color-white);
+  --color-mascot-blush: var(--color-brand-500);
 
   /* elevação (no escuro a profundidade vem da superfície; a sombra só reforça) */
   --shadow-raised: 0 1px 2px rgb(16 16 24 / 0.05), 0 4px 16px rgb(16 16 24 / 0.05);
@@ -334,28 +326,17 @@
   --color-on-heat-3: var(--color-white);
   --color-on-heat-4: var(--color-brand-ink);
 
-  --color-glow-1: var(--color-glow-pink-dark);
-  --color-glow-2: var(--color-glow-violet-dark);
-  --color-glow-3: var(--color-glow-amber-dark);
-  --color-glass: color-mix(in oklab, var(--color-gray-900) 72%, transparent);
 
-  /* tiles das categorias: fundo claro da cor e ícone na mesma cor, mais forte (contraste ≥ 3:1) */
-  --color-tile-azul: color-mix(in oklab, var(--color-cat-1-dark) 22%, var(--color-gray-900));
-  --color-on-tile-azul: color-mix(in oklab, var(--color-cat-1-dark) 72%, var(--color-white));
-  --color-tile-laranja: color-mix(in oklab, var(--color-cat-2-dark) 22%, var(--color-gray-900));
-  --color-on-tile-laranja: color-mix(in oklab, var(--color-cat-2-dark) 72%, var(--color-white));
-  --color-tile-turquesa: color-mix(in oklab, var(--color-cat-3-dark) 22%, var(--color-gray-900));
-  --color-on-tile-turquesa: color-mix(in oklab, var(--color-cat-3-dark) 72%, var(--color-white));
-  --color-tile-amarelo: color-mix(in oklab, var(--color-cat-4-dark) 22%, var(--color-gray-900));
-  --color-on-tile-amarelo: color-mix(in oklab, var(--color-cat-4-dark) 72%, var(--color-white));
-  --color-tile-rosa: color-mix(in oklab, var(--color-cat-5-dark) 22%, var(--color-gray-900));
-  --color-on-tile-rosa: color-mix(in oklab, var(--color-cat-5-dark) 72%, var(--color-white));
-  --color-tile-verde: color-mix(in oklab, var(--color-cat-6-dark) 22%, var(--color-gray-900));
-  --color-on-tile-verde: color-mix(in oklab, var(--color-cat-6-dark) 72%, var(--color-white));
-  --color-tile-roxo: color-mix(in oklab, var(--color-cat-7-dark) 22%, var(--color-gray-900));
-  --color-on-tile-roxo: color-mix(in oklab, var(--color-cat-7-dark) 72%, var(--color-white));
-  --color-tile-cinza: var(--color-gray-800);
-  --color-on-tile-cinza: var(--color-gray-300);
+  --color-fundo-ilustracao: color-mix(in oklab, var(--color-white) 90%, var(--color-gray-900));
+
+  --color-mescla-rosa: color-mix(in oklab, var(--color-brand-500) 11%, transparent);
+  --color-mescla-roxo: color-mix(in oklab, var(--color-cat-7-dark) 10%, transparent);
+  --color-card-topo: var(--color-gray-850);
+  --color-card-base: color-mix(in oklab, var(--color-gray-900) 60%, var(--color-gray-950));
+  --color-heroi-topo: color-mix(in oklab, var(--color-brand-500) 10%, var(--color-gray-850));
+  --color-heroi-base: var(--color-gray-950);
+  --color-heroi-borda: color-mix(in oklab, var(--color-gray-975) 40%, transparent);
+  --color-heroi-brilho: color-mix(in oklab, var(--color-brand-400) 22%, transparent);
 
   /* no escuro a sombra some no fundo: um brilho de 1px no topo marca a borda de cima */
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4);
@@ -380,8 +361,14 @@
 }
 
 @layer base {
+  /* o Edge põe um "olho" próprio no campo de senha; o nosso (CampoSenha) já faz isso */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+
   body {
-    @apply bg-bg text-text antialiased;
+    @apply fundo-mesclado text-text antialiased;
     font-family: var(--font-sans);
     /* Inter: algarismos tabulares em todo o app (valores sempre alinhados) */
     font-variant-numeric: tabular-nums;
@@ -422,6 +409,32 @@
   }
 }
 
+/*
+ * Fundo mesclado (docs/design-padrao.md): a página tem duas manchas de cor bem leves nos
+ * cantos (rosa em cima à esquerda, roxo embaixo à direita), fixas ao rolar. Os cards têm um
+ * degradê vertical leve (mais claro em cima) e borda fina; o card herói (Patrimônio) tem o
+ * acabamento do gráfico 7D/1M: brilho interno rosa, borda luminosa e halo.
+ */
+@utility fundo-mesclado {
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(48rem 36rem at 0% 0%, var(--color-mescla-rosa), transparent 70%),
+    radial-gradient(44rem 34rem at 100% 100%, var(--color-mescla-roxo), transparent 70%);
+  background-attachment: fixed;
+}
+@utility fundo-card {
+  background-color: var(--color-card-base);
+  background-image: linear-gradient(to bottom, var(--color-card-topo), var(--color-card-base));
+}
+@utility card-heroi {
+  border: 1.5px solid transparent;
+  background:
+    radial-gradient(ellipse 80% 70% at 25% 0%, var(--color-heroi-brilho), transparent 70%) padding-box,
+    linear-gradient(to bottom, var(--color-heroi-topo), var(--color-heroi-base)) padding-box,
+    linear-gradient(to top, var(--color-heroi-borda), color-mix(in oklab, var(--color-heroi-borda) 15%, transparent)) border-box;
+  box-shadow: 0 0 80px -16px var(--color-heroi-brilho);
+}
+
 /* durações nomeadas (respeitam prefers-reduced-motion) */
 @utility duration-fast {
   transition-duration: var(--motion-fast);
@@ -434,22 +447,6 @@
 }
 @utility duration-emphasized {
   transition-duration: var(--motion-emphasized);
-}
-
-/* vidro fosco (barra de baixo, menus) */
-@utility glass {
-  background: var(--color-glass);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-}
-
-/* brilho colorido atrás da saudação (como uma luz de fundo) */
-@utility hero-glow {
-  background:
-    radial-gradient(40% 70% at 18% 20%, color-mix(in oklab, var(--color-glow-1) 55%, transparent), transparent 70%),
-    radial-gradient(45% 80% at 55% 0%, color-mix(in oklab, var(--color-glow-2) 50%, transparent), transparent 70%),
-    radial-gradient(35% 70% at 88% 25%, color-mix(in oklab, var(--color-glow-3) 45%, transparent), transparent 70%);
-  filter: blur(28px);
 }
 
 /*
@@ -560,5 +557,38 @@
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/*
+ * Barra de rolagem fina e discreta, sem as setinhas ▲▼ do Windows. No Chrome/Edge, só
+ * os pseudo-elementos (scrollbar-width desligaria eles); no Firefox, o padrão.
+ */
+@utility scroll-fino {
+  &::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  &::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--color-border-strong);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    border-radius: 999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-text-subtle);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
   }
 }

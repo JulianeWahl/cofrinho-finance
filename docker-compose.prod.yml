@@ -46,6 +46,7 @@ services:
     environment:
       CORS_ALLOWED_ORIGINS: https://${DOMAIN:?defina DOMAIN no .env}
       TELEGRAM_WEBHOOK_URL: https://${DOMAIN}/api/integration/telegram-webhook
+      APP_URL: https://${DOMAIN}
     labels:
       - traefik.enable=true
       - traefik.http.routers.api.rule=Host(`${DOMAIN}`) && PathPrefix(`/api`)
@@ -60,9 +61,10 @@ services:
       - traefik.http.middlewares.security-headers.headers.frameDeny=true
       - traefik.http.middlewares.security-headers.headers.referrerPolicy=strict-origin-when-cross-origin
       - traefik.http.middlewares.security-headers.headers.permissionsPolicy=camera=(), microphone=(), geolocation=()
-      # CSP: scripts próprios + widget de conexão bancária da Pluggy (carregado só na tela "Conectar banco");
-      # chamadas externas: cotação de moedas (Frankfurter) e a própria Pluggy
-      - "traefik.http.middlewares.security-headers.headers.contentSecurityPolicy=default-src 'self'; script-src 'self' https://cdn.pluggy.ai; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.pluggy.ai; connect-src 'self' https://api.frankfurter.dev https://*.pluggy.ai; frame-src https://*.pluggy.ai; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+      # CSP: scripts próprios + widget de conexão bancária da Pluggy (carregado só na tela "Conectar banco")
+      # + botão "Entrar com Google" (accounts.google.com/gsi, só nas telas de entrada e cadastro);
+      # chamadas externas: cotação de moedas (Frankfurter), a própria Pluggy e o Google
+      - "traefik.http.middlewares.security-headers.headers.contentSecurityPolicy=default-src 'self'; script-src 'self' https://cdn.pluggy.ai https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: https://*.pluggy.ai; connect-src 'self' https://api.frankfurter.dev https://*.pluggy.ai https://accounts.google.com/gsi/; frame-src https://*.pluggy.ai https://accounts.google.com/gsi/; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 
   frontend:
     ports: !reset []

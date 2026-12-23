@@ -62,7 +62,7 @@ public class InstallmentService {
     @Transactional
     public InstallmentResponse create(Long ownerId, InstallmentRequest req, Origem origem) {
         Account account = accounts.require(ownerId, req.accountId());
-        Category category = categories.require(req.categoryId());
+        Category category = categories.require(ownerId, req.categoryId());
         if (category.getTipo() != Tipo.DESPESA) {
             throw new BusinessException("Parcelamento é uma despesa: escolha uma categoria de DESPESA.");
         }

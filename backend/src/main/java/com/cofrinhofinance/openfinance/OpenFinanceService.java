@@ -1,5 +1,8 @@
 package com.cofrinhofinance.openfinance;
 
+import com.cofrinhofinance.common.validacao.Limites;
+import com.cofrinhofinance.common.validacao.TextoLimpo;
+
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -23,6 +26,7 @@ import com.cofrinhofinance.config.AppProperties;
 import com.cofrinhofinance.importacao.ExtratoLinha;
 import com.cofrinhofinance.importacao.ImportService;
 import com.cofrinhofinance.owner.OwnerRepository;
+import com.cofrinhofinance.patrimonio.InvestimentoService;
 import com.cofrinhofinance.transaction.Origem;
 
 /**
@@ -44,17 +48,20 @@ public class OpenFinanceService {
     private final OwnerRepository owners;
     private final AccountService accounts;
     private final ImportService importador;
+    private final InvestimentoService investimentos;
     private final Clock clock;
     private final ZoneId zona;
 
     public OpenFinanceService(PluggyApi pluggy, AppProperties props, BankConnectionRepository conexoes,
-            OwnerRepository owners, AccountService accounts, ImportService importador, Clock clock) {
+            OwnerRepository owners, AccountService accounts, ImportService importador,
+            InvestimentoService investimentos, Clock clock) {
         this.pluggy = pluggy;
         this.config = props.pluggy();
         this.conexoes = conexoes;
         this.owners = owners;
         this.accounts = accounts;
         this.importador = importador;
+        this.investimentos = investimentos;
         this.clock = clock;
         this.zona = props.timezone();
     }
@@ -74,7 +81,11 @@ public class OpenFinanceService {
     public record ContaSincronizada(String nome, String accountNome, int importadas, int parecidas, int jaExistiam) {
     }
 
-    public record Sincronizacao(int importadas, List<ContaSincronizada> contas, List<String> avisos) {
+    /**
+     * @param investimentos quantos investimentos a conexão tem agora (null se não deu para buscar)
+     */
+    public record Sincronizacao(int importadas, List<ContaSincronizada> contas, Integer investimentos,
+            List<String> avisos) {
     }
 
     // ---------------------------------------------------------------- operações
@@ -148,8 +159,8 @@ public class OpenFinanceService {
     /** Busca os lançamentos novos das contas ligadas e importa os que ainda não estão no cofrinho. */
     @Transactional
     public Sincronizacao sincronizar(Long ownerId, Long conexaoId) {
+        BankConnection c = exigir(ownerId, conexaoId); // conexão de outra pessoa: 404 antes de tudo
         exigirConfigurado();
-        BankConnection c = exigir(ownerId, conexaoId);
         PluggyApi.Item item = pluggy.item(c.getItemId());
         c.atualizarStatus(item.banco(), item.status(), item.erro());
         atualizarContas(c);
@@ -173,7 +184,19 @@ public class OpenFinanceService {
             if (conta.getAccount() == null) {
                 continue;
             }
-            List<ExtratoLinha> linhas = pluggy.transactions(conta.getPluggyAccountId(), de, hoje).stream()
+            String moedaDaConta = conta.getAccount().getMoeda().name();
+            List<PluggyApi.Transaction> vindas = pluggy.transactions(conta.getPluggyAccountId(), de, hoje);
+            // lançamento em outra moeda nunca é convertido sem você ver: fica de fora, com aviso
+            long outraMoeda = vindas.stream()
+                    .filter(t -> t.moeda() != null && !t.moeda().equalsIgnoreCase(moedaDaConta)).count();
+            if (outraMoeda > 0) {
+                avisos.add(outraMoeda + (outraMoeda == 1 ? " lançamento de \"" : " lançamentos de \"") + conta.getNome()
+                        + (outraMoeda == 1 ? "\" veio" : "\" vieram") + " em outra moeda (a conta é em " + moedaDaConta
+                        + ") e " + (outraMoeda == 1 ? "ficou" : "ficaram")
+                        + " de fora, sem conversão. Se quiser, lance à mão com o valor em " + moedaDaConta + ".");
+            }
+            List<ExtratoLinha> linhas = vindas.stream()
+                    .filter(t -> t.moeda() == null || t.moeda().equalsIgnoreCase(moedaDaConta))
                     .map(OpenFinanceService::linha).filter(java.util.Objects::nonNull).toList();
             ImportService.Automatica r = importador.importarAutomatico(ownerId, conta.getAccount(), linhas, Origem.PLUGGY);
             total += r.importadas();
@@ -183,17 +206,34 @@ public class OpenFinanceService {
         if (resultado.isEmpty()) {
             avisos.add("Nenhuma conta ligada: escolha qual conta do cofrinho recebe cada conta do banco.");
         }
+        Integer investidos = sincronizarInvestimentos(ownerId, c, avisos);
         c.sincronizado(Instant.now(clock));
-        return new Sincronizacao(total, resultado, avisos);
+        return new Sincronizacao(total, resultado, investidos, avisos);
     }
 
-    /** Desconecta na Pluggy e apaga a conexão. Os lançamentos já importados ficam. */
+    /** Investimentos não dependem de ligar contas: vêm todos. Se a Pluggy falhar aqui, os lançamentos ficam. */
+    private Integer sincronizarInvestimentos(Long ownerId, BankConnection c, List<String> avisos) {
+        List<PluggyApi.Investment> doBanco;
+        try {
+            doBanco = pluggy.investments(c.getItemId());
+        } catch (BusinessException | NotFoundException e) {
+            avisos.add("Não consegui buscar os investimentos agora; os que já estavam aqui ficam como estavam.");
+            return null;
+        }
+        return investimentos.sincronizar(ownerId, c.getId(), doBanco.stream()
+                .map(i -> new InvestimentoService.DaPluggy(i.id(), i.nome(), i.tipo(), i.subtipo(), i.moeda(),
+                        i.saldo(), i.aplicado(), i.dataAplicacao(), i.vencimento(), i.taxa(), i.status()))
+                .toList());
+    }
+
+    /** Desconecta na Pluggy e apaga a conexão. Os lançamentos já importados ficam; os investimentos dela, não. */
     @Transactional
     public void excluir(Long ownerId, Long conexaoId) {
         BankConnection c = exigir(ownerId, conexaoId);
         if (config.configurado()) {
             pluggy.delete(c.getItemId());
         }
+        investimentos.excluirDaConexao(c.getId());
         conexoes.delete(c);
     }
 
@@ -206,9 +246,13 @@ public class OpenFinanceService {
         }
         BigDecimal v = t.valor().abs().setScale(2, java.math.RoundingMode.HALF_UP);
         boolean saiu = t.tipo() == null ? t.valor().signum() < 0 : "DEBIT".equals(t.tipo());
-        String desc = t.descricao() == null || t.descricao().isBlank() ? "Lançamento do banco" : t.descricao().strip();
+        String desc = TextoLimpo.limpar(t.descricao());
+        if (desc == null || desc.isEmpty()) {
+            desc = "Lançamento do banco";
+        }
+        // a tela mostra até 140 caracteres; o original (até 500) fica guardado
         return new ExtratoLinha("pluggy:" + t.id(), t.data(), saiu ? v.negate() : v,
-                desc.length() <= 255 ? desc : desc.substring(0, 255));
+                Limites.limitar(desc, Limites.DESCRICAO_ORIGINAL));
     }
 
     private void atualizarContas(BankConnection c) {

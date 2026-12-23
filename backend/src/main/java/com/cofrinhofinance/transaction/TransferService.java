@@ -94,7 +94,7 @@ public class TransferService {
             }
             valorDestino = req.valorDestino();
         }
-        Category category = req.categoryId() == null ? null : categories.require(req.categoryId());
+        Category category = req.categoryId() == null ? null : categories.require(ownerId, req.categoryId());
         LocalDate data = req.data() == null ? LocalDate.now(clock) : req.data();
         String descricao = StringUtils.hasText(req.descricao()) ? req.descricao().trim()
                 : "Transferência " + de.getNome() + " → " + para.getNome();

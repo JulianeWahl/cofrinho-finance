@@ -3,6 +3,27 @@
 .env.*
 !.env.example
 
+# Credenciais (certificados, chaves, arquivo do Google OAuth)
+*.pem
+*.key
+*.p12
+*.jks
+client_secret*.json
+
+# Backups do banco (o README gera backup-AAAA-MM-DD.sql.gz na raiz)
+*.sql
+*.sql.gz
+*.dump
+backups/
+# ...menos as migrações do Flyway, que fazem parte do código
+!backend/src/main/resources/db/migration/*.sql
+
+# Extratos bancários (dado pessoal)...
+*.ofx
+# ...menos os exemplos fictícios dos testes e um exemplo da documentação
+!backend/src/test/resources/ofx/*.ofx
+!docs/exemplo.ofx
+
 # Java / Maven
 backend/target/
 *.class

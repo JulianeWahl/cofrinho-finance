@@ -7,6 +7,7 @@ import java.time.YearMonth;
 
 import com.cofrinhofinance.account.Account;
 import com.cofrinhofinance.category.Category;
+import com.cofrinhofinance.owner.Dono;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -38,6 +39,10 @@ public class RecurringPayment {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "account_id", nullable = false)
     private Account account;
+
+    /** Dono (vem da conta e nunca muda; ver {@link Dono}). */
+    @Column(name = "owner_id", nullable = false, updatable = false)
+    private Long ownerId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
@@ -75,7 +80,7 @@ public class RecurringPayment {
 
     public RecurringPayment(Account account, Category category, String descricao, BigDecimal valor,
                             Periodicidade periodicidade, LocalDate primeiraCobranca, boolean detectada) {
-        this.account = account;
+        setAccount(account);
         this.category = category;
         this.descricao = descricao;
         this.valor = valor;
@@ -88,7 +93,7 @@ public class RecurringPayment {
     /** Edição completa; a próxima cobrança informada vira o novo dia âncora. */
     public void atualizar(Account account, Category category, String descricao, BigDecimal valor,
                           Periodicidade periodicidade, LocalDate proximaCobranca, boolean ativo) {
-        this.account = account;
+        setAccount(account);
         this.category = category;
         this.descricao = descricao;
         this.valor = valor;
@@ -134,7 +139,14 @@ public class RecurringPayment {
     }
 
     public Long getId() { return id; }
+    private void setAccount(Account account) {
+        this.ownerId = Dono.manter(ownerId,
+                account == null ? null : Dono.id(account.getOwner()));
+        this.account = account;
+    }
+
     public Account getAccount() { return account; }
+    public Long getOwnerId() { return ownerId; }
     public Category getCategory() { return category; }
     public String getDescricao() { return descricao; }
     public BigDecimal getValor() { return valor; }
