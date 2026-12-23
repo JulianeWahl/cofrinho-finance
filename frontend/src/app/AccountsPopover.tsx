@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useOpenFinance } from '../api/hooks'
 import type { Account, ConexaoBancaria, Moeda } from '../api/types'
 import { IconAlert, IconCard, IconCheck, IconChevronDown, IconPencil, IconPlus, IconSync, IconWallet } from '../components/icons'
-import { MoedaBadge } from '../components/accounts/MoedaBadge'
 import { Button, ButtonLink, Money, Popover, usePopoverClose } from '../components/ui'
 import { href } from '../lib/router'
 import { haQuanto } from '../lib/sync'
@@ -89,7 +88,6 @@ function Conteudo() {
             <Grupo
               key={m}
               moeda={m}
-              comSelo={moedas.length > 1}
               contas={accounts.filter((a) => a.moeda === m)}
               conexaoDe={conexaoDe}
               ativa={contaId}
@@ -122,7 +120,6 @@ function Conteudo() {
 
 function Grupo({
   moeda,
-  comSelo,
   contas,
   conexaoDe,
   ativa,
@@ -130,7 +127,6 @@ function Grupo({
   onReconectar,
 }: {
   moeda: Moeda
-  comSelo: boolean
   contas: Account[]
   conexaoDe: Map<number, ConexaoBancaria>
   ativa: number | null
@@ -145,7 +141,7 @@ function Grupo({
         <h3 id={tituloId} className="text-caption font-semibold tracking-wide text-text-muted uppercase">
           {GRUPO_NOME[moeda]}
         </h3>
-        <Money value={total} currency={moeda} className="text-caption font-semibold text-text-muted" />
+        <Money value={total} currency={moeda} className={`text-caption font-semibold tabular-nums ${total < 0 ? 'text-negative' : 'text-text-muted'}`} />
       </div>
       <ul className="space-y-0.5">
         {contas.map((a) => {
@@ -168,14 +164,13 @@ function Grupo({
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-body font-semibold">{a.nome}</span>
-                    {comSelo && <MoedaBadge moeda={a.moeda} />}
                   </span>
                   <span className="flex items-center gap-1 text-caption text-text-muted">
                     <Sit className={`size-3.5 shrink-0 ${SIT_COR[sit.tom]} ${sit.tom === 'rodando' ? 'animate-spin' : ''}`} />
                     <span className="truncate">{sit.texto}</span>
                   </span>
                 </span>
-                <Money value={a.saldoAtual} currency={a.moeda} className="text-body font-semibold" />
+                <Money value={a.saldoAtual} currency={a.moeda} className={`text-body font-semibold tabular-nums ${a.saldoAtual < 0 ? 'text-negative' : ''}`} />
               </button>
               {sit.tom === 'erro' && c && (
                 <Button size="sm" onClick={() => onReconectar(c)} aria-label={`Reconectar ${c.banco}`}>

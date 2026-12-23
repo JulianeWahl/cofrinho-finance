@@ -123,14 +123,14 @@ describe('Uma moeda por vez', () => {
     expect(within(screen.getByRole('radiogroup', { name: 'Moeda da tela' })).getByRole('radio', { name: /Dólares/ })).toBeTruthy()
   })
 
-  it('menu "Suas contas": só a lista por moeda, com total; selos só com mais de uma moeda', async () => {
+  it('menu "Suas contas": só a lista por moeda, com total; sem selo de moeda (o grupo já diz a moeda)', async () => {
     const { unmount } = abrir(<AccountsPopover />)
     await waitFor(() => expect(pedidos.some((p) => p.path === '/accounts')).toBe(true))
     fireEvent.click(await screen.findByRole('button', { name: /Contas/ }))
     const painel = await screen.findByRole('dialog', { name: 'Suas contas' })
     expect(within(painel).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Reais', 'Euros', 'Dólares'])
     expect(within(painel).queryByText(/Exibir em|Todas em|Moedas separadas/)).toBeNull()
-    expect(within(painel).getByText('EUR')).toBeTruthy()
+    expect(within(painel).queryByText('EUR')).toBeNull()
     // escolher uma conta: o botão do topo mostra o nome dela, e dá para voltar a todas
     fireEvent.click(within(painel).getByRole('button', { name: /Conta em euro/ }))
     await waitFor(() =>
